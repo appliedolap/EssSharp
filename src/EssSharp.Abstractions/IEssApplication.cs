@@ -360,6 +360,21 @@ namespace EssSharp
         public Task<IEssApplicationPermission> UpdatePermissionsAsync( IEssApplicationPermission essPermission, EssApplicationRole newApplicationRole, bool isGroup = false, CancellationToken cancellationToken = default );
         
         /// <summary>
+        /// Gets the application-scoped variable of the given name. A variable of one of the application's cubes is not found here.
+        /// </summary>
+        /// <param name="name">The name of the variable. The server matches it without regard to case.</param>
+        /// <remarks>The server answers HTTP 400, rather than 404, for a variable that does not exist, and this throws.</remarks>
+        public IEssApplicationVariable GetVariable( string name );
+
+        /// <summary>
+        /// Asynchronously gets the application-scoped variable of the given name. A variable of one of the application's cubes is not found here.
+        /// </summary>
+        /// <param name="name">The name of the variable. The server matches it without regard to case.</param>
+        /// <param name="cancellationToken" />
+        /// <remarks>The server answers HTTP 400, rather than 404, for a variable that does not exist, and this throws.</remarks>
+        public Task<IEssApplicationVariable> GetVariableAsync( string name, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Gets the list of application-scoped variables available to the connected user.
         /// </summary>
         /// <param name="includeDatabaseVariables">Whether to include database variables in the list of variables.</param>

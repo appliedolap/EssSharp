@@ -1230,6 +1230,33 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        /// <returns>An <see cref="IEssCubeVariable"/> object.</returns>
+        public IEssCubeVariable GetVariable( string name ) => GetVariableAsync(name).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssCubeVariable"/> object.</returns>
+        public async Task<IEssCubeVariable> GetVariableAsync( string name, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException($"A variable name is required to get an {nameof(EssCubeVariable)}.", nameof(name));
+
+            try
+            {
+                var api = GetApi<VariablesApi>();
+
+                if ( await api.VariablesGetVariableAsync(_application.Name, Name, name, 0, cancellationToken).ConfigureAwait(false) is { } variable )
+                    return new EssCubeVariable(variable, this);
+
+                throw new Exception("Received an empty or invalid response.");
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the variable ""{name}"" of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>A list of <see cref="IEssCubeVariable"/> objects.</returns>
         public List<IEssCubeVariable> GetVariables() => GetVariablesAsync()?.GetAwaiter().GetResult() ?? new List<IEssCubeVariable>();
 

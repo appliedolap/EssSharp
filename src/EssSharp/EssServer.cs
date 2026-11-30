@@ -1258,6 +1258,33 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        /// <returns>An <see cref="IEssServerVariable"/> object.</returns>
+        public IEssServerVariable GetVariable( string name ) => GetVariableAsync(name).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssServerVariable"/> object.</returns>
+        public async Task<IEssServerVariable> GetVariableAsync( string name, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException($"A variable name is required to get an {nameof(EssServerVariable)}.", nameof(name));
+
+            try
+            {
+                var api = GetApi<ServerVariablesApi>();
+
+                if ( await api.VariablesGetServerVariableAsync(name, 0, cancellationToken).ConfigureAwait(false) is { } variable )
+                    return new EssServerVariable(variable, this);
+
+                throw new Exception("Received an empty or invalid response.");
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the server variable ""{name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>A list of <see cref="IEssServerVariable" /> objects.</returns>
         public List<IEssServerVariable> GetVariables() => GetVariablesAsync()?.GetAwaiter().GetResult() ?? new List<IEssServerVariable>();
 
