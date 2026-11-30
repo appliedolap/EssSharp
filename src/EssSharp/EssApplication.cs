@@ -695,6 +695,29 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public void Rename( string newName ) => RenameAsync(newName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task RenameAsync( string newName, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(newName) )
+                throw new ArgumentException($"A new name is required to rename an {nameof(EssApplication)}.", nameof(newName));
+
+            try
+            {
+                await GetApi<ApplicationsApi>().ApplicationsRenameApplicationAsync(new CopyRenameBean(from: Name, to: newName), 0, cancellationToken).ConfigureAwait(false);
+
+                // The server has renamed the application, so this application is the one of the new name. Its cubes name it through this object.
+                _application.Name = newName;
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to rename application ""{Name}"" to ""{newName}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public void Start() => StartAsync()?.GetAwaiter().GetResult();
 
         /// <inheritdoc />

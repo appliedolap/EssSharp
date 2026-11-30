@@ -412,6 +412,21 @@ namespace EssSharp
         public Task DeleteAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Renames the application. The application then has the new name.
+        /// </summary>
+        /// <param name="newName">The new name of the application.</param>
+        /// <remarks>The server refuses a name that another application already uses, without regard to case.</remarks>
+        public void Rename( string newName );
+
+        /// <summary>
+        /// Asynchronously renames the application. The application then has the new name.
+        /// </summary>
+        /// <param name="newName">The new name of the application.</param>
+        /// <param name="cancellationToken" />
+        /// <remarks>The server refuses a name that another application already uses, without regard to case.</remarks>
+        public Task RenameAsync( string newName, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Start The Application.
         /// </summary>
         public void Start();
