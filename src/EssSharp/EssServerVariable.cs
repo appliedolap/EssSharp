@@ -12,7 +12,7 @@ namespace EssSharp
     /// </summary>
     public class EssServerVariable : EssObject, IEssServerVariable
     {
-        private readonly Variable _variable;
+        private Variable _variable;
 
         #region Constructors
 
@@ -52,6 +52,48 @@ namespace EssSharp
         /// <inheritdoc />
         public virtual Task DeleteAsync( CancellationToken cancellationToken = default ) =>
             GetApi<ServerVariablesApi>().VariablesDeleteServerVariableAsync(Name, 0, cancellationToken);
+
+        /// <inheritdoc />
+        /// <returns>This <see cref="IEssServerVariable"/>, as edited.</returns>
+        public IEssServerVariable Edit( string value ) => EditAsync(value).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>This <see cref="IEssServerVariable"/>, as edited.</returns>
+        public async Task<IEssServerVariable> EditAsync( string value, CancellationToken cancellationToken = default )
+        {
+            if ( value is null )
+                throw new ArgumentNullException(nameof(value), $@"A value is required to edit the variable ""{Name}"".");
+
+            try
+            {
+                // The variable is named in the path. The server takes the name from there, and ignores any other the body gives.
+                var body = new Variable(name: Name, value: value);
+
+                if ( await EditVariableAsync(body, cancellationToken).ConfigureAwait(false) is not { } variable )
+                    throw new Exception("The server did not return the edited variable.");
+
+                _variable = variable;
+
+                return this;
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to edit the variable ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        #endregion
+
+        #region Protected Members
+
+        /// <summary>
+        /// Sends the edited variable to the server, through the endpoint of this variable's scope.
+        /// </summary>
+        /// <param name="body">The variable, with the value to store.</param>
+        /// <param name="cancellationToken" />
+        protected virtual Task<Variable> EditVariableAsync( Variable body, CancellationToken cancellationToken ) =>
+            GetApi<ServerVariablesApi>().VariablesEditServerVariableAsync(Name, body, 0, cancellationToken);
 
         #endregion
 

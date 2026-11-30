@@ -647,6 +647,33 @@ namespace EssSharp
 
         /// <inheritdoc />
         /// <returns>An <see cref="EssApplicationVariable"/> object.</returns>
+        public IEssApplicationVariable GetVariable( string name ) => GetVariableAsync(name).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssApplicationVariable"/> object.</returns>
+        public async Task<IEssApplicationVariable> GetVariableAsync( string name, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException($"A variable name is required to get an {nameof(EssApplicationVariable)}.", nameof(name));
+
+            try
+            {
+                var api = GetApi<VariablesApi>();
+
+                if ( await api.VariablesGetAppVariableAsync(Name, name, 0, cancellationToken).ConfigureAwait(false) is { } variable )
+                    return new EssApplicationVariable(variable, this);
+
+                throw new Exception("Received an empty or invalid response.");
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the variable ""{name}"" of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssApplicationVariable"/> object.</returns>
         public List<IEssApplicationVariable> GetVariables( bool includeDatabaseVariables = false ) => GetVariablesAsync(includeDatabaseVariables).GetAwaiter().GetResult() ?? new List<IEssApplicationVariable>();
 
         /// <inheritdoc />

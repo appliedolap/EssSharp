@@ -19,6 +19,19 @@ namespace EssSharp
         public Task DeleteAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Edits the value of this variable. The variable then reports the value the server stored.
+        /// </summary>
+        /// <param name="value">The new value. An empty value clears the variable's value, which the server then reports as none (null).</param>
+        public IEssServerVariable Edit( string value );
+
+        /// <summary>
+        /// Asynchronously edits the value of this variable. The variable then reports the value the server stored.
+        /// </summary>
+        /// <param name="value">The new value. An empty value clears the variable's value, which the server then reports as none (null).</param>
+        /// <param name="cancellationToken" />
+        public Task<IEssServerVariable> EditAsync( string value, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Returns the scope of this variable.
         /// </summary>
         public VariableScope Scope { get; }
