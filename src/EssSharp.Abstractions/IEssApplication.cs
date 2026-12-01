@@ -363,6 +363,7 @@ namespace EssSharp
         /// Gets the application-scoped variable of the given name. A variable of one of the application's cubes is not found here.
         /// </summary>
         /// <param name="name">The name of the variable. The server matches it without regard to case.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or whitespace.</exception>
         /// <remarks>The server answers HTTP 400, rather than 404, for a variable that does not exist, and this throws.</remarks>
         public IEssApplicationVariable GetVariable( string name );
 
@@ -371,6 +372,7 @@ namespace EssSharp
         /// </summary>
         /// <param name="name">The name of the variable. The server matches it without regard to case.</param>
         /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty or whitespace.</exception>
         /// <remarks>The server answers HTTP 400, rather than 404, for a variable that does not exist, and this throws.</remarks>
         public Task<IEssApplicationVariable> GetVariableAsync( string name, CancellationToken cancellationToken = default );
 
@@ -415,7 +417,12 @@ namespace EssSharp
         /// Renames the application. The application then has the new name.
         /// </summary>
         /// <param name="newName">The new name of the application.</param>
-        /// <remarks>The server refuses a name that another application already uses, without regard to case.</remarks>
+        /// <exception cref="ArgumentException">The new name is null, empty or whitespace, or has a control character.</exception>
+        /// <remarks>
+        /// The server refuses a name that another application already uses, without regard to case. It drops the space, tab and line break
+        /// characters around a name, and the application takes the name without them. Renaming can change the status of the application's cubes, which cube objects already held do not
+        /// see until they are read again.
+        /// </remarks>
         public void Rename( string newName );
 
         /// <summary>
@@ -423,7 +430,12 @@ namespace EssSharp
         /// </summary>
         /// <param name="newName">The new name of the application.</param>
         /// <param name="cancellationToken" />
-        /// <remarks>The server refuses a name that another application already uses, without regard to case.</remarks>
+        /// <exception cref="ArgumentException">The new name is null, empty or whitespace, or has a control character.</exception>
+        /// <remarks>
+        /// The server refuses a name that another application already uses, without regard to case. It drops the space, tab and line break
+        /// characters around a name, and the application takes the name without them. Renaming can change the status of the application's cubes, which cube objects already held do not
+        /// see until they are read again.
+        /// </remarks>
         public Task RenameAsync( string newName, CancellationToken cancellationToken = default );
 
         /// <summary>
