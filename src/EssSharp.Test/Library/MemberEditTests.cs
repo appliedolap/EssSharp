@@ -168,11 +168,32 @@ namespace EssSharp.Test.Library
 
             var cube = await CubeAsync(stub);
 
-            // A mistake in the last member is found before the first is sent, so the first is not left added.
-            await Assert.ThrowsAsync<ArgumentException>(() => cube.AddMembersAsync(new[] { new EssMemberCreationOptions("Atlantis", "Market"), new EssMemberCreationOptions("Lemuria", "Market") { Consolidation = "#" } }, cancellationToken: TestContext.Current.CancellationToken));
+            // A mistake in the last member is found before the first is sent, so the first is not left added. The exception names the parameter the members came in.
+            var consolidation = await Assert.ThrowsAsync<ArgumentException>(() => cube.AddMembersAsync(new[] { new EssMemberCreationOptions("Atlantis", "Market"), new EssMemberCreationOptions("Lemuria", "Market") { Consolidation = "#" } }, cancellationToken: TestContext.Current.CancellationToken));
+            var storage       = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => cube.AddMembersAsync(new[] { new EssMemberCreationOptions("Lemuria", "Market") { DataStorage = (EssMemberDataStorage)99 } }, cancellationToken: TestContext.Current.CancellationToken));
+
+            Assert.Equal("members", consolidation.ParamName);
+            Assert.Equal("members", storage.ParamName);
+
             await Assert.ThrowsAsync<ArgumentException>(() => cube.AddMembersAsync(new[] { new EssMemberCreationOptions("Atlantis", "Market"), null }, cancellationToken: TestContext.Current.CancellationToken));
             await Assert.ThrowsAsync<ArgumentNullException>(() => cube.AddMembersAsync(null, cancellationToken: TestContext.Current.CancellationToken));
 
+            Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
+        }
+
+        [Fact(DisplayName = "MemberEditTests - AddMembersAsync_WithARestructureOptionTheServerCannotRead_SendsNothing")]
+        public async Task AddMembersAsync_WithARestructureOptionTheServerCannotRead_SendsNothing()
+        {
+            using var stub = Stub();
+
+            var cube = await CubeAsync(stub);
+
+            // It is an argument error, not a failure of the edit, and it names the parameter the option came in.
+            var add    = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => cube.AddMembersAsync(new[] { new EssMemberCreationOptions("Atlantis", "Market") }, (EssRestructureOption)99, TestContext.Current.CancellationToken));
+            var delete = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => cube.DeleteMembersAsync(new[] { "Atlantis" }, (EssRestructureOption)99, TestContext.Current.CancellationToken));
+
+            Assert.Equal("restructureOption", add.ParamName);
+            Assert.Equal("restructureOption", delete.ParamName);
             Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
         }
 

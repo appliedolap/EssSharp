@@ -869,20 +869,23 @@ namespace EssSharp
         /// <summary>
         /// Returns the value a batch outline edit names a restructure option by.
         /// </summary>
-        /// <param name="option">The restructure option.</param>
-        internal static string ToBatchRestructureOption( this EssRestructureOption option ) => option switch
+        /// <param name="restructureOption">The restructure option.</param>
+        /// <exception cref="ArgumentOutOfRangeException">The restructure option is not one a batch outline edit takes.</exception>
+        internal static string ToBatchRestructureOption( this EssRestructureOption restructureOption ) => restructureOption switch
         {
             EssRestructureOption.PRESERVE_ALL_DATA       => @"allData",
             EssRestructureOption.PRESERVE_NO_DATA        => @"noData",
             EssRestructureOption.PRESERVE_LEAFLEVEL_DATA => @"lowData",
             EssRestructureOption.PRESERVE_INPUT_DATA     => @"inData",
-            _                                            => throw new ArgumentOutOfRangeException(nameof(option), option, $"The restructure option {option} is not one a batch outline edit takes.")
+            _                                            => throw new ArgumentOutOfRangeException(nameof(restructureOption), restructureOption, $"The restructure option {restructureOption} is not one a batch outline edit takes.")
         };
 
         /// <summary>
         /// Returns the edit action that adds a member to the outline: an object with one property, named for the action.
         /// </summary>
         /// <param name="member">The member to add.</param>
+        /// <exception cref="ArgumentException">The member's consolidation operator or data storage is not one a batch outline edit takes. The exception names the
+        /// <c>members</c> parameter of <see cref="IEssCube.AddMembers"/>, which is where the member came from.</exception>
         internal static JObject ToAddMemberAction( this EssMemberCreationOptions member )
         {
             var info = new JObject();
@@ -890,7 +893,7 @@ namespace EssSharp
             if (member.Consolidation != null)
             {
                 if (member.Consolidation.Length != 1 || @"+-*/%~^".IndexOf(member.Consolidation[0]) < 0)
-                    throw new ArgumentException($@"The consolidation operator ""{member.Consolidation}"" of member ""{member.Name}"" is not one of + - * / % ~ ^.", nameof(member));
+                    throw new ArgumentException($@"The consolidation operator ""{member.Consolidation}"" of member ""{member.Name}"" is not one of + - * / % ~ ^.", @"members");
 
                 info[@"consolidation"] = member.Consolidation;
             }
@@ -904,7 +907,7 @@ namespace EssSharp
                     EssMemberDataStorage.DynamicCalc         => @"dynamic",
                     EssMemberDataStorage.NeverShare          => @"neverShare",
                     EssMemberDataStorage.LabelOnly           => @"labelOnly",
-                    _                                        => throw new ArgumentOutOfRangeException(nameof(member), storage, $@"The data storage {storage} of member ""{member.Name}"" is not one a batch outline edit takes.")
+                    _                                        => throw new ArgumentOutOfRangeException(@"members", storage, $@"The data storage {storage} of member ""{member.Name}"" is not one a batch outline edit takes.")
                 };
             }
 

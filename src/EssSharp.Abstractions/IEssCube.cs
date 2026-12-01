@@ -172,7 +172,7 @@ namespace EssSharp
         /// <param name="restructureOption">(optional) What the restructure the deletion needs does with the cube's data. The server's default applies when none is given.</param>
         /// <remarks>
         /// A member the outline does not have is an edit the server cannot make: it is thrown, and the deletions made before it stay made.
-        /// The data the cube holds for a deleted member is deleted with it. A member named twice is deleted once.
+        /// A member named twice is deleted once.
         /// Deleting a member deletes its descendants, so name only the top-most members to delete: one named after its ancestor is gone when the
         /// batch reaches it, and the server refuses it, although the deletions before it were made.
         /// </remarks>
@@ -186,7 +186,7 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         /// <remarks>
         /// A member the outline does not have is an edit the server cannot make: it is thrown, and the deletions made before it stay made.
-        /// The data the cube holds for a deleted member is deleted with it. A member named twice is deleted once.
+        /// A member named twice is deleted once.
         /// Deleting a member deletes its descendants, so name only the top-most members to delete: one named after its ancestor is gone when the
         /// batch reaches it, and the server refuses it, although the deletions before it were made.
         /// </remarks>

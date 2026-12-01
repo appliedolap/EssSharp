@@ -84,6 +84,8 @@ namespace EssSharp
             // Check each member before the server sees any, so that a mistake in the last does not leave the first added.
             var actions = memberList.Select(member => member.ToAddMemberAction()).ToList();
 
+            _ = restructureOption?.ToBatchRestructureOption();
+
             try
             {
                 return actions.Count == 0 ? new EssOutlineEditResult(null) : await EditOutlineAsync(actions, restructureOption, cancellationToken).ConfigureAwait(false);
@@ -387,6 +389,8 @@ namespace EssSharp
 
             if (nameList.Any(string.IsNullOrWhiteSpace))
                 throw new ArgumentException("A name is required to delete a member.", nameof(memberNames));
+
+            _ = restructureOption?.ToBatchRestructureOption();
 
             try
             {
