@@ -199,6 +199,16 @@ namespace EssSharp.Test.Library
             Assert.Equal("Total member deleted : 2\n", result.Messages);
         }
 
+        [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WithAMemberNamedTwice_SendsItOnce")]
+        public async Task DeleteMembersAsync_WithAMemberNamedTwice_SendsItOnce()
+        {
+            using var stub = Stub();
+
+            await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "Atlantis", "Lemuria", "atlantis" }, cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Equal(new[] { "Atlantis", "Lemuria" }, Posted(stub)["editActions"].Select(action => (string)action["mbrDelete"]["thisMbr"]));
+        }
+
         [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WithAMemberTheOutlineLacks_ThrowsWhatTheServerSaid")]
         public async Task DeleteMembersAsync_WithAMemberTheOutlineLacks_ThrowsWhatTheServerSaid()
         {

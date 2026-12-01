@@ -390,7 +390,8 @@ namespace EssSharp
 
             try
             {
-                var actions = nameList.Select(name => new JObject { [@"mbrDelete"] = new JObject { [@"thisMbr"] = name } }).ToList();
+                // The server refuses a member the batch has already deleted, so a member named twice is sent once.
+                var actions = nameList.Distinct(StringComparer.OrdinalIgnoreCase).Select(name => new JObject { [@"mbrDelete"] = new JObject { [@"thisMbr"] = name } }).ToList();
 
                 return actions.Count == 0 ? new EssOutlineEditResult(null) : await EditOutlineAsync(actions, restructureOption, cancellationToken).ConfigureAwait(false);
             }

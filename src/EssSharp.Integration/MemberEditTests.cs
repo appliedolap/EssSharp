@@ -239,6 +239,29 @@ namespace EssSharp.Integration
             });
         }
 
+        [Fact(DisplayName = @"MemberEditTests - 08 - Essbase_DeleteMembers_ThrowsForAMemberNamedAfterItsAncestorAndKeepsTheDeletionBeforeIt"), Priority(08)]
+        public async Task Essbase_DeleteMembers_ThrowsForAMemberNamedAfterItsAncestorAndKeepsTheDeletionBeforeIt()
+        {
+            await WithCleanOutlineAsync(async cube =>
+            {
+                await cube.AddMembersAsync(new[]
+                {
+                    new EssMemberCreationOptions(Branch, Dimension) { DataStorage = EssMemberDataStorage.LabelOnly },
+                    new EssMemberCreationOptions(Leaf, Branch)
+                }, cancellationToken: TestContext.Current.CancellationToken);
+
+                // Deleting the branch deletes its member, which the batch then reaches and the server refuses as missing.
+                var refused = await Assert.ThrowsAnyAsync<Exception>(() => cube.DeleteMembersAsync(new[] { Branch, Leaf }, cancellationToken: TestContext.Current.CancellationToken));
+
+                TestContext.Current.TestOutputHelper?.WriteLine($@"Refused: {refused.Message}");
+
+                Assert.Contains(Leaf, refused.Message);
+
+                foreach (var name in new[] { Branch, Leaf })
+                    Assert.False((await cube.TryGetMemberAsync(name, cancellationToken: TestContext.Current.CancellationToken)).result, $@"The outline still has ""{name}"".");
+            });
+        }
+
         #region Private Methods
 
         /// <summary>
