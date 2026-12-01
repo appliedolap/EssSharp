@@ -314,6 +314,9 @@ namespace EssSharp.Integration
 
                 var children = await ChildrenAsync(cube, Dimension);
 
+                // A name in another case is the dimension only on an outline whose members are not case-sensitive, as Demo.Basic's are not.
+                Assert.False((await cube.GetOutlineSettingsAsync(TestContext.Current.CancellationToken)).CaseSensitiveMembers);
+
                 // The server would delete the whole dimension, and the member named with it, without a word, and it resolves the name in
                 // brackets and qualified too. None of these forms is sent.
                 foreach (var name in new[] { Dimension, Dimension.ToLowerInvariant(), $@"[{Dimension}]", $@"[{Dimension}].[{Dimension}]" })

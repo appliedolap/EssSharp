@@ -680,6 +680,17 @@ namespace EssSharp
         public Task<List<IEssLockBlock>> GetLockedBlocksAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Gets the settings of the cube's outline that decide how its members are named.
+        /// </summary>
+        public EssOutlineSettings GetOutlineSettings();
+
+        /// <summary>
+        /// Asynchronously gets the settings of the cube's outline that decide how its members are named.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task<EssOutlineSettings> GetOutlineSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Unlocks an object or block of type <typeparamref name="T"/>.
         /// </summary>
         /// <param name="lockedList">List of locked objects or blocks to unlock.</param>

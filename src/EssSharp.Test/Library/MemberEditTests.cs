@@ -358,7 +358,8 @@ namespace EssSharp.Test.Library
         public async Task DeleteMembersAsync_WithTheNameOfADimension_ThrowsBeforeAnythingIsChanged( string name )
         {
             // Deleting a dimension's top member deletes the dimension, so a member-level call refuses the name before it sends anything.
-            using var stub = Stub(dimensions: new[] { "Year", "Market" });
+            // The outline's members are not case-sensitive, so a name in another case is the dimension too.
+            using var stub = Stub(caseSensitiveMembers: false, dimensions: new[] { "Year", "Market" });
 
             var exception = await Assert.ThrowsAsync<ArgumentException>(async () => await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "Atlantis", name }, cancellationToken: TestContext.Current.CancellationToken));
 
@@ -422,15 +423,31 @@ namespace EssSharp.Test.Library
             Assert.Single(stub.Requests, request => request.StartsWith("GET ") && request.Contains("/settings/outline"));
         }
 
-        [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WhenTheOutlineSettingsCannotBeRead_RefusesANameThatDiffersOnlyInCase")]
-        public async Task DeleteMembersAsync_WhenTheOutlineSettingsCannotBeRead_RefusesANameThatDiffersOnlyInCase()
+        [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WhenTheOutlineSettingsCannotBeRead_ThrowsWhyAndSendsNothing")]
+        public async Task DeleteMembersAsync_WhenTheOutlineSettingsCannotBeRead_ThrowsWhyAndSendsNothing()
         {
-            // Not knowing whether market is Market must not let the dimension be deleted.
+            // Not knowing whether market is Market must not let the dimension be deleted, and the caller is told why it was not.
             using var stub = Stub(dimensions: new[] { "Year", "Market" });
 
-            await Assert.ThrowsAsync<ArgumentException>(async () => await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "market" }, cancellationToken: TestContext.Current.CancellationToken));
+            var exception = await Assert.ThrowsAnyAsync<Exception>(async () => await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "market" }, cancellationToken: TestContext.Current.CancellationToken));
 
+            Assert.IsNotType<ArgumentException>(exception);
+            Assert.Contains(@"Unable to get the outline settings of cube ""Basic""", exception.Message);
             Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
+        }
+
+        [Theory(DisplayName = "MemberEditTests - GetOutlineSettingsAsync_ReadsTheOutlinesGeneralSettings")]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task GetOutlineSettingsAsync_ReadsTheOutlinesGeneralSettings( bool caseSensitiveMembers )
+        {
+            using var stub = Stub(caseSensitiveMembers: caseSensitiveMembers);
+
+            var settings = await (await CubeAsync(stub)).GetOutlineSettingsAsync(TestContext.Current.CancellationToken);
+
+            // The stub gives the two settings opposite values, so that reading one for the other fails.
+            Assert.Equal(caseSensitiveMembers, settings.CaseSensitiveMembers);
+            Assert.Equal(!caseSensitiveMembers, settings.AllowDuplicateMemberNames);
         }
 
         [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WithNamesThatAreNotDimensions_AsksForTheDimensionsOnce")]
@@ -519,7 +536,7 @@ namespace EssSharp.Test.Library
                 [ "GET",  var path, .. ] when path.EndsWith("/applications/Sample/databases/Basic/dimensions") =>
                     (HttpStatusCode.OK, new JObject { ["items"] = new JArray((dimensions ?? Array.Empty<string>()).Select(name => new JObject { ["name"] = name })) }.ToString()),
                 [ "GET",  var path, .. ] when path.EndsWith("/applications/Sample/databases/Basic/settings/outline") && caseSensitiveMembers is { } caseSensitive =>
-                    (HttpStatusCode.OK, new JObject { ["general"] = new JObject { ["caseSensitiveMembers"] = caseSensitive } }.ToString()),
+                    (HttpStatusCode.OK, new JObject { ["general"] = new JObject { ["caseSensitiveMembers"] = caseSensitive, ["allowDuplicateMemberNames"] = !caseSensitive } }.ToString()),
                 [ "POST", var path, .. ] when path.EndsWith("/applications/Sample/databases/Basic/boe") => answer ?? Answer(Applied),
                 _ => null
             }
