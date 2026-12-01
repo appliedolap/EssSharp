@@ -181,8 +181,9 @@ namespace EssSharp
         /// <exception cref="EssOutlineEditException">The backend refused an edit, or the whole batch. Its <see cref="EssOutlineEditException.Result"/> says what was done before it refused, which is nothing when it refused the whole batch. A failure that is not a refusal, such as one to connect or to authenticate, is thrown as the backend reports it.</exception>
         /// <remarks>
         /// Deleting a member deletes its descendants. A dimension cannot be deleted this way: naming one, however it is written, is
-        /// refused before anything is changed. A member named after one of its ancestors is deleted with the ancestor, so an edit that deletes it cannot be made.
-        /// A name given twice is deleted once. Names are compared as they are given.
+        /// refused before anything is changed. A name that differs from a dimension's only in case names the dimension unless the
+        /// outline's members are case-sensitive. A member named after one of its ancestors is deleted with the ancestor, so an edit
+        /// that deletes it cannot be made. A name given twice is deleted once. Names are compared as they are given.
         /// </remarks>
         public EssOutlineEditResult DeleteMembers( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null );
 
@@ -197,8 +198,9 @@ namespace EssSharp
         /// <exception cref="EssOutlineEditException">The backend refused an edit, or the whole batch. Its <see cref="EssOutlineEditException.Result"/> says what was done before it refused, which is nothing when it refused the whole batch. A failure that is not a refusal, such as one to connect or to authenticate, is thrown as the backend reports it.</exception>
         /// <remarks>
         /// Deleting a member deletes its descendants. A dimension cannot be deleted this way: naming one, however it is written, is
-        /// refused before anything is changed. A member named after one of its ancestors is deleted with the ancestor, so an edit that deletes it cannot be made.
-        /// A name given twice is deleted once. Names are compared as they are given.
+        /// refused before anything is changed. A name that differs from a dimension's only in case names the dimension unless the
+        /// outline's members are case-sensitive. A member named after one of its ancestors is deleted with the ancestor, so an edit
+        /// that deletes it cannot be made. A name given twice is deleted once. Names are compared as they are given.
         /// </remarks>
         public Task<EssOutlineEditResult> DeleteMembersAsync( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
 

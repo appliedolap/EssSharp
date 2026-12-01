@@ -384,6 +384,55 @@ namespace EssSharp.Test.Library
             Assert.Equal(new[] { name }, Posted(stub)["editActions"].Select(action => (string)action["mbrDelete"]["thisMbr"]));
         }
 
+        [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WithADimensionsExactName_DoesNotAskForTheOutlineSettings")]
+        public async Task DeleteMembersAsync_WithADimensionsExactName_DoesNotAskForTheOutlineSettings()
+        {
+            // An exact match is the dimension on any outline, so case-sensitivity does not need to be known.
+            using var stub = Stub(caseSensitiveMembers: true, dimensions: new[] { "Year", "Market" });
+
+            await Assert.ThrowsAsync<ArgumentException>(async () => await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "[Market]" }, cancellationToken: TestContext.Current.CancellationToken));
+
+            Assert.DoesNotContain(stub.Requests, request => request.Contains("/settings/outline"));
+            Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
+        }
+
+        [Theory(DisplayName = "MemberEditTests - DeleteMembersAsync_WithANameThatDiffersFromADimensionOnlyInCase_FollowsTheOutline")]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        public async Task DeleteMembersAsync_WithANameThatDiffersFromADimensionOnlyInCase_FollowsTheOutline( bool caseSensitiveMembers, bool refused )
+        {
+            // On an outline whose members are case-sensitive, market is a member other than Market, and is sent. On any other, it is Market.
+            using var stub = Stub(caseSensitiveMembers: caseSensitiveMembers, dimensions: new[] { "Year", "Market" });
+
+            var cube = await CubeAsync(stub);
+
+            if (refused)
+            {
+                await Assert.ThrowsAsync<ArgumentException>(async () => await cube.DeleteMembersAsync(new[] { "[market]" }, cancellationToken: TestContext.Current.CancellationToken));
+
+                Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
+            }
+            else
+            {
+                await cube.DeleteMembersAsync(new[] { "[market]" }, cancellationToken: TestContext.Current.CancellationToken);
+
+                Assert.Equal(new[] { "[market]" }, Posted(stub)["editActions"].Select(action => (string)action["mbrDelete"]["thisMbr"]));
+            }
+
+            Assert.Single(stub.Requests, request => request.StartsWith("GET ") && request.Contains("/settings/outline"));
+        }
+
+        [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WhenTheOutlineSettingsCannotBeRead_RefusesANameThatDiffersOnlyInCase")]
+        public async Task DeleteMembersAsync_WhenTheOutlineSettingsCannotBeRead_RefusesANameThatDiffersOnlyInCase()
+        {
+            // Not knowing whether market is Market must not let the dimension be deleted.
+            using var stub = Stub(dimensions: new[] { "Year", "Market" });
+
+            await Assert.ThrowsAsync<ArgumentException>(async () => await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "market" }, cancellationToken: TestContext.Current.CancellationToken));
+
+            Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
+        }
+
         [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WithNamesThatAreNotDimensions_AsksForTheDimensionsOnce")]
         public async Task DeleteMembersAsync_WithNamesThatAreNotDimensions_AsksForTheDimensionsOnce()
         {
@@ -461,7 +510,7 @@ namespace EssSharp.Test.Library
         /// Returns a stub that answers the application and cube requests, and the batch outline edit with the given answer.
         /// </summary>
         /// <param name="answer">The answer to the batch outline edit, which is the success of two members added when not given.</param>
-        private static LoopbackEssbaseStub Stub( (HttpStatusCode, string)? answer = null, params string[] dimensions ) => new LoopbackEssbaseStub()
+        private static LoopbackEssbaseStub Stub( (HttpStatusCode, string)? answer = null, bool? caseSensitiveMembers = null, params string[] dimensions ) => new LoopbackEssbaseStub()
         {
             ResponseProvider = requestLine => requestLine.Split(' ') switch
             {
@@ -469,6 +518,8 @@ namespace EssSharp.Test.Library
                 [ "GET",  var path, .. ] when path.EndsWith("/applications/Sample/databases/Basic") => (HttpStatusCode.OK, @"{""name"":""Basic""}"),
                 [ "GET",  var path, .. ] when path.EndsWith("/applications/Sample/databases/Basic/dimensions") =>
                     (HttpStatusCode.OK, new JObject { ["items"] = new JArray((dimensions ?? Array.Empty<string>()).Select(name => new JObject { ["name"] = name })) }.ToString()),
+                [ "GET",  var path, .. ] when path.EndsWith("/applications/Sample/databases/Basic/settings/outline") && caseSensitiveMembers is { } caseSensitive =>
+                    (HttpStatusCode.OK, new JObject { ["general"] = new JObject { ["caseSensitiveMembers"] = caseSensitive } }.ToString()),
                 [ "POST", var path, .. ] when path.EndsWith("/applications/Sample/databases/Basic/boe") => answer ?? Answer(Applied),
                 _ => null
             }

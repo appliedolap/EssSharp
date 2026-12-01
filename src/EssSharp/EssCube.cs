@@ -410,7 +410,9 @@ namespace EssSharp
         /// <item>The server deletes a member's descendants with it, so it refuses as missing a member named after one of its
         /// ancestors, though the deletions before it were made.</item>
         /// <item>The server deletes a whole dimension, without a warning, when given its top member. The names are checked against
-        /// the cube's dimensions first, which takes one more request, and the name of a dimension is refused.</item>
+        /// the cube's dimensions first, which takes one more request, and the name of a dimension is refused. A name that differs
+        /// from a dimension's only in case is refused unless the outline's members are case-sensitive, which takes a request for the
+        /// outline's settings, made only for such a name.</item>
         /// </list>
         /// </remarks>
         public async Task<EssOutlineEditResult> DeleteMembersAsync( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default )
@@ -429,9 +431,8 @@ namespace EssSharp
             {
                 // The server deletes a dimension, without a warning, when given its top member, and a member-level call must not do that. It
                 // resolves the member as written in brackets too, and qualified, so the name is read in each of those forms.
-                if (nameList.Count > 0 &&
-                    (await GetDimensionsAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(dimension => nameList.Any(name => string.Equals(name.ToDimensionCandidate(), dimension.Name, StringComparison.OrdinalIgnoreCase))) is { } dimension)
-                    throw new ArgumentException($@"""{dimension.Name}"" is a dimension of cube ""{Name}"", and deleting its top member would delete the dimension. DeleteMembers deletes members only.", nameof(memberNames));
+                if (nameList.Count > 0 && await FindDimensionNamedAsync(nameList, cancellationToken).ConfigureAwait(false) is { } dimension)
+                    throw new ArgumentException($@"""{dimension}"" is a dimension of cube ""{Name}"", and deleting its top member would delete the dimension. DeleteMembers deletes members only.", nameof(memberNames));
 
                 // The server refuses a member the batch has already deleted, so a member named twice is sent once. The names are compared as
                 // they are given: an outline can tell East from east, and one that cannot refuses the second name, which is loud.
@@ -1529,6 +1530,45 @@ namespace EssSharp
         #endregion
 
         #region Private Methods
+
+        /// <summary>
+        /// Returns the name of the cube's dimension that one of the given member names would resolve to, or null when none does.
+        /// </summary>
+        /// <param name="memberNames">The member names, in any form the server resolves.</param>
+        /// <param name="cancellationToken" />
+        /// <remarks>
+        /// A name that matches a dimension exactly names it. A name that matches one only when case is ignored names it unless the
+        /// outline's members are case-sensitive, where it is another member. The outline's settings are read only for such a name.
+        /// When they cannot be read, the name is taken as the dimension, so that a doubt refuses the deletion rather than allowing it.
+        /// </remarks>
+        private async Task<string> FindDimensionNamedAsync( List<string> memberNames, CancellationToken cancellationToken )
+        {
+            var dimensions = (await GetDimensionsAsync(cancellationToken).ConfigureAwait(false)).Select(dimension => dimension.Name).ToList();
+            var candidates = memberNames.Select(name => name.ToDimensionCandidate()).Where(candidate => candidate is not null).ToList();
+
+            if (dimensions.FirstOrDefault(dimension => candidates.Contains(dimension, StringComparer.Ordinal)) is { } exact)
+                return exact;
+
+            if (dimensions.FirstOrDefault(dimension => candidates.Contains(dimension, StringComparer.OrdinalIgnoreCase)) is not { } inexact)
+                return null;
+
+            try
+            {
+                var settings = await GetApi<DatabaseSettingsAndStatisticsApi>()
+                    .DatabaseSettingsStatisticsGetOutlineSettingsAsync(_application.Name, Name, cancellationToken: cancellationToken)
+                    .ConfigureAwait(false);
+
+                return settings?.General?.CaseSensitiveMembers is true ? null : inexact;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                return inexact;
+            }
+        }
 
         /// <summary>
         /// Returns whether a request failed because the server refused it as a bad request.
