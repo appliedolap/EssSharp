@@ -213,7 +213,7 @@ namespace EssSharp.Integration
             await WithCleanOutlineAsync(async cube =>
             {
                 // A label-only member with no children cannot be in an outline, and the server finds that only when it has made every edit.
-                var refused = await Assert.ThrowsAnyAsync<Exception>(() => cube.AddMembersAsync(new[]
+                var refused = await Assert.ThrowsAsync<EssOutlineEditException>(() => cube.AddMembersAsync(new[]
                 {
                     new EssMemberCreationOptions(Atlantis, Dimension),
                     new EssMemberCreationOptions(Lemuria, Dimension) { DataStorage = EssMemberDataStorage.LabelOnly }
@@ -222,6 +222,10 @@ namespace EssSharp.Integration
                 TestContext.Current.TestOutputHelper?.WriteLine($@"Refused: {refused.Message}");
 
                 Assert.StartsWith(@"Unable to add members to cube", refused.Message);
+
+                // The result says that nothing was applied.
+                Assert.Equal((0, 0), (refused.Result.MembersAdded, refused.Result.MembersDeleted));
+                Assert.NotEmpty(refused.Result.Errors);
 
                 // None of the batch was applied, not even the member that was fine.
                 Assert.False((await cube.TryGetMemberAsync(Atlantis, cancellationToken: TestContext.Current.CancellationToken)).result);
@@ -298,6 +302,33 @@ namespace EssSharp.Integration
                         Assert.True(before.SequenceEqual(await DataAsync(cube)), $@"The data changed after deleting a member from {parent} with {option?.ToString() ?? "no restructure option"}.");
                     }
                 }
+            });
+        }
+
+        [Fact(DisplayName = @"MemberEditTests - 10 - Essbase_DeleteMembers_RefusesTheNameOfADimensionAndChangesNothing"), Priority(10)]
+        public async Task Essbase_DeleteMembers_RefusesTheNameOfADimensionAndChangesNothing()
+        {
+            await WithCleanOutlineAsync(async cube =>
+            {
+                await cube.AddMembersAsync(new[] { new EssMemberCreationOptions(Atlantis, Dimension) }, cancellationToken: TestContext.Current.CancellationToken);
+
+                var children = await ChildrenAsync(cube, Dimension);
+
+                // The server would delete the whole dimension, and the member named with it, without a word. Neither the name as it is nor
+                // another case of it is sent.
+                foreach (var name in new[] { Dimension, Dimension.ToLowerInvariant() })
+                {
+                    var refused = await Assert.ThrowsAsync<ArgumentException>(() => cube.DeleteMembersAsync(new[] { Atlantis, name }, cancellationToken: TestContext.Current.CancellationToken));
+
+                    TestContext.Current.TestOutputHelper?.WriteLine($@"Refused: {refused.Message}");
+
+                    Assert.Equal(@"memberNames", refused.ParamName);
+                    Assert.Contains(@"is a dimension", refused.Message);
+                }
+
+                // The dimension and its members are as they were, and so is the member named with it.
+                Assert.Equal(children, await ChildrenAsync(cube, Dimension));
+                Assert.True((await cube.TryGetMemberAsync(Atlantis, cancellationToken: TestContext.Current.CancellationToken)).result);
             });
         }
 

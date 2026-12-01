@@ -72,7 +72,7 @@ namespace EssSharp
         /// <inheritdoc />
         /// <returns>What the server reported of the batch.</returns>
         /// <remarks>
-        /// The members are sent as one batch outline edit, which the server saves as it makes it. The server reads its log for the
+        /// The members are sent as one batch outline edit, which the server saves as it makes it. The server writes a log for the
         /// batch, one entry to a line, and the result is read from that log (see <see cref="EssBatchOutlineEditResult"/>).
         /// <list type="bullet">
         /// <item>A member given no previous sibling is its parent's first child.</item>
@@ -84,7 +84,8 @@ namespace EssSharp
         /// <item>The server's totals are checked against the members sent. Members it neither added nor explained with a warning are
         /// thrown the same way, since it skipped them without saying so.</item>
         /// <item>A batch that would leave the outline invalid, such as a label-only member with no children, is refused with a bad
-        /// request, and none of it is applied. That is thrown as an <see cref="Exception"/> with the server's message.</item>
+        /// request, and none of it is applied. That is thrown as an <see cref="EssOutlineEditException"/> whose result says nothing was
+        /// applied, and whose inner exception is the server's.</item>
         /// </list>
         /// </remarks>
         public async Task<EssOutlineEditResult> AddMembersAsync( IEnumerable<EssMemberCreationOptions> members, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default )
@@ -402,10 +403,15 @@ namespace EssSharp
         /// <returns>What the server reported of the batch.</returns>
         /// <remarks>
         /// The names are sent as one batch outline edit, which the server saves as it makes it, and the result is read from the
-        /// server's log as <see cref="AddMembersAsync"/> describes, which also says what the server does with the cube's data when no restructure option is
-        /// given. The server deletes a member's descendants with it, so it refuses
-        /// as missing a member named after one of its ancestors, though the deletions before it were made. It deletes a whole dimension when
-        /// given its top member, without a warning.
+        /// server's log as <see cref="AddMembersAsync"/> describes. The restructure option is sent only when one is given. With none,
+        /// the server keeps the data of the members that remain: seen on Essbase 26.1 for a member added to a sparse dimension and to a
+        /// dense one, and deleted again.
+        /// <list type="bullet">
+        /// <item>The server deletes a member's descendants with it, so it refuses as missing a member named after one of its
+        /// ancestors, though the deletions before it were made.</item>
+        /// <item>The server deletes a whole dimension, without a warning, when given its top member. The names are checked against
+        /// the cube's dimensions first, which takes one more request, and the name of a dimension is refused.</item>
+        /// </list>
         /// </remarks>
         public async Task<EssOutlineEditResult> DeleteMembersAsync( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default )
         {
@@ -421,6 +427,11 @@ namespace EssSharp
 
             try
             {
+                // The server deletes a dimension, without a warning, when given its top member, and a member-level call must not do that.
+                if (nameList.Count > 0 &&
+                    (await GetDimensionsAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(dimension => nameList.Any(name => string.Equals(name.Trim(), dimension.Name, StringComparison.OrdinalIgnoreCase))) is { } dimension)
+                    throw new ArgumentException($@"""{dimension.Name}"" is a dimension of cube ""{Name}"", and deleting its top member would delete the dimension. DeleteMembers deletes members only.", nameof(memberNames));
+
                 // The server refuses a member the batch has already deleted, so a member named twice is sent once. The names are compared as
                 // they are given: an outline can tell East from east, and one that cannot refuses the second name, which is loud.
                 var actions = nameList.Distinct(StringComparer.Ordinal).Select(name => new JObject { [@"mbrDelete"] = new JObject { [@"thisMbr"] = name } }).ToList();
@@ -428,6 +439,7 @@ namespace EssSharp
                 return actions.Count == 0 ? new EssOutlineEditResult() : await EditOutlineAsync(actions, restructureOption, membersToAdd: 0, membersToDelete: actions.Count, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { throw; }
+            catch (ArgumentException) { throw; }
             catch (EssOutlineEditException e)
             {
                 throw new EssOutlineEditException($@"Unable to delete members from cube ""{Name}"". {e.Message}", e.Result, e);
@@ -1459,7 +1471,7 @@ namespace EssSharp
         /// <param name="membersToAdd">How many members the actions add, which the server's total is checked against.</param>
         /// <param name="membersToDelete">How many members the actions delete, which the server's total is checked against.</param>
         /// <param name="cancellationToken" />
-        /// <exception cref="EssOutlineEditException">Thrown when the server refuses an edit with an error, or skips a member without saying why.</exception>
+        /// <exception cref="EssOutlineEditException">Thrown when the server refuses an edit or the whole batch, or skips a member without saying why.</exception>
         internal async Task<EssOutlineEditResult> EditOutlineAsync( IEnumerable<JObject> actions, EssRestructureOption? restructureOption, int membersToAdd, int membersToDelete, CancellationToken cancellationToken )
         {
             var body = new JObject { [@"editActions"] = new JArray(actions) };
@@ -1467,7 +1479,20 @@ namespace EssSharp
             if (restructureOption is { } option)
                 body[@"restructOption"] = option.ToBatchRestructureOption();
 
-            var output = await GetApi<BatchOutlineEditingApi>().BatchOutlineEditingExecuteJsonAsync(_application.Name, Name, body, cancellationToken: cancellationToken).ConfigureAwait(false);
+            BOEOutput output;
+
+            try
+            {
+                output = await GetApi<BatchOutlineEditingApi>().BatchOutlineEditingExecuteJsonAsync(_application.Name, Name, body, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception e) when (IsBadRequest(e))
+            {
+                // The server refuses a batch that would leave the outline invalid whole, with a bad request, and applies none of it.
+                var refusal = new EssOutlineEditEntry(EssOutlineEditSeverity.Error, number: null, e.Message);
+
+                throw new EssOutlineEditException(e.Message, new EssOutlineEditResult(new[] { refusal }, membersAdded: 0, membersDeleted: 0), e);
+            }
+
             var result = new EssBatchOutlineEditResult(output?.Messages);
 
             // The server answers a refused edit with success, and says what it refused in its log. A refusal is two entries: the cause,
@@ -1503,6 +1528,24 @@ namespace EssSharp
         #endregion
 
         #region Private Methods
+
+        /// <summary>
+        /// Returns whether a request failed because the server refused it as a bad request.
+        /// </summary>
+        /// <param name="exception">The exception the request threw.</param>
+        private static bool IsBadRequest( Exception exception )
+        {
+            while ( exception is not null )
+            {
+                if ( exception is ApiException { ErrorCode: 400 } ||
+                     exception is WebException { Response: WebExceptionRestResponse { StatusCode: HttpStatusCode.BadRequest } } )
+                    return true;
+
+                exception = exception.InnerException;
+            }
+
+            return false;
+        }
 
         /// <summary>
         /// Returns the exception for an AI request that failed because the endpoint is unavailable. It keeps what the server

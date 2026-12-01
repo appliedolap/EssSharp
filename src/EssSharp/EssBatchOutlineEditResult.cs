@@ -58,8 +58,8 @@ namespace EssSharp
                     @"warn" or @"warning" => new EssOutlineEditEntry(EssOutlineEditSeverity.Warning,     number, text),
                     @"error"            => new EssOutlineEditEntry(EssOutlineEditSeverity.Error,       number, text),
 
-                    // A label that is not known is read as a failure, with the whole line as its text so that the label is not lost.
-                    _                   => new EssOutlineEditEntry(EssOutlineEditSeverity.Error,       number, line.Trim())
+                    // A label that is not known is read as a failure, with the label ahead of its text so that it is not lost.
+                    _                   => new EssOutlineEditEntry(EssOutlineEditSeverity.Error,       number, $"{match.Groups[@"label"].Value}: {text}")
                 });
             }
 

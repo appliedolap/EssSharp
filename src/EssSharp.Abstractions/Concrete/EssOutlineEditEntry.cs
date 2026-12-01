@@ -32,16 +32,6 @@
         public string Text { get; }
 
         /// <inheritdoc />
-        public override string ToString()
-        {
-            var label = Severity switch
-            {
-                EssOutlineEditSeverity.Information => @"Info",
-                EssOutlineEditSeverity.Warning     => @"Warn",
-                _                                  => @"Error"
-            };
-
-            return Number is { } number ? $"{label}[{number}]: {Text}" : $"{label}: {Text}";
-        }
+        public override string ToString() => Number is { } number ? $"{Severity} {number}: {Text}" : $"{Severity}: {Text}";
     }
 }

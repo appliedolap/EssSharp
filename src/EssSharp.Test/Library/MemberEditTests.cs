@@ -142,7 +142,7 @@ namespace EssSharp.Test.Library
 
             var exception = await Assert.ThrowsAsync<EssOutlineEditException>(async () => await (await CubeAsync(stub)).AddMembersAsync(new[] { new EssMemberCreationOptions("Lemuria", "NoSuchParent") }, cancellationToken: TestContext.Current.CancellationToken));
 
-            Assert.Equal(@"Unable to add members to cube ""Basic"". Error[1370271]: at line 4 char 62 element[mbrAdd], member [NoSuchParent] not exist. Error[1370262]: at line 4 char 62 element[mbrAdd], error add member[Lemuria] to parent [NoSuchParent] with status[1370271].", exception.Message);
+            Assert.Equal(@"Unable to add members to cube ""Basic"". Error 1370271: at line 4 char 62 element[mbrAdd], member [NoSuchParent] not exist. Error 1370262: at line 4 char 62 element[mbrAdd], error add member[Lemuria] to parent [NoSuchParent] with status[1370271].", exception.Message);
 
             // The edits before the refused one were made, so the exception says what the outline is left with.
             Assert.Equal(new int?[] { 1370271, 1370262 }, exception.Result.Errors.Select(error => error.Number));
@@ -160,9 +160,10 @@ namespace EssSharp.Test.Library
 
             var error = Assert.Single(exception.Result.Errors);
 
+            // The label the server wrote is kept ahead of the text, and the number is given once.
             Assert.Equal(1370999, error.Number);
-            Assert.Contains("Fatal[1370999]", error.Text);
-            Assert.Contains("something broke", exception.Message);
+            Assert.StartsWith("Fatal: ", error.Text);
+            Assert.Contains("Error 1370999: Fatal: at line 3 char 1 element[mbrAdd], something broke.", exception.Message);
         }
 
         [Fact(DisplayName = "MemberEditTests - AddMembersAsync_WithALogItCannotRead_GivesNoEntriesAndNoTotals")]
@@ -218,10 +219,15 @@ namespace EssSharp.Test.Library
             // The server refuses a batch that would leave the outline invalid with a bad request, and applies none of it.
             using var stub = Stub((HttpStatusCode.BadRequest, @"{""errorMessage"":""Dimension build failed. Error code [1060375]."",""errorCode"":1007083}"));
 
-            var exception = await Assert.ThrowsAsync<Exception>(async () => await (await CubeAsync(stub)).AddMembersAsync(new[] { new EssMemberCreationOptions("Atlantis", "Market") { DataStorage = EssMemberDataStorage.LabelOnly } }, cancellationToken: TestContext.Current.CancellationToken));
+            var exception = await Assert.ThrowsAsync<EssOutlineEditException>(async () => await (await CubeAsync(stub)).AddMembersAsync(new[] { new EssMemberCreationOptions("Atlantis", "Market") { DataStorage = EssMemberDataStorage.LabelOnly } }, cancellationToken: TestContext.Current.CancellationToken));
 
             Assert.StartsWith(@"Unable to add members to cube ""Basic"".", exception.Message);
             Assert.Contains("Dimension build failed. Error code [1060375].", exception.Message);
+
+            // A caller catches one type, and its result says that nothing was applied.
+            Assert.Equal((0, 0), (exception.Result.MembersAdded, exception.Result.MembersDeleted));
+            Assert.Contains("Dimension build failed. Error code [1060375].", Assert.Single(exception.Result.Errors).Text);
+            Assert.IsNotType<EssOutlineEditException>(exception.GetBaseException());
         }
 
         [Fact(DisplayName = "MemberEditTests - AddMembersAsync_WithNoMembers_SendsNothing")]
@@ -337,8 +343,35 @@ namespace EssSharp.Test.Library
 
             var exception = await Assert.ThrowsAsync<EssOutlineEditException>(async () => await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "NoSuchMember" }, cancellationToken: TestContext.Current.CancellationToken));
 
-            Assert.StartsWith(@"Unable to delete members from cube ""Basic"". Error[1370271]:", exception.Message);
+            Assert.StartsWith(@"Unable to delete members from cube ""Basic"". Error 1370271:", exception.Message);
             Assert.Contains("member [NoSuchMember] not exist.", exception.Message);
+        }
+
+        [Theory(DisplayName = "MemberEditTests - DeleteMembersAsync_WithTheNameOfADimension_ThrowsBeforeAnythingIsChanged")]
+        [InlineData("Market")]
+        [InlineData("market")]
+        [InlineData("  Year ")]
+        public async Task DeleteMembersAsync_WithTheNameOfADimension_ThrowsBeforeAnythingIsChanged( string name )
+        {
+            // Deleting a dimension's top member deletes the dimension, so a member-level call refuses the name before it sends anything.
+            using var stub = Stub(dimensions: new[] { "Year", "Market" });
+
+            var exception = await Assert.ThrowsAsync<ArgumentException>(async () => await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "Atlantis", name }, cancellationToken: TestContext.Current.CancellationToken));
+
+            Assert.Equal("memberNames", exception.ParamName);
+            Assert.Contains("is a dimension of cube \"Basic\"", exception.Message);
+            Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
+        }
+
+        [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WithNamesThatAreNotDimensions_AsksForTheDimensionsOnce")]
+        public async Task DeleteMembersAsync_WithNamesThatAreNotDimensions_AsksForTheDimensionsOnce()
+        {
+            using var stub = Stub(dimensions: new[] { "Year", "Market" });
+
+            await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "Atlantis", "Lemuria", "Mu" }, cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Single(stub.Requests, request => request.StartsWith("GET ") && request.Contains("/databases/Basic/dimensions"));
+            Assert.Equal(new[] { "Atlantis", "Lemuria", "Mu" }, Posted(stub)["editActions"].Select(action => (string)action["mbrDelete"]["thisMbr"]));
         }
 
         [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WithNoNamesOrABlankName_SendsNothing")]
@@ -372,6 +405,10 @@ namespace EssSharp.Test.Library
             Assert.Equal("at line 4 char 62 element[mbrAdd], member [NoSuchParent] not exist.", Assert.Single(result.Errors).Text);
             Assert.Equal((4, 2), (result.MembersAdded, result.MembersDeleted));
             Assert.Equal(log, result.Log);
+
+            // An entry reads as severity, number and text, and does not repeat the log's label.
+            Assert.Equal("Warning 1370101: at line 3 char 56 element[mbrAdd], member [East] already exist. mbrInfo will be ignored.", result.Entries[1].ToString());
+            Assert.Equal("Error: boom", new EssOutlineEditEntry(EssOutlineEditSeverity.Error, null, "boom").ToString());
         }
 
         [Theory(DisplayName = "MemberEditTests - EssBatchOutlineEditResult_WithALogItCannotRead_NeverThrows")]
@@ -403,12 +440,14 @@ namespace EssSharp.Test.Library
         /// Returns a stub that answers the application and cube requests, and the batch outline edit with the given answer.
         /// </summary>
         /// <param name="answer">The answer to the batch outline edit, which is the success of two members added when not given.</param>
-        private static LoopbackEssbaseStub Stub( (HttpStatusCode, string)? answer = null ) => new LoopbackEssbaseStub()
+        private static LoopbackEssbaseStub Stub( (HttpStatusCode, string)? answer = null, params string[] dimensions ) => new LoopbackEssbaseStub()
         {
             ResponseProvider = requestLine => requestLine.Split(' ') switch
             {
                 [ "GET",  var path, .. ] when path.EndsWith("/applications/Sample")                 => (HttpStatusCode.OK, @"{""name"":""Sample""}"),
                 [ "GET",  var path, .. ] when path.EndsWith("/applications/Sample/databases/Basic") => (HttpStatusCode.OK, @"{""name"":""Basic""}"),
+                [ "GET",  var path, .. ] when path.EndsWith("/applications/Sample/databases/Basic/dimensions") =>
+                    (HttpStatusCode.OK, new JObject { ["items"] = new JArray((dimensions ?? Array.Empty<string>()).Select(name => new JObject { ["name"] = name })) }.ToString()),
                 [ "POST", var path, .. ] when path.EndsWith("/applications/Sample/databases/Basic/boe") => answer ?? Answer(Applied),
                 _ => null
             }
