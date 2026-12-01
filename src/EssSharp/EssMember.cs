@@ -149,6 +149,18 @@ namespace EssSharp
         #region IEssMember Methods
 
         /// <inheritdoc />
+        public EssOutlineEditResult Delete( EssRestructureOption? restructureOption = null ) =>
+            DeleteAsync(restructureOption).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <remarks>
+        /// The member is named by its unique name, which tells it from a member of the same name in an outline that allows duplicate
+        /// member names.
+        /// </remarks>
+        public Task<EssOutlineEditResult> DeleteAsync( EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default ) =>
+            _cube.DeleteMembersAsync(new[] { !string.IsNullOrEmpty(UniqueName) ? UniqueName : Name }, restructureOption, cancellationToken);
+
+        /// <inheritdoc />
         /// <returns>A List of <see cref="IEssMember"/> objects.</returns>
         public List<IEssMember> GetAncestors( EssMemberFields? fields = null ) => GetAncestorsAsync(fields).GetAwaiter().GetResult();
 

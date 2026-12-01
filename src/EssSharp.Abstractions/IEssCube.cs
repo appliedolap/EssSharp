@@ -26,6 +26,37 @@ namespace EssSharp
         public List<IEssDimension> Dimensions { get; set; }
 
         /// <summary>
+        /// Adds members to the cube's outline.
+        /// </summary>
+        /// <param name="members">The members to add, in order. A member can be the parent of one that follows it. None are added when there are none.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The data the cube holds is kept when none is given.</param>
+        /// <returns>What the backend reported: what it said about the edits, and how many members it added.</returns>
+        /// <exception cref="ArgumentException">A member is null, or has a consolidation operator or data storage the backend cannot take. None are added.</exception>
+        /// <exception cref="EssOutlineEditException">The backend refused an edit, or the whole batch. Its <see cref="EssOutlineEditException.Result"/> says what was done before it refused, which is nothing when it refused the whole batch. A failure that is not a refusal, such as one to connect or to authenticate, is thrown as the backend reports it.</exception>
+        /// <remarks>
+        /// A member the outline already has is skipped, and left as it is, with a warning in the result. Adding members that may exist
+        /// can be repeated. Where a member goes among its parent's children when it has no previous sibling is not specified: name one
+        /// when the order matters.
+        /// </remarks>
+        public EssOutlineEditResult AddMembers( IEnumerable<EssMemberCreationOptions> members, EssRestructureOption? restructureOption = null );
+
+        /// <summary>
+        /// Asynchronously adds members to the cube's outline.
+        /// </summary>
+        /// <param name="members">The members to add, in order. A member can be the parent of one that follows it. None are added when there are none.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The data the cube holds is kept when none is given.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>What the backend reported: what it said about the edits, and how many members it added.</returns>
+        /// <exception cref="ArgumentException">A member is null, or has a consolidation operator or data storage the backend cannot take. None are added.</exception>
+        /// <exception cref="EssOutlineEditException">The backend refused an edit, or the whole batch. Its <see cref="EssOutlineEditException.Result"/> says what was done before it refused, which is nothing when it refused the whole batch. A failure that is not a refusal, such as one to connect or to authenticate, is thrown as the backend reports it.</exception>
+        /// <remarks>
+        /// A member the outline already has is skipped, and left as it is, with a warning in the result. Adding members that may exist
+        /// can be repeated. Where a member goes among its parent's children when it has no previous sibling is not specified: name one
+        /// when the order matters.
+        /// </remarks>
+        public Task<EssOutlineEditResult> AddMembersAsync( IEnumerable<EssMemberCreationOptions> members, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// 
         /// </summary>
         /// <param name="options"></param>
@@ -139,6 +170,39 @@ namespace EssSharp
         /// <param name="cancellationToken"></param>
         /// <remarks>Creates an <see cref="IEssScript"/> of the specific type <typeparamref name="T"/>.</remarks>
         public Task<T> CreateScriptAsync<T>( string name, string content = null, bool saveToCube = true, CancellationToken cancellationToken = default ) where T : class, IEssScript;
+
+        /// <summary>
+        /// Deletes members, and their descendants, from the cube's outline.
+        /// </summary>
+        /// <param name="memberNames">The names of the members to delete. Name only the top-most members to delete. None are deleted when there are none.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The data of the members that remain is kept when none is given.</param>
+        /// <returns>What the backend reported: what it said about the edits, and how many members it deleted.</returns>
+        /// <exception cref="ArgumentException">A name is null or blank, or is the name of a dimension. None are deleted.</exception>
+        /// <exception cref="EssOutlineEditException">The backend refused an edit, or the whole batch. Its <see cref="EssOutlineEditException.Result"/> says what was done before it refused, which is nothing when it refused the whole batch. A failure that is not a refusal, such as one to connect or to authenticate, is thrown as the backend reports it.</exception>
+        /// <remarks>
+        /// Deleting a member deletes its descendants. A dimension cannot be deleted this way: naming one, however it is written, is
+        /// refused before anything is changed. A name that differs from a dimension's only in case names the dimension unless the
+        /// outline's members are case-sensitive. A member named after one of its ancestors is deleted with the ancestor, so an edit
+        /// that deletes it cannot be made. A name given twice is deleted once. Names are compared as they are given.
+        /// </remarks>
+        public EssOutlineEditResult DeleteMembers( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null );
+
+        /// <summary>
+        /// Asynchronously deletes members, and their descendants, from the cube's outline.
+        /// </summary>
+        /// <param name="memberNames">The names of the members to delete. Name only the top-most members to delete. None are deleted when there are none.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The data of the members that remain is kept when none is given.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>What the backend reported: what it said about the edits, and how many members it deleted.</returns>
+        /// <exception cref="ArgumentException">A name is null or blank, or is the name of a dimension. None are deleted.</exception>
+        /// <exception cref="EssOutlineEditException">The backend refused an edit, or the whole batch. Its <see cref="EssOutlineEditException.Result"/> says what was done before it refused, which is nothing when it refused the whole batch. A failure that is not a refusal, such as one to connect or to authenticate, is thrown as the backend reports it.</exception>
+        /// <remarks>
+        /// Deleting a member deletes its descendants. A dimension cannot be deleted this way: naming one, however it is written, is
+        /// refused before anything is changed. A name that differs from a dimension's only in case names the dimension unless the
+        /// outline's members are case-sensitive. A member named after one of its ancestors is deleted with the ancestor, so an edit
+        /// that deletes it cannot be made. A name given twice is deleted once. Names are compared as they are given.
+        /// </remarks>
+        public Task<EssOutlineEditResult> DeleteMembersAsync( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Executes a report query.
@@ -614,6 +678,17 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken"></param>
         public Task<List<IEssLockBlock>> GetLockedBlocksAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the settings of the cube's outline that decide how its members are named.
+        /// </summary>
+        public EssOutlineSettings GetOutlineSettings();
+
+        /// <summary>
+        /// Asynchronously gets the settings of the cube's outline that decide how its members are named.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task<EssOutlineSettings> GetOutlineSettingsAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Unlocks an object or block of type <typeparamref name="T"/>.

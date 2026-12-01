@@ -1,7 +1,7 @@
 ﻿namespace EssSharp
 {
     /// <summary>
-    /// Defines the restructure option for <see cref="EssJobType.Dimbuild" />.
+    /// Defines what restructuring a cube does with its data: for <see cref="EssJobType.Dimbuild" />, and for adding members to a cube's outline and deleting them.
     /// </summary>
     public enum EssRestructureOption
     {
