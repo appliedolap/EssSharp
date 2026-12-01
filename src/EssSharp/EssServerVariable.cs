@@ -72,6 +72,10 @@ namespace EssSharp
                 if ( await EditVariableAsync(body, cancellationToken).ConfigureAwait(false) is not { } variable )
                     throw new Exception("The server did not return the edited variable.");
 
+                // The server names the variable it returns, but this variable keeps its name should an answer leave it out.
+                if ( string.IsNullOrEmpty(variable.Name) )
+                    variable.Name = _variable.Name;
+
                 _variable = variable;
 
                 return this;

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Net;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Newtonsoft.Json.Linq;
@@ -31,6 +32,16 @@ namespace EssSharp.Test.Library
             { VariableScope.Server,      "/variables/CurrMonth" },
             { VariableScope.Application, "/applications/Sample/variables/CurrMonth" },
             { VariableScope.Cube,        "/applications/Sample/databases/Basic/variables/CurrMonth" }
+        };
+
+        /// <summary>
+        /// Each scope, for the tests that do not need the path of its variable.
+        /// </summary>
+        public static TheoryData<VariableScope> ScopesOnly => new()
+        {
+            VariableScope.Server,
+            VariableScope.Application,
+            VariableScope.Cube
         };
 
         #region Get
@@ -71,32 +82,48 @@ namespace EssSharp.Test.Library
             Assert.Equal(VariableScope.Cube,        cube.GetVariable(_name).Scope);
         }
 
-        [Theory(DisplayName = "VariableTests - GetVariableAsync_WithABlankName_Throws_AndAsksTheServerNothing")]
-        [InlineData("")]
-        [InlineData("  ")]
-        [InlineData(null)]
-        public async Task GetVariableAsync_WithABlankName_Throws_AndAsksTheServerNothing( string name )
+        [Theory(DisplayName = "VariableTests - GetVariableAsync_WithABlankName_Throws_AndAsksTheServerForNoVariable"), MemberData(nameof(ScopesOnly))]
+        public async Task GetVariableAsync_WithABlankName_Throws_AndAsksTheServerForNoVariable( VariableScope scope )
         {
             using var stub = Stub();
 
             var server = new EssServer(stub.BasePath, "admin", "password");
 
-            await Assert.ThrowsAsync<ArgumentException>(() => server.GetVariableAsync(name, TestContext.Current.CancellationToken));
+            foreach ( var name in new[] { string.Empty, "  ", null } )
+                await Assert.ThrowsAsync<ArgumentException>(() => GetAsync(server, scope, name));
 
-            Assert.Empty(stub.Requests);
+            // The server is asked for the application and the cube, but never for a variable.
+            Assert.DoesNotContain(stub.Requests, request => request.Contains("/variables"));
         }
 
-        [Fact(DisplayName = "VariableTests - GetVariableAsync_OfAMissingVariable_ThrowsWithTheServersMessage")]
-        public async Task GetVariableAsync_OfAMissingVariable_ThrowsWithTheServersMessage()
+        [Theory(DisplayName = "VariableTests - GetVariableAsync_OfAMissingVariable_ThrowsWithTheServersMessage"), MemberData(nameof(ScopesOnly))]
+        public async Task GetVariableAsync_OfAMissingVariable_ThrowsWithTheServersMessage( VariableScope scope )
         {
-            // The server refuses a variable that does not exist with HTTP 400, not 404.
-            using var stub = Stub(( method, path ) => (HttpStatusCode.BadRequest, @"{""errorMessage"":""Variable 'CurrMonth' does not exist in server""}"));
+            // The server refuses a variable that does not exist with HTTP 400, not 404, and says which scope it looked in.
+            using var stub = Stub(( method, requestPath ) => (HttpStatusCode.BadRequest, @"{""errorMessage"":""Variable 'CurrMonth' does not exist""}"));
 
-            var server    = new EssServer(stub.BasePath, "admin", "password");
-            var exception = await Assert.ThrowsAsync<Exception>(() => server.GetVariableAsync(_name, TestContext.Current.CancellationToken));
+            var exception = await Assert.ThrowsAsync<Exception>(() => GetAsync(new EssServer(stub.BasePath, "admin", "password"), scope));
 
-            Assert.StartsWith(@"Unable to get the server variable ""CurrMonth"".", exception.Message);
-            Assert.Contains("Variable 'CurrMonth' does not exist in server", exception.Message);
+            Assert.StartsWith(scope switch
+            {
+                VariableScope.Server      => @"Unable to get the server variable ""CurrMonth"".",
+                VariableScope.Application => @"Unable to get the variable ""CurrMonth"" of application ""Sample"".",
+                _                         => @"Unable to get the variable ""CurrMonth"" of cube ""Basic""."
+            }, exception.Message);
+
+            Assert.Contains("Variable 'CurrMonth' does not exist", exception.Message);
+        }
+
+        [Theory(DisplayName = "VariableTests - GetVariableAsync_WhenCancelled_ThrowsTheCancellationUnwrapped"), MemberData(nameof(ScopesOnly))]
+        public async Task GetVariableAsync_WhenCancelled_ThrowsTheCancellationUnwrapped( VariableScope scope )
+        {
+            using var stub      = Stub();
+            using var cancelled = new CancellationTokenSource();
+
+            cancelled.Cancel();
+
+            // A caller that cancels is told so, as it is by every other member, and not given an exception that says the get failed.
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GetWithTokenAsync(new EssServer(stub.BasePath, "admin", "password"), scope, _name, cancelled.Token));
         }
 
         #endregion
@@ -135,6 +162,62 @@ namespace EssSharp.Test.Library
 
             Assert.Same(variable, variable.Edit("Jan"));
             Assert.Equal("Stored", variable.Value);
+            Assert.StartsWith("PUT /essbase/rest/v1/variables/CurrMonth ", stub.Requests.Last());
+
+            // What is sent is what the caller gave.
+            Assert.Equal("Jan", (string)JObject.Parse(Body(stub.Requests.Last()))["value"]);
+        }
+
+        [Fact(DisplayName = "VariableTests - TheSynchronousMembers_FinishForACallerWhoseSynchronizationContextNeverRuns")]
+        public async Task TheSynchronousMembers_FinishForACallerWhoseSynchronizationContextNeverRuns()
+        {
+            using var stub = Stub();
+
+            var server      = new EssServer(stub.BasePath, "admin", "password");
+            var application = await server.GetApplicationAsync("Sample", TestContext.Current.CancellationToken);
+            var cube        = await application.GetCubeAsync("Basic", TestContext.Current.CancellationToken);
+
+            // A caller on a window's thread would never be given the thread back for anything awaited without ConfigureAwait(false).
+            await BlockedContext.RunAsync(() =>
+            {
+                server.GetVariable(_name).Edit("Jan");
+                application.GetVariable(_name).Edit("Jan");
+                cube.GetVariable(_name).Edit("Jan");
+            });
+        }
+
+        [Theory(DisplayName = "VariableTests - EditAsync_WhenCancelled_ThrowsTheCancellationUnwrapped_AndKeepsTheValue"), MemberData(nameof(ScopesOnly))]
+        public async Task EditAsync_WhenCancelled_ThrowsTheCancellationUnwrapped_AndKeepsTheValue( VariableScope scope )
+        {
+            using var stub      = Stub();
+            using var cancelled = new CancellationTokenSource();
+
+            var variable = await GetAsync(new EssServer(stub.BasePath, "admin", "password"), scope);
+
+            cancelled.Cancel();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => variable.EditAsync("Jan", cancelled.Token));
+
+            Assert.Equal("Dec", variable.Value);
+        }
+
+        [Theory(DisplayName = "VariableTests - EditAsync_WhenTheAnswerHasNoName_KeepsTheVariablesName")]
+        [InlineData(@"{""value"":""Stored""}")]
+        [InlineData(@"{""name"":"""",""value"":""Stored""}")]
+        public async Task EditAsync_WhenTheAnswerHasNoName_KeepsTheVariablesName( string answer )
+        {
+            using var stub = Stub(( method, path ) => method == "PUT" ? (HttpStatusCode.OK, answer) : (HttpStatusCode.OK, _current));
+
+            var variable = await new EssServer(stub.BasePath, "admin", "password").GetVariableAsync(_name, TestContext.Current.CancellationToken);
+
+            await variable.EditAsync("Jan", TestContext.Current.CancellationToken);
+
+            // A variable that lost its name could be neither edited nor deleted again.
+            Assert.Equal(_name,    variable.Name);
+            Assert.Equal("Stored", variable.Value);
+
+            await variable.EditAsync("Feb", TestContext.Current.CancellationToken);
+
             Assert.StartsWith("PUT /essbase/rest/v1/variables/CurrMonth ", stub.Requests.Last());
         }
 
@@ -194,20 +277,31 @@ namespace EssSharp.Test.Library
         /// </summary>
         /// <param name="server">The server.</param>
         /// <param name="scope">The scope of the variable.</param>
-        private static async Task<IEssServerVariable> GetAsync( EssServer server, VariableScope scope )
+        /// <param name="name">The name of the variable.</param>
+        private static Task<IEssServerVariable> GetAsync( EssServer server, VariableScope scope, string name = _name ) =>
+            GetWithTokenAsync(server, scope, name, TestContext.Current.CancellationToken);
+
+        /// <summary>
+        /// Gets the variable of the given scope, the variable of the server, of the application Sample or of the cube Sample.Basic.
+        /// </summary>
+        /// <param name="server">The server.</param>
+        /// <param name="scope">The scope of the variable.</param>
+        /// <param name="name">The name of the variable.</param>
+        /// <param name="variableToken">The cancellation token of the get of the variable (not of the application or cube it is got from).</param>
+        private static async Task<IEssServerVariable> GetWithTokenAsync( EssServer server, VariableScope scope, string name, CancellationToken variableToken )
         {
             var token = TestContext.Current.CancellationToken;
 
             switch ( scope )
             {
                 case VariableScope.Server:
-                    return await server.GetVariableAsync(_name, token);
+                    return await server.GetVariableAsync(name, variableToken);
 
                 case VariableScope.Application:
-                    return await (await server.GetApplicationAsync("Sample", token)).GetVariableAsync(_name, token);
+                    return await (await server.GetApplicationAsync("Sample", token)).GetVariableAsync(name, variableToken);
 
                 default:
-                    return await (await server.GetApplicationAsync("Sample", token).GetCubeAsync("Basic", token)).GetVariableAsync(_name, token);
+                    return await (await server.GetApplicationAsync("Sample", token).GetCubeAsync("Basic", token)).GetVariableAsync(name, variableToken);
             }
         }
 
