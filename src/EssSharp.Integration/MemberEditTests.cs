@@ -32,6 +32,7 @@ namespace EssSharp.Integration
         private const string ApplicationName = @"Demo";
         private const string CubeName        = @"Basic";
         private const string Dimension       = @"Market";
+        private const string DenseDimension  = @"Scenario";
 
         private const string Atlantis = @"EssSharp Atlantis";
         private const string Lemuria  = @"EssSharp Lemuria";
@@ -272,7 +273,59 @@ namespace EssSharp.Integration
             });
         }
 
+        [Fact(DisplayName = @"MemberEditTests - 09 - Essbase_AddMembers_KeepsTheDataTheCubeHolds"), Priority(09)]
+        public async Task Essbase_AddMembers_KeepsTheDataTheCubeHolds()
+        {
+            await WithCleanOutlineAsync(async cube =>
+            {
+                var before = await DataAsync(cube);
+
+                // The cube holds data, or this would show nothing.
+                Assert.DoesNotContain(@"#Missing", before);
+
+                // Adding a member to a sparse dimension and to a dense one restructure the cube differently, and the data is read again after
+                // each add and each delete, with no restructure option and with the one that names keeping all the data.
+                foreach (var parent in new[] { Dimension, DenseDimension })
+                {
+                    foreach (var option in new EssRestructureOption?[] { null, EssRestructureOption.PRESERVE_ALL_DATA })
+                    {
+                        await cube.AddMembersAsync(new[] { new EssMemberCreationOptions(Atlantis, parent) }, option, TestContext.Current.CancellationToken);
+
+                        Assert.True(before.SequenceEqual(await DataAsync(cube)), $@"The data changed after adding a member to {parent} with {option?.ToString() ?? "no restructure option"}.");
+
+                        await cube.DeleteMembersAsync(new[] { Atlantis }, option, TestContext.Current.CancellationToken);
+
+                        Assert.True(before.SequenceEqual(await DataAsync(cube)), $@"The data changed after deleting a member from {parent} with {option?.ToString() ?? "no restructure option"}.");
+                    }
+                }
+            });
+        }
+
         #region Private Methods
+
+        /// <summary>
+        /// Returns the values of cells of Demo.Basic that hold data, so that they can be compared before and after an edit.
+        /// </summary>
+        /// <param name="cube">The cube.</param>
+        private static async Task<List<string>> DataAsync( IEssCube cube )
+        {
+            var values = new List<string>();
+
+            foreach (var query in new[]
+            {
+                @"SELECT {[Sales],[COGS]} ON COLUMNS, {[Year]} ON ROWS FROM Demo.Basic",
+                @"SELECT {[Sales]} ON COLUMNS, {[Jan],[Feb]} ON ROWS FROM Demo.Basic WHERE ([Actual],[New_York])"
+            })
+            {
+                var data = (await cube.ExecuteMdxQueryAsync(query, cancellationToken: TestContext.Current.CancellationToken)).Data;
+
+                for (var row = 0; row < data.GetLength(0); row++)
+                    for (var column = 0; column < data.GetLength(1); column++)
+                        values.Add(Convert.ToString(data[row, column], System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            return values;
+        }
 
         /// <summary>
         /// Runs a test on Demo.Basic with none of the members the tests add in its outline, and removes whichever the test left there.

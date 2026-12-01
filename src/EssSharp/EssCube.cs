@@ -76,6 +76,9 @@ namespace EssSharp
         /// batch, one entry to a line, and the result is read from that log (see <see cref="EssBatchOutlineEditResult"/>).
         /// <list type="bullet">
         /// <item>A member given no previous sibling is its parent's first child.</item>
+        /// <item>The restructure option is sent only when one is given. With none, the server keeps the data the cube holds: seen on Essbase
+        /// 26.1 for a member added to a sparse dimension and to a dense one, and deleted again, with and without
+        /// <see cref="EssRestructureOption.PRESERVE_ALL_DATA"/>.</item>
         /// <item>The server answers an edit it cannot make, such as one under a parent the outline lacks, with success, and says so in
         /// its log. That is thrown as an <see cref="EssOutlineEditException"/>. The edits before it were made and saved.</item>
         /// <item>The server's totals are checked against the members sent. Members it neither added nor explained with a warning are
@@ -399,7 +402,8 @@ namespace EssSharp
         /// <returns>What the server reported of the batch.</returns>
         /// <remarks>
         /// The names are sent as one batch outline edit, which the server saves as it makes it, and the result is read from the
-        /// server's log as <see cref="AddMembersAsync"/> describes. The server deletes a member's descendants with it, so it refuses
+        /// server's log as <see cref="AddMembersAsync"/> describes, which also says what the server does with the cube's data when no restructure option is
+        /// given. The server deletes a member's descendants with it, so it refuses
         /// as missing a member named after one of its ancestors, though the deletions before it were made. It deletes a whole dimension when
         /// given its top member, without a warning.
         /// </remarks>

@@ -29,7 +29,7 @@ namespace EssSharp
         /// Adds members to the cube's outline.
         /// </summary>
         /// <param name="members">The members to add, in order. A member can be the parent of one that follows it. None are added when there are none.</param>
-        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The default of the backend applies when none is given.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The data the cube holds is kept when none is given.</param>
         /// <returns>What the backend reported: what it said about the edits, and how many members it added.</returns>
         /// <exception cref="ArgumentException">A member is null, or has a consolidation operator or data storage the backend cannot take. None are added.</exception>
         /// <exception cref="EssOutlineEditException">The backend refused an edit. Its <see cref="EssOutlineEditException.Result"/> says what was done before it refused.</exception>
@@ -44,7 +44,7 @@ namespace EssSharp
         /// Asynchronously adds members to the cube's outline.
         /// </summary>
         /// <param name="members">The members to add, in order. A member can be the parent of one that follows it. None are added when there are none.</param>
-        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The default of the backend applies when none is given.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The data the cube holds is kept when none is given.</param>
         /// <param name="cancellationToken" />
         /// <returns>What the backend reported: what it said about the edits, and how many members it added.</returns>
         /// <exception cref="ArgumentException">A member is null, or has a consolidation operator or data storage the backend cannot take. None are added.</exception>
@@ -175,7 +175,7 @@ namespace EssSharp
         /// Deletes members, and their descendants, from the cube's outline.
         /// </summary>
         /// <param name="memberNames">The names of the members to delete. Name only the top-most members to delete. None are deleted when there are none.</param>
-        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The default of the backend applies when none is given.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The data the cube holds is kept when none is given.</param>
         /// <returns>What the backend reported: what it said about the edits, and how many members it deleted.</returns>
         /// <exception cref="ArgumentException">A name is null or blank. None are deleted.</exception>
         /// <exception cref="EssOutlineEditException">The backend refused an edit. Its <see cref="EssOutlineEditException.Result"/> says what was done before it refused.</exception>
@@ -190,7 +190,7 @@ namespace EssSharp
         /// Asynchronously deletes members, and their descendants, from the cube's outline.
         /// </summary>
         /// <param name="memberNames">The names of the members to delete. Name only the top-most members to delete. None are deleted when there are none.</param>
-        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The default of the backend applies when none is given.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The data the cube holds is kept when none is given.</param>
         /// <param name="cancellationToken" />
         /// <returns>What the backend reported: what it said about the edits, and how many members it deleted.</returns>
         /// <exception cref="ArgumentException">A name is null or blank. None are deleted.</exception>
