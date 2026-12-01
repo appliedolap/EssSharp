@@ -450,6 +450,34 @@ namespace EssSharp.Test.Library
             Assert.Equal(!caseSensitiveMembers, settings.AllowDuplicateMemberNames);
         }
 
+        [Fact(DisplayName = "MemberEditTests - MemberDeleteAsync_PostsAnMbrDeleteForItsUniqueName")]
+        public async Task MemberDeleteAsync_PostsAnMbrDeleteForItsUniqueName()
+        {
+            // A member is named by its unique name, which tells it from a member of the same name in an outline that allows duplicates.
+            using var stub = Stub(Answer("Total member deleted : 1\n"), memberUniqueName: "[Market].[Atlantis]", dimensions: new[] { "Year", "Market" });
+
+            var member = await (await CubeAsync(stub)).GetMemberAsync("Atlantis", cancellationToken: TestContext.Current.CancellationToken);
+            var result = await member.DeleteAsync(EssRestructureOption.PRESERVE_ALL_DATA, TestContext.Current.CancellationToken);
+
+            var body = Posted(stub);
+
+            Assert.Equal(new[] { "[Market].[Atlantis]" }, body["editActions"].Select(action => (string)action["mbrDelete"]["thisMbr"]));
+            Assert.Equal("allData", (string)body["restructOption"]);
+            Assert.Equal(1, result.MembersDeleted);
+        }
+
+        [Fact(DisplayName = "MemberEditTests - MemberDeleteAsync_OnTheTopMemberOfADimension_ThrowsAndSendsNothing")]
+        public async Task MemberDeleteAsync_OnTheTopMemberOfADimension_ThrowsAndSendsNothing()
+        {
+            using var stub = Stub(dimensions: new[] { "Year", "Market" });
+
+            var member = await (await CubeAsync(stub)).GetMemberAsync("Market", cancellationToken: TestContext.Current.CancellationToken);
+            var exception = await Assert.ThrowsAsync<ArgumentException>(() => member.DeleteAsync(cancellationToken: TestContext.Current.CancellationToken));
+
+            Assert.Contains("is a dimension of cube \"Basic\"", exception.Message);
+            Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
+        }
+
         [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WithNamesThatAreNotDimensions_AsksForTheDimensionsOnce")]
         public async Task DeleteMembersAsync_WithNamesThatAreNotDimensions_AsksForTheDimensionsOnce()
         {
@@ -527,7 +555,7 @@ namespace EssSharp.Test.Library
         /// Returns a stub that answers the application and cube requests, and the batch outline edit with the given answer.
         /// </summary>
         /// <param name="answer">The answer to the batch outline edit, which is the success of two members added when not given.</param>
-        private static LoopbackEssbaseStub Stub( (HttpStatusCode, string)? answer = null, bool? caseSensitiveMembers = null, params string[] dimensions ) => new LoopbackEssbaseStub()
+        private static LoopbackEssbaseStub Stub( (HttpStatusCode, string)? answer = null, bool? caseSensitiveMembers = null, string memberUniqueName = null, params string[] dimensions ) => new LoopbackEssbaseStub()
         {
             ResponseProvider = requestLine => requestLine.Split(' ') switch
             {
@@ -537,10 +565,26 @@ namespace EssSharp.Test.Library
                     (HttpStatusCode.OK, new JObject { ["items"] = new JArray((dimensions ?? Array.Empty<string>()).Select(name => new JObject { ["name"] = name })) }.ToString()),
                 [ "GET",  var path, .. ] when path.EndsWith("/applications/Sample/databases/Basic/settings/outline") && caseSensitiveMembers is { } caseSensitive =>
                     (HttpStatusCode.OK, new JObject { ["general"] = new JObject { ["caseSensitiveMembers"] = caseSensitive, ["allowDuplicateMemberNames"] = !caseSensitive } }.ToString()),
+                [ "GET",  var path, .. ] when path.Contains("/outline/Sample/Basic/") =>
+                    (HttpStatusCode.OK, MemberJson(Uri.UnescapeDataString(path.Split('?')[0].Split('/').Last()), memberUniqueName, dimensions)),
                 [ "POST", var path, .. ] when path.EndsWith("/applications/Sample/databases/Basic/boe") => answer ?? Answer(Applied),
                 _ => null
             }
         };
+
+        /// <summary>
+        /// Returns the server's answer for the member of the given name: a dimension's top member when it names one of the given
+        /// dimensions, and otherwise a member with the given unique name, or its name when none is given.
+        /// </summary>
+        /// <param name="name">The name of the member.</param>
+        /// <param name="uniqueName">The member's unique name, or null for its name.</param>
+        /// <param name="dimensions">The names of the cube's dimensions.</param>
+        private static string MemberJson( string name, string uniqueName, string[] dimensions )
+        {
+            var dimension = dimensions?.Contains(name, StringComparer.Ordinal) is true;
+
+            return new JObject { ["name"] = name, ["uniqueName"] = dimension ? name : uniqueName ?? name, ["dimension"] = dimension }.ToString();
+        }
 
         /// <summary>
         /// Returns Sample.Basic on the given stub.

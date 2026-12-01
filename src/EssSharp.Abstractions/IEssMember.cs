@@ -171,6 +171,33 @@ namespace EssSharp
         public bool Expense { get; }
 
         /// <summary>
+        /// Deletes this member, and its descendants, from its cube's outline, as <see cref="IEssCube.DeleteMembers"/> does for one member.
+        /// </summary>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which the edit may need, does with the cube's data. The data of the members that remain is kept when none is given.</param>
+        /// <returns>What the backend reported: what it said about the edit, and how many members it deleted.</returns>
+        /// <exception cref="ArgumentException">The member is the top member of a dimension. Nothing is deleted.</exception>
+        /// <exception cref="EssOutlineEditException">The backend refused the edit.</exception>
+        /// <remarks>
+        /// Deleting members one at a time can restructure the cube once for each. To delete many members, <see cref="IEssCube.DeleteMembers"/>
+        /// deletes them in one edit.
+        /// </remarks>
+        public EssOutlineEditResult Delete( EssRestructureOption? restructureOption = null );
+
+        /// <summary>
+        /// Asynchronously deletes this member, and its descendants, from its cube's outline, as <see cref="IEssCube.DeleteMembersAsync"/> does for one member.
+        /// </summary>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which the edit may need, does with the cube's data. The data of the members that remain is kept when none is given.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>What the backend reported: what it said about the edit, and how many members it deleted.</returns>
+        /// <exception cref="ArgumentException">The member is the top member of a dimension. Nothing is deleted.</exception>
+        /// <exception cref="EssOutlineEditException">The backend refused the edit.</exception>
+        /// <remarks>
+        /// Deleting members one at a time can restructure the cube once for each. To delete many members, <see cref="IEssCube.DeleteMembersAsync"/>
+        /// deletes them in one edit.
+        /// </remarks>
+        public Task<EssOutlineEditResult> DeleteAsync( EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Gets a list of ancestors.
         /// </summary>
         /// <param name="fields"></param>

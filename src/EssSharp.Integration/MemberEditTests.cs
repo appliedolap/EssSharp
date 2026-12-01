@@ -335,6 +335,35 @@ namespace EssSharp.Integration
             });
         }
 
+        [Fact(DisplayName = @"MemberEditTests - 11 - Essbase_MemberDelete_DeletesEachMemberOfASetAndRefusesADimension"), Priority(11)]
+        public async Task Essbase_MemberDelete_DeletesEachMemberOfASetAndRefusesADimension()
+        {
+            await WithCleanOutlineAsync(async cube =>
+            {
+                var original = await ChildrenAsync(cube, Dimension);
+
+                await cube.AddMembersAsync(new[] { new EssMemberCreationOptions(Atlantis, Dimension), new EssMemberCreationOptions(Lemuria, Dimension) }, cancellationToken: TestContext.Current.CancellationToken);
+
+                // A caller can loop a set of members and delete each, with no list of names to build.
+                var dimension = await cube.GetMemberAsync(Dimension, cancellationToken: TestContext.Current.CancellationToken);
+
+                foreach (var member in (await dimension.GetChildrenAsync(cancellationToken: TestContext.Current.CancellationToken)).Where(member => member.Name == Atlantis || member.Name == Lemuria))
+                {
+                    var result = await member.DeleteAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+                    Assert.Equal(1, result.MembersDeleted);
+                }
+
+                Assert.Equal(original, await ChildrenAsync(cube, Dimension));
+
+                // The dimension's top member is refused, as DeleteMembers refuses it, and the dimension is left as it is.
+                var refused = await Assert.ThrowsAsync<ArgumentException>(() => dimension.DeleteAsync(cancellationToken: TestContext.Current.CancellationToken));
+
+                Assert.Contains(@"is a dimension", refused.Message);
+                Assert.Equal(original, await ChildrenAsync(cube, Dimension));
+            });
+        }
+
         #region Private Methods
 
         /// <summary>
