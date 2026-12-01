@@ -934,6 +934,60 @@ namespace EssSharp
             return new JObject { [@"mbrAdd"] = add };
         }
 
+        /// <summary>
+        /// Returns the name a member specification gives when it can name the top member of a dimension, which is the dimension: the name as it is or in
+        /// brackets, as <c>Market</c> or <c>[Market]</c>, or the name qualified by itself, as <c>[Market].[Market]</c>. Returns null when it names a member
+        /// that is qualified by another dimension, as <c>[Market].[East]</c> does, since that is not a dimension.
+        /// </summary>
+        /// <param name="memberName">The member specification, which the server resolves in any of these forms.</param>
+        internal static string ToDimensionCandidate( this string memberName )
+        {
+            var name = memberName?.Trim() ?? string.Empty;
+
+            if (!name.StartsWith("[", StringComparison.Ordinal) || !name.EndsWith("]", StringComparison.Ordinal))
+                return name;
+
+            // Read the bracketed segments, which are separated by a period and in which a closing bracket is written twice.
+            var segments = new List<string>();
+            var index    = 0;
+
+            while (index < name.Length)
+            {
+                if (name[index] != '[')
+                    return name;
+
+                var segment = new System.Text.StringBuilder();
+
+                for (index++; index < name.Length; index++)
+                {
+                    if (name[index] == ']' && index + 1 < name.Length && name[index + 1] == ']')
+                    {
+                        segment.Append(']');
+                        index++;
+                    }
+                    else if (name[index] == ']')
+                    {
+                        break;
+                    }
+                    else
+                    {
+                        segment.Append(name[index]);
+                    }
+                }
+
+                if (index >= name.Length)
+                    return name;
+
+                segments.Add(segment.ToString());
+                index++;
+
+                if (index < name.Length && name[index++] != '.')
+                    return name;
+            }
+
+            return segments.Count == 1 || (segments.Count > 1 && string.Equals(segments[0], segments[segments.Count - 1], StringComparison.OrdinalIgnoreCase)) ? segments[segments.Count - 1] : null;
+        }
+
         internal static NamedQueriesPreferences ToNamedQueriesPreferences( this EssQueryPreferences queryPreferences ) => new NamedQueriesPreferences()
         {
             Dataless = queryPreferences.Dataless,

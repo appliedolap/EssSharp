@@ -314,9 +314,9 @@ namespace EssSharp.Integration
 
                 var children = await ChildrenAsync(cube, Dimension);
 
-                // The server would delete the whole dimension, and the member named with it, without a word. Neither the name as it is nor
-                // another case of it is sent.
-                foreach (var name in new[] { Dimension, Dimension.ToLowerInvariant() })
+                // The server would delete the whole dimension, and the member named with it, without a word, and it resolves the name in
+                // brackets and qualified too. None of these forms is sent.
+                foreach (var name in new[] { Dimension, Dimension.ToLowerInvariant(), $@"[{Dimension}]", $@"[{Dimension}].[{Dimension}]" })
                 {
                     var refused = await Assert.ThrowsAsync<ArgumentException>(() => cube.DeleteMembersAsync(new[] { Atlantis, name }, cancellationToken: TestContext.Current.CancellationToken));
 

@@ -351,6 +351,10 @@ namespace EssSharp.Test.Library
         [InlineData("Market")]
         [InlineData("market")]
         [InlineData("  Year ")]
+        [InlineData("[Market]")]
+        [InlineData(" [market] ")]
+        [InlineData("[Market].[Market]")]
+        [InlineData("[YEAR].[Year]")]
         public async Task DeleteMembersAsync_WithTheNameOfADimension_ThrowsBeforeAnythingIsChanged( string name )
         {
             // Deleting a dimension's top member deletes the dimension, so a member-level call refuses the name before it sends anything.
@@ -361,6 +365,23 @@ namespace EssSharp.Test.Library
             Assert.Equal("memberNames", exception.ParamName);
             Assert.Contains("is a dimension of cube \"Basic\"", exception.Message);
             Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
+        }
+
+        [Theory(DisplayName = "MemberEditTests - DeleteMembersAsync_WithAMemberOfADimensionInAnyForm_SendsIt")]
+        [InlineData("East")]
+        [InlineData("[East]")]
+        [InlineData("[Market].[East]")]
+        [InlineData("[Year].[Market]")]
+        [InlineData("[Mar]ket]")]
+        [InlineData("Market.East")]
+        public async Task DeleteMembersAsync_WithAMemberOfADimensionInAnyForm_SendsIt( string name )
+        {
+            // A member that is qualified by a dimension, or only looks like one, is a member and not the dimension.
+            using var stub = Stub(dimensions: new[] { "Year", "Market" });
+
+            await (await CubeAsync(stub)).DeleteMembersAsync(new[] { name }, cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Equal(new[] { name }, Posted(stub)["editActions"].Select(action => (string)action["mbrDelete"]["thisMbr"]));
         }
 
         [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WithNamesThatAreNotDimensions_AsksForTheDimensionsOnce")]

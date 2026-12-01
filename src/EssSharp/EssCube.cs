@@ -427,9 +427,10 @@ namespace EssSharp
 
             try
             {
-                // The server deletes a dimension, without a warning, when given its top member, and a member-level call must not do that.
+                // The server deletes a dimension, without a warning, when given its top member, and a member-level call must not do that. It
+                // resolves the member as written in brackets too, and qualified, so the name is read in each of those forms.
                 if (nameList.Count > 0 &&
-                    (await GetDimensionsAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(dimension => nameList.Any(name => string.Equals(name.Trim(), dimension.Name, StringComparison.OrdinalIgnoreCase))) is { } dimension)
+                    (await GetDimensionsAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(dimension => nameList.Any(name => string.Equals(name.ToDimensionCandidate(), dimension.Name, StringComparison.OrdinalIgnoreCase))) is { } dimension)
                     throw new ArgumentException($@"""{dimension.Name}"" is a dimension of cube ""{Name}"", and deleting its top member would delete the dimension. DeleteMembers deletes members only.", nameof(memberNames));
 
                 // The server refuses a member the batch has already deleted, so a member named twice is sent once. The names are compared as
