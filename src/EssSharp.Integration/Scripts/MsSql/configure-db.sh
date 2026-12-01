@@ -37,5 +37,11 @@ fi
 # create the CertDB database
 sqlcmd -C -S localhost -U sa -P ${SA_PASSWORD} -d master -i ${SCRIPT_DIR}/setup.sql &
 
-# create the samplebasic database
-#sqlcmd -C -S localhost -U sa -P ${SA_PASSWORD} -d master -i ${SCRIPT_DIR}/create.samplebasic.database.sqlserver.sql &
+# create the samplebasic database, which Sample.Basic's drill-through report reads: the whole database when its
+# script is here, and otherwise the transactions behind two cells (create.samplebasic.cell.sqlserver.sql), which a
+# drill-through on those cells returns the same rows from.
+if [ -f ${SCRIPT_DIR}/create.samplebasic.database.sqlserver.sql ]; then
+   sqlcmd -C -S localhost -U sa -P ${SA_PASSWORD} -d master -i ${SCRIPT_DIR}/create.samplebasic.database.sqlserver.sql &
+elif [ -f ${SCRIPT_DIR}/create.samplebasic.cell.sqlserver.sql ]; then
+   sqlcmd -C -S localhost -U sa -P ${SA_PASSWORD} -d master -i ${SCRIPT_DIR}/create.samplebasic.cell.sqlserver.sql &
+fi

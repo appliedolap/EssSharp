@@ -378,7 +378,17 @@ namespace EssSharp.Integration.Setup
         /// <param name="profile" />
         /// <param name="sql" />
         /// <param name="cancellationToken" />
-        private static async Task<string> RunRepositorySqlAsync( EssbaseContainerProfile profile, string sql, CancellationToken cancellationToken )
+        private static Task<string> RunRepositorySqlAsync( EssbaseContainerProfile profile, string sql, CancellationToken cancellationToken ) =>
+            RunDatabaseSqlAsync(profile, profile.DatabaseName, sql, cancellationToken);
+
+        /// <summary>
+        /// Executes a query against a database of the database container and returns its output.
+        /// </summary>
+        /// <param name="profile" />
+        /// <param name="database">The database the query starts in.</param>
+        /// <param name="sql" />
+        /// <param name="cancellationToken" />
+        private static async Task<string> RunDatabaseSqlAsync( EssbaseContainerProfile profile, string database, string sql, CancellationToken cancellationToken )
         {
             var sqlcmd = await GetSqlcmdPathAsync(cancellationToken);
 
@@ -391,7 +401,7 @@ namespace EssSharp.Integration.Setup
                 "-S", "localhost",
                 "-U", profile.DatabaseAdminUsername,
                 "-P", profile.DatabaseAdminPassword,
-                "-d", profile.DatabaseName,
+                "-d", database,
                 "-h", "-1",
                 "-W",
                 "-Q", sql
@@ -548,6 +558,27 @@ namespace EssSharp.Integration.Setup
         /// container the run started is removed when the run ends; one that was already running outlives it.
         /// </summary>
         internal static bool EssbaseContainerStarted => _essbaseTestContainer is not null;
+
+        /// <summary>
+        /// Whether the run has a database container: one it started, or one that was already running under the name the
+        /// profile gives it. A run against a server that is not the harness's container has none.
+        /// </summary>
+        internal static bool HasDatabaseContainer => _databaseContainerId is { Length: > 0 };
+
+        /// <summary>
+        /// Returns whether the database container has the <c>SampleBasic</c> database, with transactions in it, which
+        /// Sample.Basic's drill-through report reads. The container loads it in the background when it starts
+        /// (<c>Scripts/MsSql/configure-db.sh</c>), so it may not be there yet.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        internal static async Task<bool> HasSampleBasicDatabaseAsync( CancellationToken cancellationToken = default )
+        {
+            var count = await RunDatabaseSqlAsync(EssbaseProfile, @"master",
+                @"SET NOCOUNT ON; IF OBJECT_ID(N'SampleBasic.dbo.SALES') IS NULL SELECT '0' ELSE SELECT CAST(COUNT(*) AS VARCHAR(10)) FROM SampleBasic.dbo.SALES;",
+                cancellationToken);
+
+            return int.TryParse(count?.Trim(), out var rows) && rows > 0;
+        }
 
         /// <summary />
         internal static IntegrationTestSettingsConnection[] Connections { get; set; }

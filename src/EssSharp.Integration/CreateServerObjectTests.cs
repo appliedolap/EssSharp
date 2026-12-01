@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -305,6 +306,31 @@ namespace EssSharp.Integration
             // Assert that the script exists and contains the content we gave it, runtime substitution variables included.
             Assert.Equal(content, script?.Content);
             Assert.Contains("SET RUNTIMESUBVARS", script?.Content, StringComparison.Ordinal);
+        }
+
+        [Fact(DisplayName = @"CreateServerObjectTests - 10 - Essbase_AfterCubeCreation_HasItsDrillthroughReportDefined"), Priority(10)]
+        public async Task Essbase_AfterCubeCreation_HasItsDrillthroughReportDefined()
+        {
+            // Define the drill-through report the scoop essbase stack adds to Sample.Basic when it sets up, from the same
+            // definitions, with the connection and the datasource it reads: EssSharp reads drill-through definitions but
+            // does not write them, so they are posted to the Essbase REST API. A server that cannot reach a SampleBasic
+            // database has no report, and the tests that need it skip.
+            var unavailable = await SampleBasicDrillthrough.EnsureReportAsync(TestContext.Current.CancellationToken);
+
+            Assert.SkipWhen(unavailable is not null, unavailable ?? string.Empty);
+
+            // Get an unconnected server.
+            var server = GetEssServer();
+
+            // Get the report back from Sample.Basic, with its definition.
+            var report = await server.GetApplicationAsync("Sample", TestContext.Current.CancellationToken)
+                .GetCubeAsync("Basic", TestContext.Current.CancellationToken)
+                .GetDrillthroughReportAsync(SampleBasicDrillthrough.ReportName, getDetails: true, TestContext.Current.CancellationToken);
+
+            // Assert that the report reads a datasource, over Actual, and maps a column to each of three dimensions.
+            Assert.Equal("DATASOURCE", report?.Details?.Type, ignoreCase: true);
+            Assert.Equal(new[] { "Actual" }, report.Details.DrillableRegions);
+            Assert.Equal(new[] { "Market", "Product", "Year" }, report.Details.ColumnMappings.Values.Select(mapping => mapping.Dimension).OrderBy(dimension => dimension, StringComparer.Ordinal));
         }
     }
 }

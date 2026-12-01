@@ -30,6 +30,21 @@ merged. A local `Images`, `ImageSettings`, `Connections` or `AiQuery` section th
 - `Connections`: the servers and accounts the tests use.
 - `ImageSettings`: per-image (or per version prefix) container profiles.
 
+## Drill-through tests
+
+The database container the harness starts also loads a small `SampleBasic` database
+(`Scripts/MsSql/create.samplebasic.cell.sqlserver.sql`): the transactions behind two cells of Sample.Basic, the Sales
+of 100-10 in Jan in New York and in California. It is the whole `SampleBasic` database's script with every other
+transaction left out, so a stack that loads the whole database, as the scoop `essbase` stack does, returns the same rows
+for those cells. `Scripts/MsSql/configure-db.sh` loads the whole database instead when its script
+(`create.samplebasic.database.sqlserver.sql`) is beside it.
+
+`CreateServerObjectTests` defines the relational drill-through report `drillthrough_samplebasic` on Sample.Basic from the
+definitions the scoop `essbase` stack uses (`Scripts/Essbase/json/create-drillthrough-*.json`), with a connection to that
+database and a datasource over it, unless the server already has them. The tests that execute the report drill on those
+two cells and assert the four transactions behind them. Against a server with no such connection and no database
+container to define one to, the report is not defined and the tests that need it skip, saying so.
+
 ## AI query tests
 
 `AiQueryTests` exercise the natural-language query APIs (Essbase 26ai). `AiQuery:Mode` decides how they get an

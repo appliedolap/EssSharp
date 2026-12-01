@@ -514,9 +514,8 @@ namespace EssSharp.Integration
                 if ( string.Equals(dtr.Name, "drillthrough_samplebasic", StringComparison.Ordinal) )
                     drillthroughReport = dtr;
 
-            // If the report is not available return.
-            if ( drillthroughReport is null )
-                return;
+            // Without the report, which CreateServerObjectTests defines when it can, there is nothing to test.
+            Assert.SkipWhen(drillthroughReport is null, SampleBasicDrillthrough.ReportUnavailableMessage);
 
             // Capture the (x.x) server version.
             var version = new Version(string.Join('.', (await server.GetAboutAsync(TestContext.Current.CancellationToken))?.Version?.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(2)));
@@ -527,26 +526,21 @@ namespace EssSharp.Integration
             // If the server version is 21.4 or higher, execute the drillthrough report and validate the data.
             if ( version.CompareTo(new Version(major: 21, minor: 4)) >= 0 )
             {
-                // Execute the report for the given drillthrough range.
+                // Execute the report for the cells every stack's database has the transactions of.
                 var (report, columnTypes) = await drillthroughReport
-                    .ExecuteAsync(new EssDrillthroughRange(dimensionMemberSets: new()
-                    {
-                        ["Year"] = new() { "Year", "Year" },
-                        ["Product"] = new() { "Cola", "Cola" },
-                        ["Measures"] = new() { "Sales", "Sales" },
-                        ["Market"] = new() { "New York", "California" },
-                        ["Scenario"] = new() { "Actual", "Actual" }
-                    }), new EssDrillthroughOptions(returnTypedValues: true, prefixStringValuesForExcel: true), TestContext.Current.CancellationToken);
+                    .ExecuteAsync(SampleBasicDrillthrough.Cells, new EssDrillthroughOptions(returnTypedValues: true, prefixStringValuesForExcel: true), TestContext.Current.CancellationToken);
 
-                // Assert the column type, header name, and first row value for the fifth column.
+                // Assert the column type and header name for the fifth column.
                 Assert.Equal(expected: "double", actual: columnTypes[4], ignoreCase: true);
                 Assert.Equal(expected: "amount", actual: (string)report[0, 4], ignoreCase: true);
-                Assert.Equal(expected: 501.72, actual: (double)report[1, 4]);
 
                 // Assert that the first column, which Essbase types as a string, comes back as dates, as the driver wrote them (#68).
                 Assert.Equal(expected: "string", actual: columnTypes[0], ignoreCase: true);
                 Assert.Equal(expected: "transdate", actual: (string)report[0, 0], ignoreCase: true);
                 Assert.IsType<DateTime>(report[1, 0]);
+
+                // Assert that the rows are the transactions behind the two cells, and no others.
+                SampleBasicDrillthrough.AssertTheTransactions(report);
             }
             // If the server version is 21.3 or lower, assert that a 405 (method not allowed) exception is thrown.
             else
@@ -554,14 +548,7 @@ namespace EssSharp.Integration
                 // Assert that a NotSupportedException is thrown when we try to execute the drillthrough report,
                 // and capture the inner exception to verify that this method is not allowed by the server.
                 var exception = (await Assert.ThrowsAsync<NotSupportedException>(async () => await drillthroughReport
-                    .ExecuteAsync(new EssDrillthroughRange(dimensionMemberSets: new()
-                    {
-                        ["Year"    ] = new() { "Year",     "Year"       },
-                        ["Product" ] = new() { "Cola",     "Cola"       },
-                        ["Measures"] = new() { "Sales",    "Sales"      },
-                        ["Market"  ] = new() { "New York", "California" },
-                        ["Scenario"] = new() { "Actual",   "Actual"     }
-                    }), new EssDrillthroughOptions(returnTypedValues: true, prefixStringValuesForExcel: true), TestContext.Current.CancellationToken)
+                    .ExecuteAsync(SampleBasicDrillthrough.Cells, new EssDrillthroughOptions(returnTypedValues: true, prefixStringValuesForExcel: true), TestContext.Current.CancellationToken)
                 )).InnerException;
 
                 // Assert that the base exception is a WebException with a WebExceptionRestResponse with status code 405 (method not allowed).
@@ -589,15 +576,7 @@ namespace EssSharp.Integration
             {
                 var reports = await defaultGrid.GetDrillThroughReportForCellsAsync(new List<EssDrillthroughRange>()
                 {
-                    new EssDrillthroughRange(
-                        dimensionMemberSets: new()
-                        {
-                            ["Year"] = new() { "Year", "Year" },
-                            ["Product"] = new() { "Cola", "Cola" },
-                            ["Measures"] = new() { "Sales", "Sales" },
-                            ["Market"] = new() { "New York", "California" },
-                            ["Scenario"] = new() { "Actual", "Actual" }
-                        })
+                    SampleBasicDrillthrough.Cells
                 }, true, TestContext.Current.CancellationToken);
 
                 IEssDrillthroughReport drillthroughReport = null;
@@ -623,15 +602,7 @@ namespace EssSharp.Integration
             {
                 var exception = (await Assert.ThrowsAsync<NotSupportedException>(async () => await defaultGrid.GetDrillThroughReportForCellsAsync(new List<EssDrillthroughRange>()
                 {
-                    new EssDrillthroughRange(
-                        dimensionMemberSets: new()
-                        {
-                            ["Year"] = new() { "Year", "Year" },
-                            ["Product"] = new() { "Cola", "Cola" },
-                            ["Measures"] = new() { "Sales", "Sales" },
-                            ["Market"] = new() { "New York", "California" },
-                            ["Scenario"] = new() { "Actual", "Actual" }
-                        })
+                    SampleBasicDrillthrough.Cells
                 }, true, TestContext.Current.CancellationToken))).InnerException;
 
                 Assert.True(exception is ApiException {ErrorCode: 404});
