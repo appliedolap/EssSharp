@@ -1844,7 +1844,7 @@ namespace EssSharp.Integration
                 Overwrite = true
             };
 
-            var lcmStream = await app.CreateCubeFromLcmAsync("Basic", options, TestContext.Current.CancellationToken);
+            var lcmStream = await WithEssbaseLogsOnFailureAsync(() => app.CreateCubeFromLcmAsync("Basic", options, TestContext.Current.CancellationToken));
 
             Assert.NotNull(lcmStream);
         }
@@ -1916,7 +1916,7 @@ namespace EssSharp.Integration
                 Overwrite = true
             };
 
-            var importLcmStream = await app.CreateCubeFromLcmAsync(cubeName: "Basic", localLcmPath: Path.Combine(Path.GetTempPath(), "exportedCubes.zip"), options: option, TestContext.Current.CancellationToken);
+            var importLcmStream = await WithEssbaseLogsOnFailureAsync(() => app.CreateCubeFromLcmAsync(cubeName: "Basic", localLcmPath: Path.Combine(Path.GetTempPath(), "exportedCubes.zip"), options: option, TestContext.Current.CancellationToken));
 
             File.Delete(Path.Combine(Path.GetTempPath(), "exportedCubes.zip"));
 

@@ -263,7 +263,7 @@ namespace EssSharp.Integration.Setup
         /// <summary>
         /// Collects the lines the Docker client reports, synchronously, so that they are all there when the call returns.
         /// </summary>
-        private sealed class LogCollector : IProgress<string>
+        internal sealed class LogCollector : IProgress<string>
         {
             private readonly StringBuilder _text = new();
 

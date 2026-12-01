@@ -41,19 +41,19 @@ namespace EssSharp.Integration
             // Get the application workbook for Sample.Basic.
             var sampleWorkbook = await server.GetFileAsync(@"/gallery/Applications/Demo Samples/Block Storage/Sample_Basic.xlsx", TestContext.Current.CancellationToken);
             // Create the application.
-            await server.CreateApplicationFromWorkbookAsync("Sample", "Basic", new EssJobImportExcelOptions(sampleWorkbook, buildOption: EssBuildOption.NONE), TestContext.Current.CancellationToken);
+            await WithEssbaseLogsOnFailureAsync(() => server.CreateApplicationFromWorkbookAsync("Sample", "Basic", new EssJobImportExcelOptions(sampleWorkbook, buildOption: EssBuildOption.NONE), TestContext.Current.CancellationToken));
 
             // Get the application workbook for Demo.Basic.
             var demoWorkbook = await server.GetFileAsync(@"/gallery/Applications/Demo Samples/Block Storage/Demo_Basic.xlsx", TestContext.Current.CancellationToken);
             // Create the application.
-            await server.CreateApplicationFromWorkbookAsync("Demo", "Basic", new EssJobImportExcelOptions(demoWorkbook, buildOption: EssBuildOption.NONE), TestContext.Current.CancellationToken);
+            await WithEssbaseLogsOnFailureAsync(() => server.CreateApplicationFromWorkbookAsync("Demo", "Basic", new EssJobImportExcelOptions(demoWorkbook, buildOption: EssBuildOption.NONE), TestContext.Current.CancellationToken));
 
             // Get the application workbook and data file for ASOSamp.Basic.
             var asoSampleWorkbook = await server.GetFileAsync(@"/gallery/Applications/Demo Samples/Aggregate Storage/ASO_Sample.xlsx", TestContext.Current.CancellationToken);
             var asoSampleDataFile = await server.GetFileAsync(@"/gallery/Applications/Demo Samples/Aggregate Storage/ASO_Sample_Data.txt", TestContext.Current.CancellationToken);
 
             // Create the application and get the Basic cube.
-            var asoSample = await server.CreateApplicationFromWorkbookAsync("ASOSamp", "Basic", new EssJobImportExcelOptions(asoSampleWorkbook, buildOption: EssBuildOption.NONE, loadData: false), TestContext.Current.CancellationToken)
+            var asoSample = await WithEssbaseLogsOnFailureAsync(() => server.CreateApplicationFromWorkbookAsync("ASOSamp", "Basic", new EssJobImportExcelOptions(asoSampleWorkbook, buildOption: EssBuildOption.NONE, loadData: false), TestContext.Current.CancellationToken))
                 .GetCubeAsync("Basic", TestContext.Current.CancellationToken);
 
             // Load the data into the Basic cube.

@@ -54,6 +54,19 @@ namespace EssSharp.Integration.Setup
         private static readonly TimeSpan RestartTimeout = TimeSpan.FromMinutes(15);
 
         /// <summary>
+        /// How many lines of the Essbase container's output <see cref="ReadEssbaseLogTailsAsync" /> returns.
+        /// </summary>
+        private const int EssbaseOutputTailLines = 60;
+
+        /// <summary>
+        /// Prints the last lines of each log file under <c>/u01</c> that was written to in the last five minutes, the twelve
+        /// most recently written, oldest first. The embedded LDAP's access logs are left out: they are long and say nothing of Essbase.
+        /// </summary>
+        private const string EssbaseLogTailsCommand =
+            @"find /u01 -type f \( -name '*.log' -o -name '*.out' \) -not -path '*/ldap/*' -mmin -5 -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -n 12 | cut -d' ' -f2- | " +
+            @"while read -r file; do echo ""==== The last 40 lines of $file""; tail -n 40 ""$file""; done";
+
+        /// <summary>
         /// The Unix permissions of a script copied into a container: rwxr-xr-x.
         /// </summary>
         private const UnixFileModes ScriptMode = UnixFileModes.UserRead | UnixFileModes.UserWrite | UnixFileModes.UserExecute | UnixFileModes.GroupRead | UnixFileModes.GroupExecute | UnixFileModes.OtherRead | UnixFileModes.OtherExecute;
@@ -370,6 +383,47 @@ namespace EssSharp.Integration.Setup
             var details = await client.Exec.InspectContainerExecAsync(exec.ID, cancellationToken);
 
             return (details, stdout);
+        }
+
+        /// <summary>
+        /// Returns the end of what the Essbase container wrote: of its output, and of each log file under <c>/u01</c> it
+        /// wrote to in the last few minutes. A test whose Essbase job failed gives this with its failure, since the job's
+        /// own message seldom says why.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        internal static async Task<string> ReadEssbaseLogTailsAsync( CancellationToken cancellationToken = default )
+        {
+            if (_essbaseContainerId is not { Length: > 0 } id)
+                return @"The run has no Essbase container to read logs from.";
+
+            var logs = new StringBuilder();
+
+            try
+            {
+                using var client = GetDockerClient();
+                var lines = new IntegrationTestOciGateway.LogCollector();
+
+                await client.Containers.GetContainerLogsAsync(id, new ContainerLogsParameters() { ShowStdout = true, ShowStderr = true, Tail = EssbaseOutputTailLines.ToString() }, lines, cancellationToken);
+
+                logs.AppendLine($@"==== The last {EssbaseOutputTailLines} lines of the Essbase container's output").AppendLine(lines.ToString().TrimEnd());
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                logs.AppendLine($@"The Essbase container's output could not be read: {e.Message}");
+            }
+
+            try
+            {
+                var (_, files) = await ExecAsync(id, new[] { "/bin/bash", "-c", EssbaseLogTailsCommand }, cancellationToken);
+
+                logs.AppendLine(files?.TrimEnd());
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                logs.AppendLine($@"The Essbase container's log files could not be read: {e.Message}");
+            }
+
+            return logs.ToString();
         }
 
         /// <summary>

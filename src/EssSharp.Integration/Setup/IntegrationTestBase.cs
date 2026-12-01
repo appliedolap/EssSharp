@@ -365,6 +365,25 @@ namespace EssSharp.Integration.Setup
         }
 
         /// <summary>
+        /// Runs something Essbase creates an application or a cube for, such as an import job, and gives its failure with the
+        /// end of the Essbase container's logs after its message (<see cref="IntegrationTestFactory.ReadEssbaseLogTailsAsync" />):
+        /// Essbase's own message for a failed job seldom says why it failed (issue #76), and the container is gone when the
+        /// run ends.
+        /// </summary>
+        /// <param name="operation">What to run.</param>
+        protected static async Task<T> WithEssbaseLogsOnFailureAsync<T>( Func<Task<T>> operation )
+        {
+            try
+            {
+                return await operation();
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                throw new Exception($@"{e.Message}{System.Environment.NewLine}{await IntegrationTestFactory.ReadEssbaseLogTailsAsync()}", e);
+            }
+        }
+
+        /// <summary>
         /// The profile resolved for the default (first configured) Essbase image.
         /// </summary>
         protected static EssbaseContainerProfile EssbaseProfile => IntegrationTestFactory.EssbaseProfile;
