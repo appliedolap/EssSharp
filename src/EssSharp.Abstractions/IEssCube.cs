@@ -26,6 +26,31 @@ namespace EssSharp
         public List<IEssDimension> Dimensions { get; set; }
 
         /// <summary>
+        /// Adds members to the cube's outline in one batch outline edit, which the server saves as it makes it.
+        /// </summary>
+        /// <param name="members">The members to add, in order. A member can be the parent of one that follows it in the same batch. No request is made when there are none.</param>
+        /// <param name="restructureOption">(optional) What the restructure the new members need does with the cube's data. The server's default applies when none is given.</param>
+        /// <remarks>
+        /// A member the outline already has is skipped, and left as it is, with a warning in the result. An edit the server cannot make, such as one
+        /// under a parent the outline does not have, is thrown, and the edits made before it stay in the outline. A batch that would leave the outline
+        /// invalid is refused whole, and none of it is applied.
+        /// </remarks>
+        public EssOutlineEditResult AddMembers( IEnumerable<EssMemberCreationOptions> members, EssRestructureOption? restructureOption = null );
+
+        /// <summary>
+        /// Asynchronously adds members to the cube's outline in one batch outline edit, which the server saves as it makes it.
+        /// </summary>
+        /// <param name="members">The members to add, in order. A member can be the parent of one that follows it in the same batch. No request is made when there are none.</param>
+        /// <param name="restructureOption">(optional) What the restructure the new members need does with the cube's data. The server's default applies when none is given.</param>
+        /// <param name="cancellationToken" />
+        /// <remarks>
+        /// A member the outline already has is skipped, and left as it is, with a warning in the result. An edit the server cannot make, such as one
+        /// under a parent the outline does not have, is thrown, and the edits made before it stay in the outline. A batch that would leave the outline
+        /// invalid is refused whole, and none of it is applied.
+        /// </remarks>
+        public Task<EssOutlineEditResult> AddMembersAsync( IEnumerable<EssMemberCreationOptions> members, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// 
         /// </summary>
         /// <param name="options"></param>
@@ -139,6 +164,29 @@ namespace EssSharp
         /// <param name="cancellationToken"></param>
         /// <remarks>Creates an <see cref="IEssScript"/> of the specific type <typeparamref name="T"/>.</remarks>
         public Task<T> CreateScriptAsync<T>( string name, string content = null, bool saveToCube = true, CancellationToken cancellationToken = default ) where T : class, IEssScript;
+
+        /// <summary>
+        /// Deletes members, and the descendants of each, from the cube's outline in one batch outline edit, which the server saves as it makes it.
+        /// </summary>
+        /// <param name="memberNames">The names of the members to delete. No request is made when there are none.</param>
+        /// <param name="restructureOption">(optional) What the restructure the deletion needs does with the cube's data. The server's default applies when none is given.</param>
+        /// <remarks>
+        /// A member the outline does not have is an edit the server cannot make: it is thrown, and the deletions made before it stay made.
+        /// The data the cube holds for a deleted member is deleted with it.
+        /// </remarks>
+        public EssOutlineEditResult DeleteMembers( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null );
+
+        /// <summary>
+        /// Asynchronously deletes members, and the descendants of each, from the cube's outline in one batch outline edit, which the server saves as it makes it.
+        /// </summary>
+        /// <param name="memberNames">The names of the members to delete. No request is made when there are none.</param>
+        /// <param name="restructureOption">(optional) What the restructure the deletion needs does with the cube's data. The server's default applies when none is given.</param>
+        /// <param name="cancellationToken" />
+        /// <remarks>
+        /// A member the outline does not have is an edit the server cannot make: it is thrown, and the deletions made before it stay made.
+        /// The data the cube holds for a deleted member is deleted with it.
+        /// </remarks>
+        public Task<EssOutlineEditResult> DeleteMembersAsync( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Executes a report query.

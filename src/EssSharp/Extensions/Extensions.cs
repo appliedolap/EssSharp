@@ -13,6 +13,7 @@ using EssSharp.Model;
 
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using RestSharp;
 
 namespace EssSharp
@@ -864,6 +865,71 @@ namespace EssSharp
             Dimensions = options.Dimensions?.Count > 0 ? new List<string>(options.Dimensions) : null,
             Tree = options.Tree
         };
+
+        /// <summary>
+        /// Returns the value a batch outline edit names a restructure option by.
+        /// </summary>
+        /// <param name="option">The restructure option.</param>
+        internal static string ToBatchRestructureOption( this EssRestructureOption option ) => option switch
+        {
+            EssRestructureOption.PRESERVE_ALL_DATA       => @"allData",
+            EssRestructureOption.PRESERVE_NO_DATA        => @"noData",
+            EssRestructureOption.PRESERVE_LEAFLEVEL_DATA => @"lowData",
+            EssRestructureOption.PRESERVE_INPUT_DATA     => @"inData",
+            _                                            => throw new ArgumentOutOfRangeException(nameof(option), option, $"The restructure option {option} is not one a batch outline edit takes.")
+        };
+
+        /// <summary>
+        /// Returns the edit action that adds a member to the outline: an object with one property, named for the action.
+        /// </summary>
+        /// <param name="member">The member to add.</param>
+        internal static JObject ToAddMemberAction( this EssMemberCreationOptions member )
+        {
+            var info = new JObject();
+
+            if (member.Consolidation != null)
+            {
+                if (member.Consolidation.Length != 1 || @"+-*/%~^".IndexOf(member.Consolidation[0]) < 0)
+                    throw new ArgumentException($@"The consolidation operator ""{member.Consolidation}"" of member ""{member.Name}"" is not one of + - * / % ~ ^.", nameof(member));
+
+                info[@"consolidation"] = member.Consolidation;
+            }
+
+            if (member.DataStorage is { } storage)
+            {
+                info[@"dataStorage"] = storage switch
+                {
+                    EssMemberDataStorage.StoreData           => @"storeData",
+                    EssMemberDataStorage.DynamicCalcAndStore => @"dynamicStore",
+                    EssMemberDataStorage.DynamicCalc         => @"dynamic",
+                    EssMemberDataStorage.NeverShare          => @"neverShare",
+                    EssMemberDataStorage.LabelOnly           => @"labelOnly",
+                    _                                        => throw new ArgumentOutOfRangeException(nameof(member), storage, $@"The data storage {storage} of member ""{member.Name}"" is not one a batch outline edit takes.")
+                };
+            }
+
+            if (member.Comment != null)
+                info[@"comment"] = member.Comment;
+
+            if (member.Formula != null)
+                info[@"formula"] = member.Formula;
+
+            if (member.Aliases is { Count: > 0 })
+                info[@"alias"] = new JArray(member.Aliases.Select(alias => new JObject { [@"aliasTable"] = alias.Key, [@"alias"] = alias.Value }));
+
+            if (member.Udas is { Count: > 0 })
+                info[@"udas"] = new JArray(member.Udas.Select(uda => new JObject { [@"name"] = uda }));
+
+            var add = new JObject { [@"mbrName"] = member.Name, [@"parent"] = member.Parent };
+
+            if (member.PreviousSibling != null)
+                add[@"preSibling"] = member.PreviousSibling;
+
+            if (info.HasValues)
+                add[@"mbrInfo"] = info;
+
+            return new JObject { [@"mbrAdd"] = add };
+        }
 
         internal static NamedQueriesPreferences ToNamedQueriesPreferences( this EssQueryPreferences queryPreferences ) => new NamedQueriesPreferences()
         {
