@@ -26,27 +26,33 @@ namespace EssSharp
         public List<IEssDimension> Dimensions { get; set; }
 
         /// <summary>
-        /// Adds members to the cube's outline in one batch outline edit, which the server saves as it makes it.
+        /// Adds members to the cube's outline.
         /// </summary>
-        /// <param name="members">The members to add, in order. A member can be the parent of one that follows it in the same batch. No request is made when there are none.</param>
-        /// <param name="restructureOption">(optional) What the restructure the new members need does with the cube's data. The server's default applies when none is given.</param>
+        /// <param name="members">The members to add, in order. A member can be the parent of one that follows it. None are added when there are none.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The default of the backend applies when none is given.</param>
+        /// <returns>What the backend reported: what it said about the edits, and how many members it added.</returns>
+        /// <exception cref="ArgumentException">A member is null, or has a consolidation operator or data storage the backend cannot take. None are added.</exception>
+        /// <exception cref="EssOutlineEditException">The backend refused an edit. Its <see cref="EssOutlineEditException.Result"/> says what was done before it refused.</exception>
         /// <remarks>
-        /// A member the outline already has is skipped, and left as it is, with a warning in the result. An edit the server cannot make, such as one
-        /// under a parent the outline does not have, is thrown, and the edits made before it stay in the outline. A batch that would leave the outline
-        /// invalid is refused whole, and none of it is applied.
+        /// A member the outline already has is skipped, and left as it is, with a warning in the result. Adding members that may exist
+        /// can be repeated. Where a member goes among its parent's children when it has no previous sibling is not specified: name one
+        /// when the order matters.
         /// </remarks>
         public EssOutlineEditResult AddMembers( IEnumerable<EssMemberCreationOptions> members, EssRestructureOption? restructureOption = null );
 
         /// <summary>
-        /// Asynchronously adds members to the cube's outline in one batch outline edit, which the server saves as it makes it.
+        /// Asynchronously adds members to the cube's outline.
         /// </summary>
-        /// <param name="members">The members to add, in order. A member can be the parent of one that follows it in the same batch. No request is made when there are none.</param>
-        /// <param name="restructureOption">(optional) What the restructure the new members need does with the cube's data. The server's default applies when none is given.</param>
+        /// <param name="members">The members to add, in order. A member can be the parent of one that follows it. None are added when there are none.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The default of the backend applies when none is given.</param>
         /// <param name="cancellationToken" />
+        /// <returns>What the backend reported: what it said about the edits, and how many members it added.</returns>
+        /// <exception cref="ArgumentException">A member is null, or has a consolidation operator or data storage the backend cannot take. None are added.</exception>
+        /// <exception cref="EssOutlineEditException">The backend refused an edit. Its <see cref="EssOutlineEditException.Result"/> says what was done before it refused.</exception>
         /// <remarks>
-        /// A member the outline already has is skipped, and left as it is, with a warning in the result. An edit the server cannot make, such as one
-        /// under a parent the outline does not have, is thrown, and the edits made before it stay in the outline. A batch that would leave the outline
-        /// invalid is refused whole, and none of it is applied.
+        /// A member the outline already has is skipped, and left as it is, with a warning in the result. Adding members that may exist
+        /// can be repeated. Where a member goes among its parent's children when it has no previous sibling is not specified: name one
+        /// when the order matters.
         /// </remarks>
         public Task<EssOutlineEditResult> AddMembersAsync( IEnumerable<EssMemberCreationOptions> members, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
 
@@ -166,29 +172,33 @@ namespace EssSharp
         public Task<T> CreateScriptAsync<T>( string name, string content = null, bool saveToCube = true, CancellationToken cancellationToken = default ) where T : class, IEssScript;
 
         /// <summary>
-        /// Deletes members, and the descendants of each, from the cube's outline in one batch outline edit, which the server saves as it makes it.
+        /// Deletes members, and their descendants, from the cube's outline.
         /// </summary>
-        /// <param name="memberNames">The names of the members to delete. No request is made when there are none.</param>
-        /// <param name="restructureOption">(optional) What the restructure the deletion needs does with the cube's data. The server's default applies when none is given.</param>
+        /// <param name="memberNames">The names of the members to delete. Name only the top-most members to delete. None are deleted when there are none.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The default of the backend applies when none is given.</param>
+        /// <returns>What the backend reported: what it said about the edits, and how many members it deleted.</returns>
+        /// <exception cref="ArgumentException">A name is null or blank. None are deleted.</exception>
+        /// <exception cref="EssOutlineEditException">The backend refused an edit. Its <see cref="EssOutlineEditException.Result"/> says what was done before it refused.</exception>
         /// <remarks>
-        /// A member the outline does not have is an edit the server cannot make: it is thrown, and the deletions made before it stay made.
-        /// A member named twice is deleted once.
-        /// Deleting a member deletes its descendants, so name only the top-most members to delete: one named after its ancestor is gone when the
-        /// batch reaches it, and the server refuses it, although the deletions before it were made.
+        /// Deleting a member deletes its descendants, and deleting the top member of a dimension deletes the dimension. A member named
+        /// after one of its ancestors is deleted with the ancestor, so an edit that deletes it cannot be made. A name given twice is
+        /// deleted once. Names are compared as they are given.
         /// </remarks>
         public EssOutlineEditResult DeleteMembers( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null );
 
         /// <summary>
-        /// Asynchronously deletes members, and the descendants of each, from the cube's outline in one batch outline edit, which the server saves as it makes it.
+        /// Asynchronously deletes members, and their descendants, from the cube's outline.
         /// </summary>
-        /// <param name="memberNames">The names of the members to delete. No request is made when there are none.</param>
-        /// <param name="restructureOption">(optional) What the restructure the deletion needs does with the cube's data. The server's default applies when none is given.</param>
+        /// <param name="memberNames">The names of the members to delete. Name only the top-most members to delete. None are deleted when there are none.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The default of the backend applies when none is given.</param>
         /// <param name="cancellationToken" />
+        /// <returns>What the backend reported: what it said about the edits, and how many members it deleted.</returns>
+        /// <exception cref="ArgumentException">A name is null or blank. None are deleted.</exception>
+        /// <exception cref="EssOutlineEditException">The backend refused an edit. Its <see cref="EssOutlineEditException.Result"/> says what was done before it refused.</exception>
         /// <remarks>
-        /// A member the outline does not have is an edit the server cannot make: it is thrown, and the deletions made before it stay made.
-        /// A member named twice is deleted once.
-        /// Deleting a member deletes its descendants, so name only the top-most members to delete: one named after its ancestor is gone when the
-        /// batch reaches it, and the server refuses it, although the deletions before it were made.
+        /// Deleting a member deletes its descendants, and deleting the top member of a dimension deletes the dimension. A member named
+        /// after one of its ancestors is deleted with the ancestor, so an edit that deletes it cannot be made. A name given twice is
+        /// deleted once. Names are compared as they are given.
         /// </remarks>
         public Task<EssOutlineEditResult> DeleteMembersAsync( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
 

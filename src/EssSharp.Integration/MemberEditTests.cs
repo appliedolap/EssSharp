@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -154,7 +154,7 @@ namespace EssSharp.Integration
         {
             await WithCleanOutlineAsync(async cube =>
             {
-                var refused = await Assert.ThrowsAnyAsync<Exception>(() => cube.AddMembersAsync(new[]
+                var refused = await Assert.ThrowsAsync<EssOutlineEditException>(() => cube.AddMembersAsync(new[]
                 {
                     new EssMemberCreationOptions(Atlantis, Dimension),
                     new EssMemberCreationOptions(Lemuria, @"NoSuchParent")
@@ -165,6 +165,10 @@ namespace EssSharp.Integration
                 // The server names the parent it did not find, and the member it could not add under it.
                 Assert.Contains(@"NoSuchParent", refused.Message);
                 Assert.Contains(Lemuria, refused.Message);
+
+                // The exception carries what the server said, and that one member was added before it refused the other.
+                Assert.NotEmpty(refused.Result.Errors);
+                Assert.Equal(1, refused.Result.MembersAdded);
 
                 // It stops at the edit it refused: the one before it was made, which the server does not undo.
                 Assert.True((await cube.TryGetMemberAsync(Atlantis, cancellationToken: TestContext.Current.CancellationToken)).result);
@@ -188,10 +192,14 @@ namespace EssSharp.Integration
 
                 TestContext.Current.TestOutputHelper?.WriteLine($@"Warned: {string.Join(" ", result.Warnings)}");
 
+                // Two members went up and one was added: the other is the one the warning explains.
+                Assert.Equal(1, result.MembersAdded);
+
                 var warning = Assert.Single(result.Warnings);
 
-                Assert.Contains(@"already exist", warning);
-                Assert.Contains(Atlantis, warning);
+                Assert.Equal(EssOutlineEditSeverity.Warning, warning.Severity);
+                Assert.Contains(@"already exist", warning.Text);
+                Assert.Contains(Atlantis, warning.Text);
 
                 Assert.Equal(@"-", (string)MemberElement(await OutlineAsync(cube), Atlantis).Attribute(@"Consolidation"));
                 Assert.True((await cube.TryGetMemberAsync(Lemuria, cancellationToken: TestContext.Current.CancellationToken)).result);
@@ -227,12 +235,13 @@ namespace EssSharp.Integration
             {
                 await cube.AddMembersAsync(new[] { new EssMemberCreationOptions(Atlantis, Dimension), new EssMemberCreationOptions(Lemuria, Dimension) }, cancellationToken: TestContext.Current.CancellationToken);
 
-                var refused = await Assert.ThrowsAnyAsync<Exception>(() => cube.DeleteMembersAsync(new[] { Atlantis, @"NoSuchMember", Lemuria }, cancellationToken: TestContext.Current.CancellationToken));
+                var refused = await Assert.ThrowsAsync<EssOutlineEditException>(() => cube.DeleteMembersAsync(new[] { Atlantis, @"NoSuchMember", Lemuria }, cancellationToken: TestContext.Current.CancellationToken));
 
                 TestContext.Current.TestOutputHelper?.WriteLine($@"Refused: {refused.Message}");
 
                 Assert.StartsWith(@"Unable to delete members from cube", refused.Message);
                 Assert.Contains(@"NoSuchMember", refused.Message);
+                Assert.True(refused.Result.MembersDeleted >= 1, @"The result does not count the member deleted before the refusal.");
 
                 // The member before the one the outline lacks was deleted. The server went on to the one after it, which this does not rely on.
                 Assert.False((await cube.TryGetMemberAsync(Atlantis, cancellationToken: TestContext.Current.CancellationToken)).result);
@@ -251,11 +260,12 @@ namespace EssSharp.Integration
                 }, cancellationToken: TestContext.Current.CancellationToken);
 
                 // Deleting the branch deletes its member, which the batch then reaches and the server refuses as missing.
-                var refused = await Assert.ThrowsAnyAsync<Exception>(() => cube.DeleteMembersAsync(new[] { Branch, Leaf }, cancellationToken: TestContext.Current.CancellationToken));
+                var refused = await Assert.ThrowsAsync<EssOutlineEditException>(() => cube.DeleteMembersAsync(new[] { Branch, Leaf }, cancellationToken: TestContext.Current.CancellationToken));
 
                 TestContext.Current.TestOutputHelper?.WriteLine($@"Refused: {refused.Message}");
 
                 Assert.Contains(Leaf, refused.Message);
+                Assert.Equal(1, refused.Result.MembersDeleted);
 
                 foreach (var name in new[] { Branch, Leaf })
                     Assert.False((await cube.TryGetMemberAsync(name, cancellationToken: TestContext.Current.CancellationToken)).result, $@"The outline still has ""{name}"".");

@@ -65,12 +65,25 @@ namespace EssSharp
         #region IEssCube Methods
 
         /// <inheritdoc />
-        /// <returns>The server's report of the batch.</returns>
+        /// <returns>What the server reported of the batch.</returns>
         public EssOutlineEditResult AddMembers( IEnumerable<EssMemberCreationOptions> members, EssRestructureOption? restructureOption = null ) =>
             AddMembersAsync(members, restructureOption).GetAwaiter().GetResult();
 
         /// <inheritdoc />
-        /// <returns>The server's report of the batch.</returns>
+        /// <returns>What the server reported of the batch.</returns>
+        /// <remarks>
+        /// The members are sent as one batch outline edit, which the server saves as it makes it. The server reads its log for the
+        /// batch, one entry to a line, and the result is read from that log (see <see cref="EssBatchOutlineEditResult"/>).
+        /// <list type="bullet">
+        /// <item>A member given no previous sibling is its parent's first child.</item>
+        /// <item>The server answers an edit it cannot make, such as one under a parent the outline lacks, with success, and says so in
+        /// its log. That is thrown as an <see cref="EssOutlineEditException"/>. The edits before it were made and saved.</item>
+        /// <item>The server's totals are checked against the members sent. Members it neither added nor explained with a warning are
+        /// thrown the same way, since it skipped them without saying so.</item>
+        /// <item>A batch that would leave the outline invalid, such as a label-only member with no children, is refused with a bad
+        /// request, and none of it is applied. That is thrown as an <see cref="Exception"/> with the server's message.</item>
+        /// </list>
+        /// </remarks>
         public async Task<EssOutlineEditResult> AddMembersAsync( IEnumerable<EssMemberCreationOptions> members, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default )
         {
             if (members is null)
@@ -82,15 +95,19 @@ namespace EssSharp
                 throw new ArgumentException("A member to add cannot be null.", nameof(members));
 
             // Check each member before the server sees any, so that a mistake in the last does not leave the first added.
-            var actions = memberList.Select(member => member.ToAddMemberAction()).ToList();
+            var actions = memberList.Select(member => member.ToAddMemberAction(nameof(members))).ToList();
 
             _ = restructureOption?.ToBatchRestructureOption();
 
             try
             {
-                return actions.Count == 0 ? new EssOutlineEditResult(null) : await EditOutlineAsync(actions, restructureOption, cancellationToken).ConfigureAwait(false);
+                return actions.Count == 0 ? new EssOutlineEditResult() : await EditOutlineAsync(actions, restructureOption, membersToAdd: actions.Count, membersToDelete: 0, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { throw; }
+            catch (EssOutlineEditException e)
+            {
+                throw new EssOutlineEditException($@"Unable to add members to cube ""{Name}"". {e.Message}", e.Result, e);
+            }
             catch (Exception e)
             {
                 throw new Exception($@"Unable to add members to cube ""{Name}"". {e.Message}", e);
@@ -374,12 +391,18 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
-        /// <returns>The server's report of the batch.</returns>
+        /// <returns>What the server reported of the batch.</returns>
         public EssOutlineEditResult DeleteMembers( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null ) =>
             DeleteMembersAsync(memberNames, restructureOption).GetAwaiter().GetResult();
 
         /// <inheritdoc />
-        /// <returns>The server's report of the batch.</returns>
+        /// <returns>What the server reported of the batch.</returns>
+        /// <remarks>
+        /// The names are sent as one batch outline edit, which the server saves as it makes it, and the result is read from the
+        /// server's log as <see cref="AddMembersAsync"/> describes. The server deletes a member's descendants with it, so it refuses
+        /// as missing a member named after one of its ancestors, though the deletions before it were made. It deletes a whole dimension when
+        /// given its top member, without a warning.
+        /// </remarks>
         public async Task<EssOutlineEditResult> DeleteMembersAsync( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default )
         {
             if (memberNames is null)
@@ -394,12 +417,17 @@ namespace EssSharp
 
             try
             {
-                // The server refuses a member the batch has already deleted, so a member named twice is sent once.
-                var actions = nameList.Distinct(StringComparer.OrdinalIgnoreCase).Select(name => new JObject { [@"mbrDelete"] = new JObject { [@"thisMbr"] = name } }).ToList();
+                // The server refuses a member the batch has already deleted, so a member named twice is sent once. The names are compared as
+                // they are given: an outline can tell East from east, and one that cannot refuses the second name, which is loud.
+                var actions = nameList.Distinct(StringComparer.Ordinal).Select(name => new JObject { [@"mbrDelete"] = new JObject { [@"thisMbr"] = name } }).ToList();
 
-                return actions.Count == 0 ? new EssOutlineEditResult(null) : await EditOutlineAsync(actions, restructureOption, cancellationToken).ConfigureAwait(false);
+                return actions.Count == 0 ? new EssOutlineEditResult() : await EditOutlineAsync(actions, restructureOption, membersToAdd: 0, membersToDelete: actions.Count, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { throw; }
+            catch (EssOutlineEditException e)
+            {
+                throw new EssOutlineEditException($@"Unable to delete members from cube ""{Name}"". {e.Message}", e.Result, e);
+            }
             catch (Exception e)
             {
                 throw new Exception($@"Unable to delete members from cube ""{Name}"". {e.Message}", e);
@@ -1424,9 +1452,11 @@ namespace EssSharp
         /// </summary>
         /// <param name="actions">The edit actions, in order: each an object with one property, named for the action.</param>
         /// <param name="restructureOption">What the restructure the edits need does with the cube's data, or null for the server's default.</param>
+        /// <param name="membersToAdd">How many members the actions add, which the server's total is checked against.</param>
+        /// <param name="membersToDelete">How many members the actions delete, which the server's total is checked against.</param>
         /// <param name="cancellationToken" />
-        /// <exception cref="Exception">Thrown when the server refuses an edit with an error.</exception>
-        internal async Task<EssOutlineEditResult> EditOutlineAsync( IEnumerable<JObject> actions, EssRestructureOption? restructureOption, CancellationToken cancellationToken )
+        /// <exception cref="EssOutlineEditException">Thrown when the server refuses an edit with an error, or skips a member without saying why.</exception>
+        internal async Task<EssOutlineEditResult> EditOutlineAsync( IEnumerable<JObject> actions, EssRestructureOption? restructureOption, int membersToAdd, int membersToDelete, CancellationToken cancellationToken )
         {
             var body = new JObject { [@"editActions"] = new JArray(actions) };
 
@@ -1434,18 +1464,20 @@ namespace EssSharp
                 body[@"restructOption"] = option.ToBatchRestructureOption();
 
             var output = await GetApi<BatchOutlineEditingApi>().BatchOutlineEditingExecuteJsonAsync(_application.Name, Name, body, cancellationToken: cancellationToken).ConfigureAwait(false);
-            var result = new EssOutlineEditResult(output?.Messages);
+            var result = new EssBatchOutlineEditResult(output?.Messages);
 
-            // The server answers a refused edit with success, and says what it refused in its messages, one to a line. A refusal
-            // is two lines: the cause, and the edit it stopped. The edits before it are kept.
-            var errors = result.Messages
-                .Split('\n')
-                .Select(line => line.Trim())
-                .Where(line => line.StartsWith(@"Error[", StringComparison.Ordinal))
-                .ToList();
+            // The server answers a refused edit with success, and says what it refused in its log. A refusal is two entries: the cause,
+            // and the edit it stopped. The edits before it are kept, so the result goes with the exception.
+            if (result.Errors is { Count: > 0 } errors)
+                throw new EssOutlineEditException(string.Join(" ", errors.Select(error => error.ToString())), result);
 
-            if (errors.Count > 0)
-                throw new Exception(string.Join(" ", errors));
+            // The server skips some edits with a warning, and might skip one without any. Each member it did not add or delete should be
+            // explained by a warning, or the caller would take the batch for done.
+            foreach (var (name, requested, done) in new[] { (@"added", membersToAdd, result.MembersAdded), (@"deleted", membersToDelete, result.MembersDeleted) })
+            {
+                if (done is { } count && requested - count - result.Warnings.Count > 0)
+                    throw new EssOutlineEditException($@"The server reported {count} of {requested} members {name}, and gave {result.Warnings.Count} warning(s) for the others.", result);
+            }
 
             return result;
         }
@@ -1458,10 +1490,10 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         internal async Task EditSmartListsAsync( JObject action, bool warningsAreFailures, CancellationToken cancellationToken )
         {
-            var result = await EditOutlineAsync(new[] { action }, restructureOption: null, cancellationToken).ConfigureAwait(false);
+            var result = await EditOutlineAsync(new[] { action }, restructureOption: null, membersToAdd: 0, membersToDelete: 0, cancellationToken).ConfigureAwait(false);
 
             if (warningsAreFailures && result.Warnings.FirstOrDefault() is { } warning)
-                throw new Exception(warning);
+                throw new Exception(warning.ToString());
         }
 
         #endregion

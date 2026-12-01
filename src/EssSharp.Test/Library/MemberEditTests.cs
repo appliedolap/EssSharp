@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -17,7 +17,7 @@ namespace EssSharp.Test.Library
     [Collection(nameof(LibraryCollection))]
     public class MemberEditTests
     {
-        private const string Applied = "Info[1370001]: at line 2 char 111 element[otlEditMain], outline version reset to [0].\nTotal member added : 2\nTotal member updated : 0\nTotal member deleted : 0\n";
+        private const string Applied = "Info[1370001]: at line 2 char 111 element[otlEditMain], outline version reset to [0].\nTotal member added : 3\nTotal member updated : 0\nTotal member deleted : 3\n";
 
         [Fact(DisplayName = "MemberEditTests - AddMembersAsync_WithMembers_PostsEachAsAnMbrAddInOrder")]
         public async Task AddMembersAsync_WithMembers_PostsEachAsAnMbrAddInOrder()
@@ -51,7 +51,10 @@ namespace EssSharp.Test.Library
             Assert.Equal(("Lemuria", "Market", "East"), ((string)body["editActions"][1]["mbrAdd"]["mbrName"], (string)body["editActions"][1]["mbrAdd"]["parent"], (string)body["editActions"][1]["mbrAdd"]["preSibling"]));
             Assert.Equal(("Mu", "Lemuria"), ((string)body["editActions"][2]["mbrAdd"]["mbrName"], (string)body["editActions"][2]["mbrAdd"]["parent"]));
 
-            Assert.Equal(Applied, result.Messages);
+            // The result is what happened, in the contract's terms, and keeps the server's log as it wrote it.
+            Assert.Equal(Applied, Assert.IsType<EssBatchOutlineEditResult>(result).Log);
+            Assert.Equal((EssOutlineEditSeverity.Information, 1370001), (Assert.Single(result.Entries).Severity, Assert.Single(result.Entries).Number));
+            Assert.Equal((3, 3), (result.MembersAdded, result.MembersDeleted));
             Assert.Empty(result.Warnings);
         }
 
@@ -120,11 +123,15 @@ namespace EssSharp.Test.Library
 
             var result = await (await CubeAsync(stub)).AddMembersAsync(new[] { new EssMemberCreationOptions("East", "Market"), new EssMemberCreationOptions("Atlantis", "Market") }, cancellationToken: TestContext.Current.CancellationToken);
 
-            Assert.Equal(new[] { "Warn[1370101]: at line 3 char 56 element[mbrAdd], member [East] already exist. mbrInfo will be ignored." }, result.Warnings);
+            var warning = Assert.Single(result.Warnings);
+
+            Assert.Equal((EssOutlineEditSeverity.Warning, 1370101), (warning.Severity, warning.Number));
+            Assert.Equal("at line 3 char 56 element[mbrAdd], member [East] already exist. mbrInfo will be ignored.", warning.Text);
+            Assert.Equal(1, result.MembersAdded);
         }
 
-        [Fact(DisplayName = "MemberEditTests - AddMembersAsync_WhenTheServerRefusesAnEdit_ThrowsWhatTheServerSaid")]
-        public async Task AddMembersAsync_WhenTheServerRefusesAnEdit_ThrowsWhatTheServerSaid()
+        [Fact(DisplayName = "MemberEditTests - AddMembersAsync_WhenTheServerRefusesAnEdit_ThrowsWhatTheServerSaidAndTheResult")]
+        public async Task AddMembersAsync_WhenTheServerRefusesAnEdit_ThrowsWhatTheServerSaidAndTheResult()
         {
             // The server answers a refused edit with success, and says what it refused: the cause, and the edit it stopped.
             using var stub = Stub(Answer(
@@ -133,9 +140,76 @@ namespace EssSharp.Test.Library
                 "Error[1370262]: at line 4 char 62 element[mbrAdd], error add member[Lemuria] to parent [NoSuchParent] with status[1370271].\n" +
                 "Total member added : 1\n"));
 
-            var exception = await Assert.ThrowsAsync<Exception>(async () => await (await CubeAsync(stub)).AddMembersAsync(new[] { new EssMemberCreationOptions("Lemuria", "NoSuchParent") }, cancellationToken: TestContext.Current.CancellationToken));
+            var exception = await Assert.ThrowsAsync<EssOutlineEditException>(async () => await (await CubeAsync(stub)).AddMembersAsync(new[] { new EssMemberCreationOptions("Lemuria", "NoSuchParent") }, cancellationToken: TestContext.Current.CancellationToken));
 
             Assert.Equal(@"Unable to add members to cube ""Basic"". Error[1370271]: at line 4 char 62 element[mbrAdd], member [NoSuchParent] not exist. Error[1370262]: at line 4 char 62 element[mbrAdd], error add member[Lemuria] to parent [NoSuchParent] with status[1370271].", exception.Message);
+
+            // The edits before the refused one were made, so the exception says what the outline is left with.
+            Assert.Equal(new int?[] { 1370271, 1370262 }, exception.Result.Errors.Select(error => error.Number));
+            Assert.Equal(1, exception.Result.MembersAdded);
+            Assert.NotNull(exception.InnerException);
+        }
+
+        [Fact(DisplayName = "MemberEditTests - AddMembersAsync_WithALabelItDoesNotKnow_ReadsItAsAFailure")]
+        public async Task AddMembersAsync_WithALabelItDoesNotKnow_ReadsItAsAFailure()
+        {
+            // A failure written under a label this code has not seen must not come back as a success.
+            using var stub = Stub(Answer("Fatal[1370999]: at line 3 char 1 element[mbrAdd], something broke.\nTotal member added : 1\n"));
+
+            var exception = await Assert.ThrowsAsync<EssOutlineEditException>(async () => await (await CubeAsync(stub)).AddMembersAsync(new[] { new EssMemberCreationOptions("Lemuria", "Market") }, cancellationToken: TestContext.Current.CancellationToken));
+
+            var error = Assert.Single(exception.Result.Errors);
+
+            Assert.Equal(1370999, error.Number);
+            Assert.Contains("Fatal[1370999]", error.Text);
+            Assert.Contains("something broke", exception.Message);
+        }
+
+        [Fact(DisplayName = "MemberEditTests - AddMembersAsync_WithALogItCannotRead_GivesNoEntriesAndNoTotals")]
+        public async Task AddMembersAsync_WithALogItCannotRead_GivesNoEntriesAndNoTotals()
+        {
+            // If a later server words its log differently, the result is empty rather than an exception, and the log is still there.
+            using var stub = Stub(Answer("The outline was changed.\n"));
+
+            var result = await (await CubeAsync(stub)).AddMembersAsync(new[] { new EssMemberCreationOptions("Lemuria", "Market") }, cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Empty(result.Entries);
+            Assert.Null(result.MembersAdded);
+            Assert.Null(result.MembersDeleted);
+            Assert.Equal("The outline was changed.\n", Assert.IsType<EssBatchOutlineEditResult>(result).Log);
+        }
+
+        [Fact(DisplayName = "MemberEditTests - AddMembersAsync_WhenTheServerAddsFewerThanItWasSentAndExplainsFewer_Throws")]
+        public async Task AddMembersAsync_WhenTheServerAddsFewerThanItWasSentAndExplainsFewer_Throws()
+        {
+            // Three members went up, one was added, and one warning explains one of the other two: the server skipped a member without saying so.
+            using var stub = Stub(Answer("Warn[1370101]: at line 3 char 56 element[mbrAdd], member [East] already exist. mbrInfo will be ignored.\nTotal member added : 1\n"));
+
+            var exception = await Assert.ThrowsAsync<EssOutlineEditException>(async () => await (await CubeAsync(stub)).AddMembersAsync(new[]
+            {
+                new EssMemberCreationOptions("East", "Market"), new EssMemberCreationOptions("Atlantis", "Market"), new EssMemberCreationOptions("Lemuria", "Market")
+            }, cancellationToken: TestContext.Current.CancellationToken));
+
+            Assert.Contains("1 of 3 members added", exception.Message);
+            Assert.Equal(1, exception.Result.MembersAdded);
+            Assert.Single(exception.Result.Warnings);
+        }
+
+        [Fact(DisplayName = "MemberEditTests - AddMembersAsync_WhenWarningsExplainEveryMemberNotAdded_ReturnsTheResult")]
+        public async Task AddMembersAsync_WhenWarningsExplainEveryMemberNotAdded_ReturnsTheResult()
+        {
+            using var stub = Stub(Answer(
+                "Warn[1370101]: at line 3 char 56 element[mbrAdd], member [East] already exist. mbrInfo will be ignored.\n" +
+                "Warn[1370101]: at line 4 char 56 element[mbrAdd], member [West] already exist. mbrInfo will be ignored.\n" +
+                "Total member added : 1\n"));
+
+            var result = await (await CubeAsync(stub)).AddMembersAsync(new[]
+            {
+                new EssMemberCreationOptions("East", "Market"), new EssMemberCreationOptions("West", "Market"), new EssMemberCreationOptions("Lemuria", "Market")
+            }, cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Equal(1, result.MembersAdded);
+            Assert.Equal(2, result.Warnings.Count);
         }
 
         [Fact(DisplayName = "MemberEditTests - AddMembersAsync_WhenTheServerRefusesTheBatch_ThrowsWhatTheServerSaid")]
@@ -157,7 +231,7 @@ namespace EssSharp.Test.Library
 
             var result = await (await CubeAsync(stub)).AddMembersAsync(Array.Empty<EssMemberCreationOptions>(), cancellationToken: TestContext.Current.CancellationToken);
 
-            Assert.Empty(result.Messages);
+            Assert.Empty(result.Entries);
             Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
         }
 
@@ -217,7 +291,8 @@ namespace EssSharp.Test.Library
             Assert.Equal(new[] { "Atlantis", "Lemuria" }, body["editActions"].Select(action => (string)action["mbrDelete"]["thisMbr"]));
             Assert.Equal("allData", (string)body["restructOption"]);
 
-            Assert.Equal("Total member deleted : 2\n", result.Messages);
+            Assert.Equal("Total member deleted : 2\n", Assert.IsType<EssBatchOutlineEditResult>(result).Log);
+            Assert.Equal(2, result.MembersDeleted);
         }
 
         [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WithAMemberNamedTwice_SendsItOnce")]
@@ -225,9 +300,32 @@ namespace EssSharp.Test.Library
         {
             using var stub = Stub();
 
-            await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "Atlantis", "Lemuria", "atlantis" }, cancellationToken: TestContext.Current.CancellationToken);
+            await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "Atlantis", "Lemuria", "Atlantis" }, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(new[] { "Atlantis", "Lemuria" }, Posted(stub)["editActions"].Select(action => (string)action["mbrDelete"]["thisMbr"]));
+        }
+
+        [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WithNamesThatDifferInCase_SendsEach")]
+        public async Task DeleteMembersAsync_WithNamesThatDifferInCase_SendsEach()
+        {
+            // An outline can be case-sensitive, where East and east are two members. Sending both is loud on one that is not, where
+            // leaving one out would be silent on one that is.
+            using var stub = Stub();
+
+            await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "East", "east" }, cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Equal(new[] { "East", "east" }, Posted(stub)["editActions"].Select(action => (string)action["mbrDelete"]["thisMbr"]));
+        }
+
+        [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WhenTheServerDeletesFewerThanItWasSentAndExplainsFewer_Throws")]
+        public async Task DeleteMembersAsync_WhenTheServerDeletesFewerThanItWasSentAndExplainsFewer_Throws()
+        {
+            using var stub = Stub(Answer("Total member deleted : 1\n"));
+
+            var exception = await Assert.ThrowsAsync<EssOutlineEditException>(async () => await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "Atlantis", "Lemuria" }, cancellationToken: TestContext.Current.CancellationToken));
+
+            Assert.Contains("1 of 2 members deleted", exception.Message);
+            Assert.Equal(1, exception.Result.MembersDeleted);
         }
 
         [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WithAMemberTheOutlineLacks_ThrowsWhatTheServerSaid")]
@@ -237,7 +335,7 @@ namespace EssSharp.Test.Library
                 "Error[1370271]: at line 3 char 39 element[mbrDelete], member [NoSuchMember] not exist.\n" +
                 "Error[1370263]: at line 3 char 39 element[mbrDelete], error delete member[NoSuchMember] with status[1370271].\n"));
 
-            var exception = await Assert.ThrowsAsync<Exception>(async () => await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "NoSuchMember" }, cancellationToken: TestContext.Current.CancellationToken));
+            var exception = await Assert.ThrowsAsync<EssOutlineEditException>(async () => await (await CubeAsync(stub)).DeleteMembersAsync(new[] { "NoSuchMember" }, cancellationToken: TestContext.Current.CancellationToken));
 
             Assert.StartsWith(@"Unable to delete members from cube ""Basic"". Error[1370271]:", exception.Message);
             Assert.Contains("member [NoSuchMember] not exist.", exception.Message);
@@ -250,12 +348,49 @@ namespace EssSharp.Test.Library
 
             var cube = await CubeAsync(stub);
 
-            Assert.Empty((await cube.DeleteMembersAsync(Array.Empty<string>(), cancellationToken: TestContext.Current.CancellationToken)).Messages);
+            Assert.Empty((await cube.DeleteMembersAsync(Array.Empty<string>(), cancellationToken: TestContext.Current.CancellationToken)).Entries);
 
             await Assert.ThrowsAsync<ArgumentException>(() => cube.DeleteMembersAsync(new[] { "Atlantis", " " }, cancellationToken: TestContext.Current.CancellationToken));
             await Assert.ThrowsAsync<ArgumentNullException>(() => cube.DeleteMembersAsync(null, cancellationToken: TestContext.Current.CancellationToken));
 
             Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
+        }
+
+        [Fact(DisplayName = "MemberEditTests - EssBatchOutlineEditResult_ReadsEntriesAndTotalsFromTheLog")]
+        public void EssBatchOutlineEditResult_ReadsEntriesAndTotalsFromTheLog()
+        {
+            var log = "Info[1370001]: at line 2 char 111 element[otlEditMain], outline version reset to [0].\r\n" +
+                      "Warn[1370101]: at line 3 char 56 element[mbrAdd], member [East] already exist. mbrInfo will be ignored.\r\n" +
+                      "Warning[1370102]: another way to say it.\r\n" +
+                      "Error[1370271]: at line 4 char 62 element[mbrAdd], member [NoSuchParent] not exist.\r\n" +
+                      "Total member added : 4\r\nTotal member updated : 0\r\nTotal member deleted : 2\r\nTotal XML edit time:[0.014661]\r\n";
+
+            var result = new EssBatchOutlineEditResult(log);
+
+            Assert.Equal(new[] { EssOutlineEditSeverity.Information, EssOutlineEditSeverity.Warning, EssOutlineEditSeverity.Warning, EssOutlineEditSeverity.Error }, result.Entries.Select(entry => entry.Severity));
+            Assert.Equal(new int?[] { 1370001, 1370101, 1370102, 1370271 }, result.Entries.Select(entry => entry.Number));
+            Assert.Equal("at line 4 char 62 element[mbrAdd], member [NoSuchParent] not exist.", Assert.Single(result.Errors).Text);
+            Assert.Equal((4, 2), (result.MembersAdded, result.MembersDeleted));
+            Assert.Equal(log, result.Log);
+        }
+
+        [Theory(DisplayName = "MemberEditTests - EssBatchOutlineEditResult_WithALogItCannotRead_NeverThrows")]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("not a log at all")]
+        [InlineData("Error[99999999999999999999]: a number too large to read")]
+        [InlineData("Total member added : many")]
+        public void EssBatchOutlineEditResult_WithALogItCannotRead_NeverThrows( string log )
+        {
+            var result = new EssBatchOutlineEditResult(log);
+
+            Assert.Equal(log ?? string.Empty, result.Log);
+            Assert.Null(result.MembersAdded);
+            Assert.Null(result.MembersDeleted);
+
+            // A label with a number that cannot be read is still an error, only without its number.
+            Assert.Equal(log?.StartsWith("Error[") is true ? 1 : 0, result.Entries.Count);
+            Assert.All(result.Entries, entry => Assert.Null(entry.Number));
         }
 
         /// <summary>

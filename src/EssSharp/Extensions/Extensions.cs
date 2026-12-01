@@ -884,16 +884,16 @@ namespace EssSharp
         /// Returns the edit action that adds a member to the outline: an object with one property, named for the action.
         /// </summary>
         /// <param name="member">The member to add.</param>
-        /// <exception cref="ArgumentException">The member's consolidation operator or data storage is not one a batch outline edit takes. The exception names the
-        /// <c>members</c> parameter of <see cref="IEssCube.AddMembers"/>, which is where the member came from.</exception>
-        internal static JObject ToAddMemberAction( this EssMemberCreationOptions member )
+        /// <param name="parameterName">The name of the parameter the member came in, which an exception names.</param>
+        /// <exception cref="ArgumentException">The member's consolidation operator or data storage is not one a batch outline edit takes.</exception>
+        internal static JObject ToAddMemberAction( this EssMemberCreationOptions member, string parameterName )
         {
             var info = new JObject();
 
             if (member.Consolidation != null)
             {
                 if (member.Consolidation.Length != 1 || @"+-*/%~^".IndexOf(member.Consolidation[0]) < 0)
-                    throw new ArgumentException($@"The consolidation operator ""{member.Consolidation}"" of member ""{member.Name}"" is not one of + - * / % ~ ^.", @"members");
+                    throw new ArgumentException($@"The consolidation operator ""{member.Consolidation}"" of member ""{member.Name}"" is not one of + - * / % ~ ^.", parameterName);
 
                 info[@"consolidation"] = member.Consolidation;
             }
@@ -907,7 +907,7 @@ namespace EssSharp
                     EssMemberDataStorage.DynamicCalc         => @"dynamic",
                     EssMemberDataStorage.NeverShare          => @"neverShare",
                     EssMemberDataStorage.LabelOnly           => @"labelOnly",
-                    _                                        => throw new ArgumentOutOfRangeException(@"members", storage, $@"The data storage {storage} of member ""{member.Name}"" is not one a batch outline edit takes.")
+                    _                                        => throw new ArgumentOutOfRangeException(parameterName, storage, $@"The data storage {storage} of member ""{member.Name}"" is not one a batch outline edit takes.")
                 };
             }
 

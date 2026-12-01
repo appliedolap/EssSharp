@@ -1,43 +1,55 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 
 namespace EssSharp
 {
     /// <summary>
-    /// What the server reported for a batch outline edit that it carried out: adding members to a cube's outline, or deleting them.
+    /// What a backend reports of an outline edit it made: what it said about the edits, and how many members it added and deleted.
     /// </summary>
     /// <remarks>
-    /// A warning means the server skipped an edit without failing the batch, such as adding a member the outline already has. That
-    /// is not an error, so it is not thrown: read <see cref="Warnings"/> to see which edits the server skipped. An edit the server
-    /// refuses with an error is thrown instead.
+    /// A warning means the backend skipped an edit without failing the rest, such as adding a member the outline already has. It is
+    /// not thrown, so read <see cref="Warnings"/> to see which edits were skipped. An edit the backend refuses with an error is
+    /// thrown as an <see cref="EssOutlineEditException"/>, which carries this result.
     /// </remarks>
     public class EssOutlineEditResult
     {
         /// <summary />
-        /// <param name="messages">The messages the server gave for the batch, one to a line.</param>
-        public EssOutlineEditResult( string messages )
+        /// <param name="entries">What the backend said about the edits, in order.</param>
+        /// <param name="membersAdded">How many members the backend added, or null when it does not say.</param>
+        /// <param name="membersDeleted">How many members the backend deleted, or null when it does not say.</param>
+        public EssOutlineEditResult( IEnumerable<EssOutlineEditEntry> entries = null, int? membersAdded = null, int? membersDeleted = null )
         {
-            Messages = messages ?? string.Empty;
-
-            Warnings = Messages
-                .Split('\n')
-                .Select(line => line.Trim())
-                .Where(line => line.StartsWith(@"Warn[", StringComparison.Ordinal))
-                .ToList();
+            Entries        = (entries ?? Enumerable.Empty<EssOutlineEditEntry>()).Where(entry => entry != null).ToList();
+            MembersAdded   = membersAdded;
+            MembersDeleted = membersDeleted;
         }
 
         /// <summary>
-        /// The messages the server gave for the batch, one to a line: what it did, and any warnings.
+        /// What the backend said about the edits, in order.
         /// </summary>
-        public string Messages { get; }
+        public IReadOnlyList<EssOutlineEditEntry> Entries { get; }
 
         /// <summary>
-        /// The server's warnings for the batch, such as that a member to add is already in the outline and was left as it is.
+        /// The entries that say an edit could not be made.
         /// </summary>
-        public IReadOnlyList<string> Warnings { get; }
+        public IReadOnlyList<EssOutlineEditEntry> Errors => Entries.Where(entry => entry.Severity == EssOutlineEditSeverity.Error).ToList();
+
+        /// <summary>
+        /// How many members the backend added, or null when it does not say.
+        /// </summary>
+        public int? MembersAdded { get; }
+
+        /// <summary>
+        /// How many members the backend deleted, or null when it does not say. Deleting a member deletes its descendants, which this does not count.
+        /// </summary>
+        public int? MembersDeleted { get; }
+
+        /// <summary>
+        /// The entries that say an edit was skipped or changed without failing the rest, such as a member to add that the outline already has.
+        /// </summary>
+        public IReadOnlyList<EssOutlineEditEntry> Warnings => Entries.Where(entry => entry.Severity == EssOutlineEditSeverity.Warning).ToList();
 
         /// <inheritdoc />
-        public override string ToString() => Messages;
+        public override string ToString() => string.Join(" ", Entries.Select(entry => entry.ToString()));
     }
 }

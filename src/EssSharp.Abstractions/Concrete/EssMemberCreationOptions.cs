@@ -11,7 +11,7 @@ namespace EssSharp
         /// <summary />
         /// <param name="name">The name of the new member.</param>
         /// <param name="parent">The name of the member the new member is added under. A dimension's name adds the member as a child of the dimension's top member.</param>
-        /// <param name="previousSibling">(optional) The name of the child of <paramref name="parent"/> the new member follows. The new member is the parent's first child when none is given.</param>
+        /// <param name="previousSibling">(optional) The name of the child of <paramref name="parent"/> the new member follows. Where the new member goes among the parent's children when none is given is not specified.</param>
         public EssMemberCreationOptions( string name, string parent, string previousSibling = null )
         {
             Name = !string.IsNullOrWhiteSpace(name) ? name :
@@ -34,7 +34,8 @@ namespace EssSharp
         public string Parent { get; }
 
         /// <summary>
-        /// The name of the child of <see cref="Parent"/> the new member follows. The new member is the parent's first child when this is null.
+        /// The name of the child of <see cref="Parent"/> the new member follows. Where the new member goes among its parent's children when this is null is not
+        /// specified: name a previous sibling when the order matters.
         /// </summary>
         public string PreviousSibling { get; }
 
