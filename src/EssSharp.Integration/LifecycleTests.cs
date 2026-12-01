@@ -93,6 +93,10 @@ namespace EssSharp.Integration
 
                 Assert.Equal(new[] { @"Basic", @"Basic2" }, (await application.GetCubesAsync(TestContext.Current.CancellationToken)).Select(candidate => candidate.Name).Order());
 
+                // A copy starts out stopped, and the cube copied is not. The server starts a copy by itself some seconds later, so it is read at once.
+                Assert.Equal(EssApplicationStatus.Stopped, (await application.GetCubeAsync(@"Basic2", TestContext.Current.CancellationToken)).Status);
+                Assert.Equal(EssApplicationStatus.Started, (await application.GetCubeAsync(@"Basic", TestContext.Current.CancellationToken)).Status);
+
                 // To another application, which does not change the cube copied.
                 await cube.CopyAsync(@"Basic3", SecondApplication, TestContext.Current.CancellationToken);
 
@@ -131,6 +135,10 @@ namespace EssSharp.Integration
 
                 Assert.Equal(@"Renamed", cube.Name);
                 Assert.Equal(new[] { @"Basic2", @"Renamed" }, (await application.GetCubesAsync(TestContext.Current.CancellationToken)).Select(candidate => candidate.Name).Order());
+
+                // The server stops a cube it renames, and the cube reports the status the server left it in, as it was started.
+                Assert.Equal(EssApplicationStatus.Stopped, (await application.GetCubeAsync(@"Renamed", TestContext.Current.CancellationToken)).Status);
+                Assert.Equal(EssApplicationStatus.Stopped, cube.Status);
 
                 // What the cube does from then on, it does under its new name.
                 await cube.StopAsync(TestContext.Current.CancellationToken);
@@ -172,11 +180,11 @@ namespace EssSharp.Integration
 
                 Assert.Equal(new[] { @"Basic" }, (await application.GetCubesAsync(TestContext.Current.CancellationToken)).Select(candidate => candidate.Name));
 
-                // Deleting it again is refused, and the server's reason is the inner exception's.
+                // Deleting it again is refused, with the server's reason.
                 var exception = await Assert.ThrowsAsync<Exception>(() => copy.DeleteAsync(TestContext.Current.CancellationToken));
 
-                Assert.StartsWith(@"Unable to delete cube Basic2.", exception.Message);
-                Assert.Contains(@"does not exist", exception.InnerException?.Message);
+                Assert.StartsWith(@"Unable to delete cube ""Basic2"".", exception.Message);
+                Assert.Contains(@"does not exist", exception.Message);
             }
             finally
             {
@@ -218,6 +226,96 @@ namespace EssSharp.Integration
                     Assert.Contains(@"already exists", exception.Message);
                     Assert.Equal(RenamedApplication, application.Name);
                 }
+            }
+            finally
+            {
+                await DeleteApplicationsIfPresentAsync(server);
+            }
+        }
+
+        [Fact(DisplayName = @"LifecycleTests - 06 - Essbase_Rename_DropsTheWhitespaceAroundTheNewName"), Priority(06)]
+        public async Task Essbase_Rename_DropsTheWhitespaceAroundTheNewName()
+        {
+            var server = GetEssServer();
+
+            try
+            {
+                var application = await CreateApplicationAsync(server, FirstApplication);
+                var cube        = await application.GetCubeAsync(CubeName, TestContext.Current.CancellationToken);
+
+                // The server drops the whitespace, and has the cube under the name without it, so the cube takes that name.
+                await cube.RenameAsync(@" Spaced ", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"Spaced", cube.Name);
+                Assert.Equal(new[] { @"Spaced" }, (await application.GetCubesAsync(TestContext.Current.CancellationToken)).Select(candidate => candidate.Name));
+
+                // What the cube does from then on is done to a cube the server has.
+                await cube.StartAsync(TestContext.Current.CancellationToken);
+
+                Assert.Equal(EssApplicationStatus.Started, cube.Status);
+
+                // And so for an application.
+                await application.RenameAsync($@" {RenamedApplication} ", TestContext.Current.CancellationToken);
+
+                Assert.Equal(RenamedApplication, application.Name);
+                Assert.Equal(RenamedApplication, (await server.GetApplicationAsync(RenamedApplication, TestContext.Current.CancellationToken)).Name);
+
+                await cube.StopAsync(TestContext.Current.CancellationToken);
+
+                Assert.Equal(EssApplicationStatus.Stopped, cube.Status);
+            }
+            finally
+            {
+                await DeleteApplicationsIfPresentAsync(server);
+            }
+        }
+
+        [Fact(DisplayName = @"LifecycleTests - 07 - Essbase_RenamingACube_StopsIt_AndStartsItsStoppedApplication"), Priority(07)]
+        public async Task Essbase_RenamingACube_StopsIt_AndStartsItsStoppedApplication()
+        {
+            var server = GetEssServer();
+
+            try
+            {
+                var application = await CreateApplicationAsync(server, FirstApplication);
+                var cube        = await application.GetCubeAsync(CubeName, TestContext.Current.CancellationToken);
+
+                await application.StopAsync(TestContext.Current.CancellationToken);
+
+                Assert.Equal(EssApplicationStatus.Stopped, (await server.GetApplicationAsync(FirstApplication, TestContext.Current.CancellationToken)).Status);
+
+                await cube.RenameAsync(@"Renamed", TestContext.Current.CancellationToken);
+
+                // The server started the application to rename the cube in it, and left the cube stopped, which is what the cube reports.
+                Assert.Equal(EssApplicationStatus.Started, (await server.GetApplicationAsync(FirstApplication, TestContext.Current.CancellationToken)).Status);
+                Assert.Equal(EssApplicationStatus.Stopped, (await application.GetCubeAsync(@"Renamed", TestContext.Current.CancellationToken)).Status);
+                Assert.Equal(EssApplicationStatus.Stopped, cube.Status);
+            }
+            finally
+            {
+                await DeleteApplicationsIfPresentAsync(server);
+            }
+        }
+
+        [Fact(DisplayName = @"LifecycleTests - 08 - Essbase_AggregateStorageCube_CannotBeCopied"), Priority(08)]
+        public async Task Essbase_AggregateStorageCube_CannotBeCopied()
+        {
+            var server = GetEssServer();
+
+            try
+            {
+                await DeleteApplicationIfPresentAsync(server, FirstApplication);
+
+                var application = await server.CreateApplicationAsync(FirstApplication, @"AsoCube", new EssDatabaseCreationOptions(EssDatabaseType.ASO), TestContext.Current.CancellationToken);
+                var cube        = await application.GetCubeAsync(@"AsoCube", TestContext.Current.CancellationToken);
+
+                // The server refuses to copy a cube of an aggregate storage application, and says so.
+                var exception = await Assert.ThrowsAsync<Exception>(() => cube.CopyAsync(@"AsoCopy", cancellationToken: TestContext.Current.CancellationToken));
+
+                Assert.StartsWith(@"Unable to copy cube ""AsoCube"" to ""AsoCopy"".", exception.Message);
+                Assert.Contains(@"Aggregate storage", exception.Message);
+
+                Assert.Equal(new[] { @"AsoCube" }, (await application.GetCubesAsync(TestContext.Current.CancellationToken)).Select(candidate => candidate.Name));
             }
             finally
             {

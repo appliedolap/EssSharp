@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 using System.Net;
+using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Newtonsoft.Json.Linq;
@@ -43,7 +45,7 @@ namespace EssSharp.Test.Library
         [Fact(DisplayName = "LifecycleTests - StartAsync_PutsTheStartActionToTheCube_AndReportsItStarted")]
         public async Task StartAsync_PutsTheStartActionToTheCube_AndReportsItStarted()
         {
-            using var stub = Stub(cubeStatus: "stopped");
+            using var stub = StartStopStub("stopped");
 
             var cube = await GetCubeAsync(stub);
 
@@ -51,20 +53,20 @@ namespace EssSharp.Test.Library
 
             await cube.StartAsync(TestContext.Current.CancellationToken);
 
-            Assert.StartsWith($"PUT {_basePath}/applications/Sample/databases/Basic?action=Start ", stub.Requests.Last());
+            Assert.StartsWith($"PUT {_basePath}/applications/Sample/databases/Basic?action=Start ", LastOperation(stub));
             Assert.Equal(EssApplicationStatus.Started, cube.Status);
         }
 
         [Fact(DisplayName = "LifecycleTests - StopAsync_PutsTheStopActionToTheCube_AndReportsItStopped")]
         public async Task StopAsync_PutsTheStopActionToTheCube_AndReportsItStopped()
         {
-            using var stub = Stub(cubeStatus: "started");
+            using var stub = StartStopStub("started");
 
             var cube = await GetCubeAsync(stub);
 
             await cube.StopAsync(TestContext.Current.CancellationToken);
 
-            Assert.StartsWith($"PUT {_basePath}/applications/Sample/databases/Basic?action=Stop ", stub.Requests.Last());
+            Assert.StartsWith($"PUT {_basePath}/applications/Sample/databases/Basic?action=Stop ", LastOperation(stub));
             Assert.Equal(EssApplicationStatus.Stopped, cube.Status);
         }
 
@@ -97,7 +99,7 @@ namespace EssSharp.Test.Library
 
             await cube.CopyAsync("Basic2", cancellationToken: TestContext.Current.CancellationToken);
 
-            var request = stub.Requests.Last();
+            var request = LastOperation(stub);
 
             Assert.StartsWith($"POST {_basePath}/applications/Sample/databases/actions/copy ", request);
 
@@ -118,7 +120,7 @@ namespace EssSharp.Test.Library
 
             await cube.CopyAsync("Basic2", "Other", TestContext.Current.CancellationToken);
 
-            var request = stub.Requests.Last();
+            var request = LastOperation(stub);
 
             // The request is still to the application of the cube being copied.
             Assert.StartsWith($"POST {_basePath}/applications/Sample/databases/actions/copy ", request);
@@ -173,7 +175,7 @@ namespace EssSharp.Test.Library
 
             await cube.RenameAsync("Renamed", TestContext.Current.CancellationToken);
 
-            var request = stub.Requests.Last();
+            var request = LastOperation(stub);
 
             Assert.StartsWith($"POST {_basePath}/applications/Sample/databases/actions/rename ", request);
 
@@ -187,7 +189,7 @@ namespace EssSharp.Test.Library
             // What the cube does from then on, it does under its new name.
             await cube.StopAsync(TestContext.Current.CancellationToken);
 
-            Assert.StartsWith($"PUT {_basePath}/applications/Sample/databases/Renamed?action=Stop ", stub.Requests.Last());
+            Assert.StartsWith($"PUT {_basePath}/applications/Sample/databases/Renamed?action=Stop ", LastOperation(stub));
         }
 
         [Fact(DisplayName = "LifecycleTests - Cube_RenameAsync_Refused_ThrowsWithTheServersMessage_AndKeepsTheName")]
@@ -233,7 +235,7 @@ namespace EssSharp.Test.Library
 
             await application.RenameAsync("Renamed", TestContext.Current.CancellationToken);
 
-            var request = stub.Requests.Last();
+            var request = LastOperation(stub);
 
             Assert.StartsWith($"POST {_basePath}/applications/actions/rename ", request);
 
@@ -248,7 +250,7 @@ namespace EssSharp.Test.Library
             // The application's cubes are in the renamed application from then on.
             await cube.StopAsync(TestContext.Current.CancellationToken);
 
-            Assert.StartsWith($"PUT {_basePath}/applications/Renamed/databases/Basic?action=Stop ", stub.Requests.Last());
+            Assert.StartsWith($"PUT {_basePath}/applications/Renamed/databases/Basic?action=Stop ", LastOperation(stub));
         }
 
         [Fact(DisplayName = "LifecycleTests - Application_RenameAsync_Refused_ThrowsWithTheServersMessage_AndKeepsTheName")]
@@ -296,7 +298,290 @@ namespace EssSharp.Test.Library
 
             await cube.DeleteAsync(TestContext.Current.CancellationToken);
 
-            Assert.StartsWith($"DELETE {_basePath}/applications/Sample/databases/Basic ", stub.Requests.Last());
+            Assert.StartsWith($"DELETE {_basePath}/applications/Sample/databases/Basic ", LastOperation(stub));
+        }
+
+        #endregion
+
+        #region Status After An Operation
+
+        [Fact(DisplayName = "LifecycleTests - StartAsync_ReportsTheStatusTheServerReports_NotTheOperationAsked")]
+        public async Task StartAsync_ReportsTheStatusTheServerReports_NotTheOperationAsked()
+        {
+            // The server answers a start with 200, and then reports the cube stopped.
+            using var stub = Stub(cubeStatus: "stopped");
+
+            var cube = await GetCubeAsync(stub);
+
+            await cube.StartAsync(TestContext.Current.CancellationToken);
+
+            Assert.StartsWith($"GET {_basePath}/applications/Sample/databases/Basic ", stub.Requests.Last());
+            Assert.Equal(EssApplicationStatus.Stopped, cube.Status);
+        }
+
+        [Fact(DisplayName = "LifecycleTests - Cube_RenameAsync_ReportsTheStatusTheServerLeftTheCubeIn")]
+        public async Task Cube_RenameAsync_ReportsTheStatusTheServerLeftTheCubeIn()
+        {
+            // The server stops a cube it renames.
+            var status = "started";
+
+            using var stub = Stub(status: () => status, effect: requestLine =>
+            {
+                if ( requestLine.StartsWith("POST ") && requestLine.Contains("/databases/actions/rename") )
+                    status = "stopped";
+            });
+
+            var cube = await GetCubeAsync(stub);
+
+            Assert.Equal(EssApplicationStatus.Started, cube.Status);
+
+            await cube.RenameAsync("Renamed", TestContext.Current.CancellationToken);
+
+            // The status is read from the server, under the name the cube now has.
+            Assert.StartsWith($"GET {_basePath}/applications/Sample/databases/Renamed ", stub.Requests.Last());
+            Assert.Equal(EssApplicationStatus.Stopped, cube.Status);
+        }
+
+        [Fact(DisplayName = "LifecycleTests - StartAsync_WhenTheCallerCancelsTheStatusRead_ThrowsTheCancellation_AndTheStatusIsNotKnown")]
+        public async Task StartAsync_WhenTheCallerCancelsTheStatusRead_ThrowsTheCancellation_AndTheStatusIsNotKnown()
+        {
+            using var cancellation = new CancellationTokenSource();
+
+            var armed = false;
+
+            // The caller cancels while the server is answering the read of the status, which it answers late.
+            using var stub = Stub(cubeStatus: "stopped", effect: requestLine =>
+            {
+                if ( armed && requestLine.StartsWith("GET ") )
+                {
+                    cancellation.Cancel();
+                    Thread.Sleep(500);
+                }
+            });
+
+            var cube = await GetCubeAsync(stub);
+
+            Assert.Equal(EssApplicationStatus.Stopped, cube.Status);
+
+            armed = true;
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.StartAsync(cancellation.Token));
+
+            // The server has started the cube, so the status the cube had is not its status, and it does not say what is.
+            Assert.Equal(EssApplicationStatus.Unknown, cube.Status);
+        }
+
+        [Theory(DisplayName = "LifecycleTests - StartAndStopAsync_WhenTheStatusCannotBeRead_StillSucceed_AndTheStatusIsNotKnown")]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task StartAndStopAsync_WhenTheStatusCannotBeRead_StillSucceed_AndTheStatusIsNotKnown( bool start )
+        {
+            var unreadable = false;
+
+            using var stub = Stub(cubeStatus: "stopped", refuse: requestLine => unreadable && requestLine.StartsWith("GET ")
+                ? (HttpStatusCode.NotFound, @"{""message"":""Not Found""}")
+                : null);
+
+            var cube = await GetCubeAsync(stub);
+
+            unreadable = true;
+
+            // The server has done what was asked, so the call does not fail because the answer to the question after it did.
+            await (start ? cube.StartAsync(TestContext.Current.CancellationToken) : cube.StopAsync(TestContext.Current.CancellationToken));
+
+            Assert.Equal(EssApplicationStatus.Unknown, cube.Status);
+        }
+
+        #endregion
+
+        #region Whitespace
+
+        [Theory(DisplayName = "LifecycleTests - Cube_RenameAsync_DropsTheWhitespaceAroundTheNewName")]
+        [InlineData(" Renamed")]
+        [InlineData("Renamed ")]
+        [InlineData("  Renamed\t")]
+        public async Task Cube_RenameAsync_DropsTheWhitespaceAroundTheNewName( string newName )
+        {
+            using var stub = Stub();
+
+            var cube = await GetCubeAsync(stub);
+
+            await cube.RenameAsync(newName, TestContext.Current.CancellationToken);
+
+            // The server drops it, and would have the cube under the name without it, so that is the name the cube takes.
+            Assert.Equal("Renamed", (string)JObject.Parse(Body(LastOperation(stub)))["to"]);
+            Assert.Equal("Renamed", cube.Name);
+
+            await cube.StopAsync(TestContext.Current.CancellationToken);
+
+            Assert.StartsWith($"PUT {_basePath}/applications/Sample/databases/Renamed?action=Stop ", LastOperation(stub));
+        }
+
+        [Theory(DisplayName = "LifecycleTests - Application_RenameAsync_DropsTheWhitespaceAroundTheNewName")]
+        [InlineData(" Renamed")]
+        [InlineData("Renamed ")]
+        public async Task Application_RenameAsync_DropsTheWhitespaceAroundTheNewName( string newName )
+        {
+            using var stub = Stub();
+
+            var application = await new EssServer(stub.BasePath, "admin", "password").GetApplicationAsync("Sample", TestContext.Current.CancellationToken);
+
+            await application.RenameAsync(newName, TestContext.Current.CancellationToken);
+
+            Assert.Equal("Renamed", (string)JObject.Parse(Body(LastOperation(stub)))["to"]);
+            Assert.Equal("Renamed", application.Name);
+        }
+
+        [Theory(DisplayName = "LifecycleTests - RenameAsync_WithAControlCharacter_Throws_AndAsksTheServerNothing")]
+        [InlineData("Renamed\u0001")]
+        [InlineData("Re\u0000named")]
+        [InlineData("Ren\tamed")]
+        public async Task RenameAsync_WithAControlCharacter_Throws_AndAsksTheServerNothing( string newName )
+        {
+            // The server drops a control character and answers success, which would leave the object with a name the server does not have.
+            using var stub = Stub();
+
+            var application = await new EssServer(stub.BasePath, "admin", "password").GetApplicationAsync("Sample", TestContext.Current.CancellationToken);
+            var cube        = await application.GetCubeAsync("Basic", TestContext.Current.CancellationToken);
+            var requests    = stub.Requests.Count;
+
+            await Assert.ThrowsAsync<ArgumentException>(() => cube.RenameAsync(newName, TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<ArgumentException>(() => application.RenameAsync(newName, TestContext.Current.CancellationToken));
+
+            Assert.Equal(requests, stub.Requests.Count);
+            Assert.Equal("Basic",  cube.Name);
+            Assert.Equal("Sample", application.Name);
+        }
+
+        [Fact(DisplayName = "LifecycleTests - Cube_RenameAsync_LeavesWhatTheServerDoesNotDropToTheServer")]
+        public async Task Cube_RenameAsync_LeavesWhatTheServerDoesNotDropToTheServer()
+        {
+            // The server drops a space, tab or line break around a name, and refuses other whitespace, such as a no-break space.
+            // The name is sent as given, so that the server refuses it, and not changed to a name the caller did not ask for.
+            using var stub = Stub();
+
+            var cube = await GetCubeAsync(stub);
+
+            await cube.RenameAsync("Renamed ", TestContext.Current.CancellationToken);
+
+            // (The stub reads a request as ASCII, so the name as sent is read from the cube, which takes the name it sent.)
+            Assert.Equal("Renamed ", cube.Name);
+        }
+
+        [Theory(DisplayName = "LifecycleTests - CopyAsync_LeavesTheCubesStatusAsItWas_AndReadsNothingAfterIt")]
+        [InlineData("started", EssApplicationStatus.Started)]
+        [InlineData("stopped", EssApplicationStatus.Stopped)]
+        public async Task CopyAsync_LeavesTheCubesStatusAsItWas_AndReadsNothingAfterIt( string reported, EssApplicationStatus expected )
+        {
+            // A copy is a new cube, and the cube copied is as it was.
+            using var stub = Stub(cubeStatus: reported);
+
+            var cube = await GetCubeAsync(stub);
+
+            await cube.CopyAsync("Basic2", cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.StartsWith("POST ", stub.Requests.Last());
+            Assert.Equal(expected, cube.Status);
+        }
+
+        [Theory(DisplayName = "LifecycleTests - Application_RenameAsync_LeavesTheApplicationsStatusAsItWas_AndReadsNothingAfterIt")]
+        [InlineData("started", EssApplicationStatus.Started)]
+        [InlineData("stopped", EssApplicationStatus.Stopped)]
+        public async Task Application_RenameAsync_LeavesTheApplicationsStatusAsItWas_AndReadsNothingAfterIt( string reported, EssApplicationStatus expected )
+        {
+            using var stub = Stub(applicationStatus: reported);
+
+            var application = await new EssServer(stub.BasePath, "admin", "password").GetApplicationAsync("Sample", TestContext.Current.CancellationToken);
+
+            await application.RenameAsync("Renamed", TestContext.Current.CancellationToken);
+
+            Assert.StartsWith("POST ", stub.Requests.Last());
+            Assert.Equal(expected, application.Status);
+        }
+
+        [Theory(DisplayName = "LifecycleTests - CopyAsync_WithABlankApplication_CopiesTheCubeToItsOwn")]
+        [InlineData("")]
+        [InlineData("  ")]
+        [InlineData(null)]
+        public async Task CopyAsync_WithABlankApplication_CopiesTheCubeToItsOwn( string applicationName )
+        {
+            using var stub = Stub();
+
+            var cube = await GetCubeAsync(stub);
+
+            await cube.CopyAsync("Basic2", applicationName, TestContext.Current.CancellationToken);
+
+            Assert.Equal("Sample", (string)JObject.Parse(Body(LastOperation(stub)))["to"]["application"]);
+        }
+
+        #endregion
+
+        #region Refusals And Cancellation
+
+        [Fact(DisplayName = "LifecycleTests - DeleteAsync_Refused_ThrowsWithTheServersMessage")]
+        public async Task DeleteAsync_Refused_ThrowsWithTheServersMessage()
+        {
+            using var stub = Stub(refuse: requestLine => requestLine.StartsWith("DELETE ")
+                ? (HttpStatusCode.BadRequest, @"{""errorMessage"":""Database \""Basic\"" does not exist."",""errorCode"":1051032}")
+                : null);
+
+            var cube      = await GetCubeAsync(stub);
+            var exception = await Assert.ThrowsAsync<Exception>(() => cube.DeleteAsync(TestContext.Current.CancellationToken));
+
+            Assert.StartsWith(@"Unable to delete cube ""Basic"".", exception.Message);
+            Assert.Contains(@"does not exist", exception.Message);
+        }
+
+        [Fact(DisplayName = "LifecycleTests - EveryOperation_WhenCancelled_ThrowsTheCancellationUnwrapped_AndChangesNothing")]
+        public async Task EveryOperation_WhenCancelled_ThrowsTheCancellationUnwrapped_AndChangesNothing()
+        {
+            using var stub      = Stub(cubeStatus: "stopped");
+            using var cancelled = new CancellationTokenSource();
+
+            var application = await new EssServer(stub.BasePath, "admin", "password").GetApplicationAsync("Sample", TestContext.Current.CancellationToken);
+            var cube        = await application.GetCubeAsync("Basic", TestContext.Current.CancellationToken);
+
+            cancelled.Cancel();
+
+            // A caller that cancels is told so, as it is by every other member, and not given an exception that says the operation failed.
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.StartAsync(cancelled.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.StopAsync(cancelled.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.CopyAsync("Basic2", cancellationToken: cancelled.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.RenameAsync("Renamed", cancelled.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.DeleteAsync(cancelled.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => application.RenameAsync("Renamed", cancelled.Token));
+
+            Assert.Equal("Basic",  cube.Name);
+            Assert.Equal("Sample", application.Name);
+            Assert.Equal(EssApplicationStatus.Stopped, cube.Status);
+        }
+
+        #endregion
+
+        #region Synchronous Forms Do Not Deadlock
+
+        [Fact(DisplayName = "LifecycleTests - TheSynchronousMembers_FinishForACallerWhoseSynchronizationContextNeverRuns")]
+        public async Task TheSynchronousMembers_FinishForACallerWhoseSynchronizationContextNeverRuns()
+        {
+            using var stub = Stub();
+
+            var application = await new EssServer(stub.BasePath, "admin", "password").GetApplicationAsync("Sample", TestContext.Current.CancellationToken);
+            var cube        = await application.GetCubeAsync("Basic", TestContext.Current.CancellationToken);
+
+            // The members block, and a caller on a window's thread would never be given back the thread that something awaited
+            // without ConfigureAwait(false) needs to continue on, so none of what they await may continue on it.
+            await BlockedContext.RunAsync(() =>
+            {
+                cube.Start();
+                cube.Stop();
+                cube.Copy("Basic2");
+                cube.Rename("Renamed");
+                cube.Delete();
+                application.DeleteCube("Basic2");
+                application.Rename("Renamed2");
+            });
+
+            Assert.Equal("Renamed2", application.Name);
         }
 
         #endregion
@@ -306,31 +591,34 @@ namespace EssSharp.Test.Library
         [Fact(DisplayName = "LifecycleTests - TheSynchronousMembers_AreTheSynchronousFormsOfTheAsynchronousOnes")]
         public async Task TheSynchronousMembers_AreTheSynchronousFormsOfTheAsynchronousOnes()
         {
-            using var stub = Stub(cubeStatus: "stopped");
+            using var stub = StartStopStub("stopped");
 
             var application = await new EssServer(stub.BasePath, "admin", "password").GetApplicationAsync("Sample", TestContext.Current.CancellationToken);
             var cube        = await application.GetCubeAsync("Basic", TestContext.Current.CancellationToken);
 
             cube.Start();
-            Assert.StartsWith($"PUT {_basePath}/applications/Sample/databases/Basic?action=Start ", stub.Requests.Last());
+            Assert.StartsWith($"PUT {_basePath}/applications/Sample/databases/Basic?action=Start ", LastOperation(stub));
             Assert.Equal(EssApplicationStatus.Started, cube.Status);
 
             cube.Stop();
-            Assert.StartsWith($"PUT {_basePath}/applications/Sample/databases/Basic?action=Stop ", stub.Requests.Last());
+            Assert.StartsWith($"PUT {_basePath}/applications/Sample/databases/Basic?action=Stop ", LastOperation(stub));
             Assert.Equal(EssApplicationStatus.Stopped, cube.Status);
 
-            cube.Copy("Basic2");
-            Assert.StartsWith($"POST {_basePath}/applications/Sample/databases/actions/copy ", stub.Requests.Last());
+            cube.Copy("Basic2", "Other");
+            Assert.StartsWith($"POST {_basePath}/applications/Sample/databases/actions/copy ", LastOperation(stub));
+            Assert.Equal("Basic2", (string)JObject.Parse(Body(LastOperation(stub)))["to"]["database"]);
+            Assert.Equal("Other",  (string)JObject.Parse(Body(LastOperation(stub)))["to"]["application"]);
 
             cube.Rename("Renamed");
-            Assert.StartsWith($"POST {_basePath}/applications/Sample/databases/actions/rename ", stub.Requests.Last());
+            Assert.StartsWith($"POST {_basePath}/applications/Sample/databases/actions/rename ", LastOperation(stub));
+            Assert.Equal("Renamed", (string)JObject.Parse(Body(LastOperation(stub)))["to"]);
             Assert.Equal("Renamed", cube.Name);
 
             cube.Delete();
-            Assert.StartsWith($"DELETE {_basePath}/applications/Sample/databases/Renamed ", stub.Requests.Last());
+            Assert.StartsWith($"DELETE {_basePath}/applications/Sample/databases/Renamed ", LastOperation(stub));
 
             application.Rename("Renamed");
-            Assert.StartsWith($"POST {_basePath}/applications/actions/rename ", stub.Requests.Last());
+            Assert.StartsWith($"POST {_basePath}/applications/actions/rename ", LastOperation(stub));
             Assert.Equal("Renamed", application.Name);
         }
 
@@ -352,26 +640,70 @@ namespace EssSharp.Test.Library
         private static string Body( string request ) => request.Substring(request.IndexOf("\r\n\r\n", StringComparison.Ordinal) + 4);
 
         /// <summary>
-        /// Returns a stub that answers a get of the application Sample and of its cube Basic, as the server describes them, and
-        /// every other request with 200 and no body, as the server answers a start, stop, copy, rename or delete.
+        /// Returns the last request that was not a get, which is the operation a test asked for: a start, stop or rename is
+        /// followed by a get of the cube, which reads its status again.
         /// </summary>
-        /// <param name="cubeStatus">The status the server reports for the cube.</param>
-        /// <param name="refuse">The status code and body to answer a request with, given its request line, or null to answer as usual.</param>
-        private static LoopbackEssbaseStub Stub( string cubeStatus = "started", Func<string, (HttpStatusCode StatusCode, string Body)?> refuse = null )
-        {
-            var cube = cubeStatus is null ? @"{""name"":""Basic"",""type"":""BSO""}" : $@"{{""name"":""Basic"",""type"":""BSO"",""status"":""{cubeStatus}""}}";
+        /// <param name="stub">The stub.</param>
+        private static string LastOperation( LoopbackEssbaseStub stub ) => stub.Requests.Last(request => !request.StartsWith("GET "));
 
-            return new LoopbackEssbaseStub()
+        /// <summary>
+        /// Returns a stub of a server that starts and stops a cube when asked to, and then reports the cube started or stopped.
+        /// </summary>
+        /// <param name="initialStatus">The status the server reports for the cube until it is asked to start or stop it.</param>
+        private static LoopbackEssbaseStub StartStopStub( string initialStatus )
+        {
+            var status = initialStatus;
+
+            return Stub(status: () => status, effect: requestLine =>
             {
-                ResponseProvider = requestLine => refuse?.Invoke(requestLine) ?? requestLine.Split(' ') switch
+                if ( requestLine.StartsWith("PUT ") && requestLine.Contains("action=Start") )
+                    status = "started";
+                else if ( requestLine.StartsWith("PUT ") && requestLine.Contains("action=Stop") )
+                    status = "stopped";
+            });
+        }
+
+        /// <summary>
+        /// Returns a stub that answers a get of any application and any cube of it as the server describes them, with the application
+        /// Sample as the one the tests ask for, and every other request with 200 and no body, as the server answers a start, stop,
+        /// copy, rename or delete.
+        /// </summary>
+        /// <param name="cubeStatus">The status the server reports for every cube.</param>
+        /// <param name="refuse">The status code and body to answer a request with, given its request line, or null to answer as usual.</param>
+        /// <param name="status">Gives the status the server reports for every cube each time it is asked, in place of <paramref name="cubeStatus" />.</param>
+        /// <param name="effect">Called with each request line before it is answered, to change what the server holds as the request would.</param>
+        /// <param name="applicationStatus">The status the server reports for every application.</param>
+        private static LoopbackEssbaseStub Stub( string cubeStatus = "started", Func<string, (HttpStatusCode StatusCode, string Body)?> refuse = null, Func<string> status = null, Action<string> effect = null, string applicationStatus = "started" ) =>
+            new LoopbackEssbaseStub()
+            {
+                ResponseProvider = requestLine =>
                 {
-                    [ "GET", var path, .. ] when path.EndsWith("/applications/Sample")                 => (HttpStatusCode.OK, @"{""name"":""Sample"",""status"":""started""}"),
-                    [ "GET", var path, .. ] when path.EndsWith("/applications/Sample/databases/Basic") => (HttpStatusCode.OK, cube),
-                    [ "GET", .. ]                                                                      => (HttpStatusCode.NotFound, @"{""message"":""Not Found""}"),
-                    _                                                                                  => (HttpStatusCode.OK, string.Empty)
+                    effect?.Invoke(requestLine);
+
+                    if ( refuse?.Invoke(requestLine) is { } refusal )
+                        return refusal;
+
+                    var parts = requestLine.Split(' ');
+                    var path  = (parts.ElementAtOrDefault(1) ?? string.Empty).Split('?')[0];
+
+                    if ( parts[0] != "GET" )
+                        return (HttpStatusCode.OK, string.Empty);
+
+                    if ( Regex.Match(path, @"/applications/[^/]+/databases/(?<cube>[^/]+)$") is { Success: true } cube )
+                    {
+                        var reported = status is null ? cubeStatus : status();
+
+                        return (HttpStatusCode.OK, reported is null
+                            ? $@"{{""name"":""{cube.Groups["cube"].Value}"",""type"":""BSO""}}"
+                            : $@"{{""name"":""{cube.Groups["cube"].Value}"",""type"":""BSO"",""status"":""{reported}""}}");
+                    }
+
+                    if ( Regex.Match(path, @"/applications/(?<application>[^/]+)$") is { Success: true } application )
+                        return (HttpStatusCode.OK, $@"{{""name"":""{application.Groups["application"].Value}"",""status"":""{applicationStatus}""}}");
+
+                    return (HttpStatusCode.NotFound, @"{""message"":""Not Found""}");
                 }
             };
-        }
 
         #endregion
     }

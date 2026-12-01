@@ -344,12 +344,12 @@ namespace EssSharp
             {
                 var api = GetApi<ApplicationsApi>();
 
-                await api.ApplicationsDeleteDatabaseAsync(applicationName: Name, databaseName: cubeName, cancellationToken: cancellationToken);
+                await api.ApplicationsDeleteDatabaseAsync(applicationName: Name, databaseName: cubeName, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
-                throw new Exception($"Unable to delete cube {cubeName}.", e);
+                throw new Exception($@"Unable to delete cube ""{cubeName}"". {e.Message}", e);
             }
         }
 
@@ -702,6 +702,9 @@ namespace EssSharp
         {
             if ( string.IsNullOrWhiteSpace(newName) )
                 throw new ArgumentException($"A new name is required to rename an {nameof(EssApplication)}.", nameof(newName));
+
+            // The name the server has for the application is the name the application takes, so the name is as the server will have it.
+            newName = newName.ToServerName(nameof(newName));
 
             try
             {
