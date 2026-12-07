@@ -143,10 +143,11 @@ namespace EssSharp.Integration.Setup
             // The OCI gateway stands in for the Oracle Cloud services the containers below may need: the identity provider
             // an Essbase domain in Identity Cloud mode trusts at creation (OAuth Managed), and the GenAI endpoint the AI
             // database calls (AI query Managed). It has to be up, with its certificate authority issued, before Essbase.
+            // It also keeps the stack's users provisioned (Scripts/Oci/gateway/users.json) however Essbase keeps its users,
+            // so it runs in every run, as it does in the scoop essbase stack.
             var identity = IntegrationTestFactory.OAuth?.Mode is IntegrationTestOAuthMode.Managed;
 
-            if (identity || IntegrationTestFactory.AiQuery?.Mode is IntegrationTestAiQueryMode.Managed)
-                await IntegrationTestOciGateway.EnsureAsync(IntegrationTestFactory.EssbaseProfile, identity, IntegrationTestFactory.AiQuery, _messageSink);
+            await IntegrationTestOciGateway.EnsureAsync(IntegrationTestFactory.EssbaseProfile, identity, IntegrationTestFactory.AiQuery, _messageSink);
 
             // Do "global" initialization here; Only called once.
             var databaseTask = IntegrationTestFactory.InitializeDatabaseContainerAsync(_messageSink);

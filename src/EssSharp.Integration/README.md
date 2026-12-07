@@ -104,6 +104,14 @@ gives them first (`alice` as a service administrator, `bob` as a user with read 
 role): the users of the harness's identity service (`Scripts/Oci/gateway/users.json`), which the scoop stack's
 identity service also knows by default.
 
+`alice` and `bob` are the stack's users however Essbase keeps its users. The harness's OCI gateway runs in every run
+and provisions them from `users.json` on each start and every two minutes after: on a server in Identity Cloud mode it
+gives them their roles, and on a server that keeps its own users it creates the ones the server lacks first, with their
+passwords. `CleanServerTests` still deletes every user but `admin` on such a server, and the gateway puts `alice` and
+`bob` back at its next pass; `poweruser` and `user` are marked `identityOnly` in `users.json`, so there the tests create
+them, as before. `StackUserTests` waits for that pass and checks that both sign on with a password and hold their
+roles.
+
 An Essbase server in Identity Cloud mode keeps no users of its own: it looks them up in the identity service and only
 keeps the roles. It still finds a single user or group by name, but refuses to list, create, edit or delete users and
 groups and to list or change a group's members, with status 400 and "This operation is not supported." The server
