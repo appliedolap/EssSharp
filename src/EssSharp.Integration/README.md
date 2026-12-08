@@ -30,6 +30,21 @@ merged. A local `Images`, `ImageSettings`, `Connections` or `AiQuery` section th
 - `Connections`: the servers and accounts the tests use.
 - `ImageSettings`: per-image (or per version prefix) container profiles.
 
+## Drill-through tests
+
+The database container the harness starts also loads a small `SampleBasic` database
+(`Scripts/MsSql/create.samplebasic.cell.sqlserver.sql`): the transactions behind two cells of Sample.Basic, the Sales
+of 100-10 in Jan in New York and in California. It is the whole `SampleBasic` database's script with every other
+transaction left out, so a stack that loads the whole database, as the scoop `essbase` stack does, returns the same rows
+for those cells. `Scripts/MsSql/configure-db.sh` loads the whole database instead when its script
+(`create.samplebasic.database.sqlserver.sql`) is beside it.
+
+`CreateServerObjectTests` defines the relational drill-through report `drillthrough_samplebasic` on Sample.Basic from the
+definitions the scoop `essbase` stack uses (`Scripts/Essbase/json/create-drillthrough-*.json`), with a connection to that
+database and a datasource over it, unless the server already has them. The tests that execute the report drill on those
+two cells and assert the four transactions behind them. Against a server with no such connection and no database
+container to define one to, the report is not defined and the tests that need it skip, saying so.
+
 ## AI query tests
 
 `AiQueryTests` exercise the natural-language query APIs (Essbase 26ai). `AiQuery:Mode` decides how they get an
@@ -88,6 +103,14 @@ produced it. `OAuth:Users` names the identity users the tests sign in as and the
 gives them first (`alice` as a service administrator, `bob` as a user with read access to `Sample`, `carol` with no
 role): the users of the harness's identity service (`Scripts/Oci/gateway/users.json`), which the scoop stack's
 identity service also knows by default.
+
+`alice` and `bob` are the stack's users however Essbase keeps its users. The harness's OCI gateway runs in every run
+and provisions them from `users.json` on each start and every two minutes after: on a server in Identity Cloud mode it
+gives them their roles, and on a server that keeps its own users it creates the ones the server lacks first, with their
+passwords. `CleanServerTests` still deletes every user but `admin` on such a server, and the gateway puts `alice` and
+`bob` back at its next pass; `poweruser` and `user` are marked `identityOnly` in `users.json`, so there the tests create
+them, as before. `StackUserTests` waits for that pass and checks that both sign on with a password and hold their
+roles.
 
 An Essbase server in Identity Cloud mode keeps no users of its own: it looks them up in the identity service and only
 keeps the roles. It still finds a single user or group by name, but refuses to list, create, edit or delete users and

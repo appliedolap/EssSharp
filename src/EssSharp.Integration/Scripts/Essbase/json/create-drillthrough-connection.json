@@ -1,0 +1,11 @@
+{
+    "name": "connection_samplebasic",
+    "description": "The transaction details database for Sample.Basic drillthrough.",
+    "type": "DB",
+    "user": "sa",
+    "password": "StrongPassw0rd",
+    "dbDriver": "com.oracle.bi.jdbc.sqlserver.SQLServerDriver",
+    "host": "database",
+    "port": 1433,
+    "service": "SampleBasic"
+}

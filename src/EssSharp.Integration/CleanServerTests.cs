@@ -183,6 +183,33 @@ namespace EssSharp.Integration
             if (connection is { AccessToken.Length: > 0 })
                 throw new NotSupportedException("EssSharp tests do not support the deletion of all cloud users ");
 
+            // The harness's OCI gateway gives a server that keeps its own users the stack's users it lacks, every two minutes
+            // (Scripts/Oci/gateway/provision-essbase-users.py), and puts back the ones deleted here. A pass of it that lands
+            // between the deletions and the listing below leaves a user behind, so the deletion is done again then.
+            for ( int attempt = 1; ; attempt++ )
+            {
+                await DeleteEveryUserExceptAdminAsync(server);
+
+                if ( attempt == 3 || (await server.GetUsersAsync(TestContext.Current.CancellationToken)).Count == 1 )
+                    break;
+            }
+
+            // Get the full list of users.
+            var users = await server.GetUsersAsync(TestContext.Current.CancellationToken);
+
+            // Assert that the (refreshed) list of users contains a single user.
+            Assert.Single(users);
+
+            // Assert that the name of the only remaining user is "admin".
+            Assert.Equal("admin", users.First()?.Name);
+        }
+
+        /// <summary>
+        /// Deletes every user of the server except admin.
+        /// </summary>
+        /// <param name="server" />
+        private static async Task DeleteEveryUserExceptAdminAsync( IEssServer server )
+        {
             // Get and delete all existing users except admin.
             foreach ( var user in (await server.GetUsersAsync(TestContext.Current.CancellationToken)).Where(u => !string.Equals(u.Name, "admin")) )
             {
@@ -210,15 +237,6 @@ namespace EssSharp.Integration
                     }
                 }
             }
-
-            // Get the full list of users.
-            var users = await server.GetUsersAsync(TestContext.Current.CancellationToken);
-
-            // Assert that the (refreshed) list of users contains a single user.
-            Assert.Single(await server.GetUsersAsync(TestContext.Current.CancellationToken));
-
-            // Assert that the name of the only remaining user is "admin".
-            Assert.Equal("admin", users.First()?.Name);
         }
 
         [Fact(DisplayName = "CleanServerTests - 07 - Essbase_AfterConnection_CanRemoveUserPermissions"), Priority(07)]

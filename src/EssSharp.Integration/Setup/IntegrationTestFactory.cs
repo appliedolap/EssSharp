@@ -54,6 +54,19 @@ namespace EssSharp.Integration.Setup
         private static readonly TimeSpan RestartTimeout = TimeSpan.FromMinutes(15);
 
         /// <summary>
+        /// How many lines of the Essbase container's output <see cref="ReadEssbaseLogTailsAsync" /> returns.
+        /// </summary>
+        private const int EssbaseOutputTailLines = 60;
+
+        /// <summary>
+        /// Prints the last lines of each log file under <c>/u01</c> that was written to in the last five minutes, the twelve
+        /// most recently written, oldest first. The embedded LDAP's access logs are left out: they are long and say nothing of Essbase.
+        /// </summary>
+        private const string EssbaseLogTailsCommand =
+            @"find /u01 -type f \( -name '*.log' -o -name '*.out' \) -not -path '*/ldap/*' -mmin -5 -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -n 12 | cut -d' ' -f2- | " +
+            @"while read -r file; do echo ""==== The last 40 lines of $file""; tail -n 40 ""$file""; done";
+
+        /// <summary>
         /// The Unix permissions of a script copied into a container: rwxr-xr-x.
         /// </summary>
         private const UnixFileModes ScriptMode = UnixFileModes.UserRead | UnixFileModes.UserWrite | UnixFileModes.UserExecute | UnixFileModes.GroupRead | UnixFileModes.GroupExecute | UnixFileModes.OtherRead | UnixFileModes.OtherExecute;
@@ -373,12 +386,63 @@ namespace EssSharp.Integration.Setup
         }
 
         /// <summary>
+        /// Returns the end of what the Essbase container wrote: of its output, and of each log file under <c>/u01</c> it
+        /// wrote to in the last few minutes. A test whose Essbase job failed gives this with its failure, since the job's
+        /// own message seldom says why.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        internal static async Task<string> ReadEssbaseLogTailsAsync( CancellationToken cancellationToken = default )
+        {
+            if (_essbaseContainerId is not { Length: > 0 } id)
+                return @"The run has no Essbase container to read logs from.";
+
+            var logs = new StringBuilder();
+
+            try
+            {
+                using var client = GetDockerClient();
+                var lines = new IntegrationTestOciGateway.LogCollector();
+
+                await client.Containers.GetContainerLogsAsync(id, new ContainerLogsParameters() { ShowStdout = true, ShowStderr = true, Tail = EssbaseOutputTailLines.ToString() }, lines, cancellationToken);
+
+                logs.AppendLine($@"==== The last {EssbaseOutputTailLines} lines of the Essbase container's output").AppendLine(lines.ToString().TrimEnd());
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                logs.AppendLine($@"The Essbase container's output could not be read: {e.Message}");
+            }
+
+            try
+            {
+                var (_, files) = await ExecAsync(id, new[] { "/bin/bash", "-c", EssbaseLogTailsCommand }, cancellationToken);
+
+                logs.AppendLine(files?.TrimEnd());
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                logs.AppendLine($@"The Essbase container's log files could not be read: {e.Message}");
+            }
+
+            return logs.ToString();
+        }
+
+        /// <summary>
         /// Executes a query against the repository database container and returns its output.
         /// </summary>
         /// <param name="profile" />
         /// <param name="sql" />
         /// <param name="cancellationToken" />
-        private static async Task<string> RunRepositorySqlAsync( EssbaseContainerProfile profile, string sql, CancellationToken cancellationToken )
+        private static Task<string> RunRepositorySqlAsync( EssbaseContainerProfile profile, string sql, CancellationToken cancellationToken ) =>
+            RunDatabaseSqlAsync(profile, profile.DatabaseName, sql, cancellationToken);
+
+        /// <summary>
+        /// Executes a query against a database of the database container and returns its output.
+        /// </summary>
+        /// <param name="profile" />
+        /// <param name="database">The database the query starts in.</param>
+        /// <param name="sql" />
+        /// <param name="cancellationToken" />
+        private static async Task<string> RunDatabaseSqlAsync( EssbaseContainerProfile profile, string database, string sql, CancellationToken cancellationToken )
         {
             var sqlcmd = await GetSqlcmdPathAsync(cancellationToken);
 
@@ -391,7 +455,7 @@ namespace EssSharp.Integration.Setup
                 "-S", "localhost",
                 "-U", profile.DatabaseAdminUsername,
                 "-P", profile.DatabaseAdminPassword,
-                "-d", profile.DatabaseName,
+                "-d", database,
                 "-h", "-1",
                 "-W",
                 "-Q", sql
@@ -548,6 +612,27 @@ namespace EssSharp.Integration.Setup
         /// container the run started is removed when the run ends; one that was already running outlives it.
         /// </summary>
         internal static bool EssbaseContainerStarted => _essbaseTestContainer is not null;
+
+        /// <summary>
+        /// Whether the run has a database container: one it started, or one that was already running under the name the
+        /// profile gives it. A run against a server that is not the harness's container has none.
+        /// </summary>
+        internal static bool HasDatabaseContainer => _databaseContainerId is { Length: > 0 };
+
+        /// <summary>
+        /// Returns whether the database container has the <c>SampleBasic</c> database, with transactions in it, which
+        /// Sample.Basic's drill-through report reads. The container loads it in the background when it starts
+        /// (<c>Scripts/MsSql/configure-db.sh</c>), so it may not be there yet.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        internal static async Task<bool> HasSampleBasicDatabaseAsync( CancellationToken cancellationToken = default )
+        {
+            var count = await RunDatabaseSqlAsync(EssbaseProfile, @"master",
+                @"SET NOCOUNT ON; IF OBJECT_ID(N'SampleBasic.dbo.SALES') IS NULL SELECT '0' ELSE SELECT CAST(COUNT(*) AS VARCHAR(10)) FROM SampleBasic.dbo.SALES;",
+                cancellationToken);
+
+            return int.TryParse(count?.Trim(), out var rows) && rows > 0;
+        }
 
         /// <summary />
         internal static IntegrationTestSettingsConnection[] Connections { get; set; }

@@ -117,3 +117,10 @@ jobs:
     # Run one test module at a time; the integration tests share containers and must never overlap.
     - name: Test EssSharp
       run: dotnet test --solution EssSharp.slnf --no-build --max-parallel-test-modules 1 --output Detailed
+
+    # Record which build of each container image the tests ran against: a tag such as 26.1-latest can be moved to a
+    # newer build, and only the digest says which one this run pulled. It runs when the tests fail too, which is when
+    # the build matters.
+    - name: Record the container image digests
+      if: ${{ always() }}
+      run: docker image ls --digests --format 'table {{.Repository}}\t{{.Tag}}\t{{.Digest}}\t{{.CreatedAt}}'

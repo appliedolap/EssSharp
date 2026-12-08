@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -40,19 +41,19 @@ namespace EssSharp.Integration
             // Get the application workbook for Sample.Basic.
             var sampleWorkbook = await server.GetFileAsync(@"/gallery/Applications/Demo Samples/Block Storage/Sample_Basic.xlsx", TestContext.Current.CancellationToken);
             // Create the application.
-            await server.CreateApplicationFromWorkbookAsync("Sample", "Basic", new EssJobImportExcelOptions(sampleWorkbook, buildOption: EssBuildOption.NONE), TestContext.Current.CancellationToken);
+            await WithEssbaseLogsOnFailureAsync(() => server.CreateApplicationFromWorkbookAsync("Sample", "Basic", new EssJobImportExcelOptions(sampleWorkbook, buildOption: EssBuildOption.NONE), TestContext.Current.CancellationToken));
 
             // Get the application workbook for Demo.Basic.
             var demoWorkbook = await server.GetFileAsync(@"/gallery/Applications/Demo Samples/Block Storage/Demo_Basic.xlsx", TestContext.Current.CancellationToken);
             // Create the application.
-            await server.CreateApplicationFromWorkbookAsync("Demo", "Basic", new EssJobImportExcelOptions(demoWorkbook, buildOption: EssBuildOption.NONE), TestContext.Current.CancellationToken);
+            await WithEssbaseLogsOnFailureAsync(() => server.CreateApplicationFromWorkbookAsync("Demo", "Basic", new EssJobImportExcelOptions(demoWorkbook, buildOption: EssBuildOption.NONE), TestContext.Current.CancellationToken));
 
             // Get the application workbook and data file for ASOSamp.Basic.
             var asoSampleWorkbook = await server.GetFileAsync(@"/gallery/Applications/Demo Samples/Aggregate Storage/ASO_Sample.xlsx", TestContext.Current.CancellationToken);
             var asoSampleDataFile = await server.GetFileAsync(@"/gallery/Applications/Demo Samples/Aggregate Storage/ASO_Sample_Data.txt", TestContext.Current.CancellationToken);
 
             // Create the application and get the Basic cube.
-            var asoSample = await server.CreateApplicationFromWorkbookAsync("ASOSamp", "Basic", new EssJobImportExcelOptions(asoSampleWorkbook, buildOption: EssBuildOption.NONE, loadData: false), TestContext.Current.CancellationToken)
+            var asoSample = await WithEssbaseLogsOnFailureAsync(() => server.CreateApplicationFromWorkbookAsync("ASOSamp", "Basic", new EssJobImportExcelOptions(asoSampleWorkbook, buildOption: EssBuildOption.NONE, loadData: false), TestContext.Current.CancellationToken))
                 .GetCubeAsync("Basic", TestContext.Current.CancellationToken);
 
             // Load the data into the Basic cube.
@@ -305,6 +306,31 @@ namespace EssSharp.Integration
             // Assert that the script exists and contains the content we gave it, runtime substitution variables included.
             Assert.Equal(content, script?.Content);
             Assert.Contains("SET RUNTIMESUBVARS", script?.Content, StringComparison.Ordinal);
+        }
+
+        [Fact(DisplayName = @"CreateServerObjectTests - 10 - Essbase_AfterCubeCreation_HasItsDrillthroughReportDefined"), Priority(10)]
+        public async Task Essbase_AfterCubeCreation_HasItsDrillthroughReportDefined()
+        {
+            // Define the drill-through report the scoop essbase stack adds to Sample.Basic when it sets up, from the same
+            // definitions, with the connection and the datasource it reads: EssSharp reads drill-through definitions but
+            // does not write them, so they are posted to the Essbase REST API. A server that cannot reach a SampleBasic
+            // database has no report, and the tests that need it skip.
+            var unavailable = await SampleBasicDrillthrough.EnsureReportAsync(TestContext.Current.CancellationToken);
+
+            Assert.SkipWhen(unavailable is not null, unavailable ?? string.Empty);
+
+            // Get an unconnected server.
+            var server = GetEssServer();
+
+            // Get the report back from Sample.Basic, with its definition.
+            var report = await server.GetApplicationAsync("Sample", TestContext.Current.CancellationToken)
+                .GetCubeAsync("Basic", TestContext.Current.CancellationToken)
+                .GetDrillthroughReportAsync(SampleBasicDrillthrough.ReportName, getDetails: true, TestContext.Current.CancellationToken);
+
+            // Assert that the report reads a datasource, over Actual, and maps a column to each of three dimensions.
+            Assert.Equal("DATASOURCE", report?.Details?.Type, ignoreCase: true);
+            Assert.Equal(new[] { "Actual" }, report.Details.DrillableRegions);
+            Assert.Equal(new[] { "Market", "Product", "Year" }, report.Details.ColumnMappings.Values.Select(mapping => mapping.Dimension).OrderBy(dimension => dimension, StringComparer.Ordinal));
         }
     }
 }

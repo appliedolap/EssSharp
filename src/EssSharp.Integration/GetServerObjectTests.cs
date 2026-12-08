@@ -95,9 +95,8 @@ namespace EssSharp.Integration
                 if ( string.Equals(dtr.Name, "drillthrough_samplebasic", StringComparison.Ordinal) )
                     drillthroughReport = dtr;
 
-            // If the report is not available return.
-            if ( drillthroughReport is null )
-                return;
+            // Without the report, which CreateServerObjectTests defines when it can, there is nothing to test.
+            Assert.SkipWhen(drillthroughReport is null, SampleBasicDrillthrough.ReportUnavailableMessage);
 
             // Assert that we were able to get the drillthrough report.
             Assert.NotNull(drillthroughReport);
@@ -122,9 +121,8 @@ namespace EssSharp.Integration
                 if ( string.Equals(dtr.Name, "drillthrough_samplebasic", StringComparison.Ordinal) )
                     drillthroughReport = dtr;
 
-            // If the report is not available return.
-            if ( drillthroughReport is null )
-                return;
+            // Without the report, which CreateServerObjectTests defines when it can, there is nothing to test.
+            Assert.SkipWhen(drillthroughReport is null, SampleBasicDrillthrough.ReportUnavailableMessage);
 
             // Get the full report specification details.
             await drillthroughReport.GetDetailsAsync(TestContext.Current.CancellationToken);
@@ -154,16 +152,19 @@ namespace EssSharp.Integration
                 if ( string.Equals(dtr.Name, "drillthrough_samplebasic", StringComparison.Ordinal) )
                     drillthroughReport = dtr;
 
-            // If the report is not available return.
-            if ( drillthroughReport is null )
-                return;
+            // Without the report, which CreateServerObjectTests defines when it can, there is nothing to test.
+            Assert.SkipWhen(drillthroughReport is null, SampleBasicDrillthrough.ReportUnavailableMessage);
 
             // Assert that an exception is thrown when we try to get the drillthrough report specification details
             // as an unprivileged user, and capture the base exception.
             var exception = (await Assert.ThrowsAsync<Exception>(async () => await drillthroughReport.GetDetailsAsync(TestContext.Current.CancellationToken))).GetBaseException();
 
-            // Assert that the base exception is a WebException with a WebExceptionRestResponse with status code 401 (unauthorized).
-            Assert.True(exception is WebException { Response: EssSharp.Api.WebExceptionRestResponse { StatusCode: HttpStatusCode.Unauthorized } });
+            // Assert that the base exception is a WebException with a WebExceptionRestResponse that refuses the user: with status
+            // code 401 (unauthorized), or, as Essbase 26.1 answers, 400 (bad request) and a message that the user does not have
+            // the access.
+            Assert.True(exception is WebException { Response: EssSharp.Api.WebExceptionRestResponse { StatusCode: HttpStatusCode.Unauthorized } } ||
+                        exception is WebException { Response: EssSharp.Api.WebExceptionRestResponse { StatusCode: HttpStatusCode.BadRequest } } && exception.Message.Contains("Does Not Have Correct Access", StringComparison.OrdinalIgnoreCase),
+                $@"Expected Essbase to refuse the user the report's definition, but it failed with: {exception}");
         }
 
         [Fact(DisplayName = @"GetServerObjectTests - 07 - Essbase_AfterReportCreation_CanGetDefaultGridPreferences"), Priority(07)]

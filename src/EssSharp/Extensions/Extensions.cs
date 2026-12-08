@@ -13,6 +13,7 @@ using EssSharp.Model;
 
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using RestSharp;
 
 namespace EssSharp
@@ -864,6 +865,128 @@ namespace EssSharp
             Dimensions = options.Dimensions?.Count > 0 ? new List<string>(options.Dimensions) : null,
             Tree = options.Tree
         };
+
+        /// <summary>
+        /// Returns the value a batch outline edit names a restructure option by.
+        /// </summary>
+        /// <param name="restructureOption">The restructure option.</param>
+        /// <exception cref="ArgumentOutOfRangeException">The restructure option is not one a batch outline edit takes.</exception>
+        internal static string ToBatchRestructureOption( this EssRestructureOption restructureOption ) => restructureOption switch
+        {
+            EssRestructureOption.PRESERVE_ALL_DATA       => @"allData",
+            EssRestructureOption.PRESERVE_NO_DATA        => @"noData",
+            EssRestructureOption.PRESERVE_LEAFLEVEL_DATA => @"lowData",
+            EssRestructureOption.PRESERVE_INPUT_DATA     => @"inData",
+            _                                            => throw new ArgumentOutOfRangeException(nameof(restructureOption), restructureOption, $"The restructure option {restructureOption} is not one a batch outline edit takes.")
+        };
+
+        /// <summary>
+        /// Returns the edit action that adds a member to the outline: an object with one property, named for the action.
+        /// </summary>
+        /// <param name="member">The member to add.</param>
+        /// <param name="parameterName">The name of the parameter the member came in, which an exception names.</param>
+        /// <exception cref="ArgumentException">The member's consolidation operator or data storage is not one a batch outline edit takes.</exception>
+        internal static JObject ToAddMemberAction( this EssMemberCreationOptions member, string parameterName )
+        {
+            var info = new JObject();
+
+            if (member.Consolidation != null)
+            {
+                if (member.Consolidation.Length != 1 || @"+-*/%~^".IndexOf(member.Consolidation[0]) < 0)
+                    throw new ArgumentException($@"The consolidation operator ""{member.Consolidation}"" of member ""{member.Name}"" is not one of + - * / % ~ ^.", parameterName);
+
+                info[@"consolidation"] = member.Consolidation;
+            }
+
+            if (member.DataStorage is { } storage)
+            {
+                info[@"dataStorage"] = storage switch
+                {
+                    EssMemberDataStorage.StoreData           => @"storeData",
+                    EssMemberDataStorage.DynamicCalcAndStore => @"dynamicStore",
+                    EssMemberDataStorage.DynamicCalc         => @"dynamic",
+                    EssMemberDataStorage.NeverShare          => @"neverShare",
+                    EssMemberDataStorage.LabelOnly           => @"labelOnly",
+                    _                                        => throw new ArgumentOutOfRangeException(parameterName, storage, $@"The data storage {storage} of member ""{member.Name}"" is not one a batch outline edit takes.")
+                };
+            }
+
+            if (member.Comment != null)
+                info[@"comment"] = member.Comment;
+
+            if (member.Formula != null)
+                info[@"formula"] = member.Formula;
+
+            if (member.Aliases is { Count: > 0 })
+                info[@"alias"] = new JArray(member.Aliases.Select(alias => new JObject { [@"aliasTable"] = alias.Key, [@"alias"] = alias.Value }));
+
+            if (member.Udas is { Count: > 0 })
+                info[@"udas"] = new JArray(member.Udas.Select(uda => new JObject { [@"name"] = uda }));
+
+            var add = new JObject { [@"mbrName"] = member.Name, [@"parent"] = member.Parent };
+
+            if (member.PreviousSibling != null)
+                add[@"preSibling"] = member.PreviousSibling;
+
+            if (info.HasValues)
+                add[@"mbrInfo"] = info;
+
+            return new JObject { [@"mbrAdd"] = add };
+        }
+
+        /// <summary>
+        /// Returns the name a member specification gives when it can name the top member of a dimension, which is the dimension: the name as it is or in
+        /// brackets, as <c>Market</c> or <c>[Market]</c>, or the name qualified by itself, as <c>[Market].[Market]</c>. Returns null when it names a member
+        /// that is qualified by another dimension, as <c>[Market].[East]</c> does, since that is not a dimension.
+        /// </summary>
+        /// <param name="memberName">The member specification, which the server resolves in any of these forms.</param>
+        internal static string ToDimensionCandidate( this string memberName )
+        {
+            var name = memberName?.Trim() ?? string.Empty;
+
+            if (!name.StartsWith("[", StringComparison.Ordinal) || !name.EndsWith("]", StringComparison.Ordinal))
+                return name;
+
+            // Read the bracketed segments, which are separated by a period and in which a closing bracket is written twice.
+            var segments = new List<string>();
+            var index    = 0;
+
+            while (index < name.Length)
+            {
+                if (name[index] != '[')
+                    return name;
+
+                var segment = new System.Text.StringBuilder();
+
+                for (index++; index < name.Length; index++)
+                {
+                    if (name[index] == ']' && index + 1 < name.Length && name[index + 1] == ']')
+                    {
+                        segment.Append(']');
+                        index++;
+                    }
+                    else if (name[index] == ']')
+                    {
+                        break;
+                    }
+                    else
+                    {
+                        segment.Append(name[index]);
+                    }
+                }
+
+                if (index >= name.Length)
+                    return name;
+
+                segments.Add(segment.ToString());
+                index++;
+
+                if (index < name.Length && name[index++] != '.')
+                    return name;
+            }
+
+            return segments.Count == 1 || (segments.Count > 1 && string.Equals(segments[0], segments[segments.Count - 1], StringComparison.OrdinalIgnoreCase)) ? segments[segments.Count - 1] : null;
+        }
 
         internal static NamedQueriesPreferences ToNamedQueriesPreferences( this EssQueryPreferences queryPreferences ) => new NamedQueriesPreferences()
         {

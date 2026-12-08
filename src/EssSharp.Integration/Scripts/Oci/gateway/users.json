@@ -3,11 +3,15 @@
     "The users, groups and OAuth clients of the identity service the test harness runs (the OCI gateway's identity",
     "role) when OAuth:Mode is Managed. Essbase, created in Identity Cloud mode, looks every user up here; the",
     "administrator comes from the harness's connection settings and is added by the gateway.",
-    "poweruser and user are the accounts of the harness's PowerUser and User connections (appsettings.json), which",
-    "an Identity Cloud server cannot create itself. Each \"essbase\" entry is applied to Essbase by the gateway on",
-    "every start and every two minutes after: \"role\" is the service role, \"applications\" the roles per application;",
-    "an application that does not exist yet is skipped until it does.",
-    "alice (service administrator) and bob (user, Sample only) are the OAuth tests' users; carol holds no role.",
+    "Each \"essbase\" entry is applied to Essbase by the gateway on every start and every two minutes after: \"role\" is",
+    "the service role, \"applications\" the roles per application; an application that does not exist yet is skipped",
+    "until it does. An Essbase that keeps its own users is given the users it lacks the same way, with their passwords,",
+    "so the stack has the same users however Essbase keeps them.",
+    "alice (service administrator) and bob (user, Sample only) are the stack's users, which the OAuth tests sign in as;",
+    "carol holds no role, so only the identity service knows her.",
+    "poweruser and user are the accounts of the harness's PowerUser and User connections (appsettings.json). An Identity",
+    "Cloud server cannot create them itself, so they are registered here; they are marked \"identityOnly\", since on an",
+    "Essbase that keeps its own users the tests create them.",
     "A client's codes may go to the local machine, and to its \"redirectUris\" (where a native client's embedded browser stops,",
     "such as https://sso.appliedolap.com/oauth/nativeclient). An edit takes effect on the next sign-in; no restart is needed."
   ],
@@ -20,12 +24,12 @@
   "users": [
     {
       "userName": "poweruser", "password": "welcome2", "givenName": "Power", "familyName": "User", "email": "poweruser@example.com",
-      "groups": ["essbase-users"],
+      "groups": ["essbase-users"], "identityOnly": true,
       "essbase": {"role": "power_user"}
     },
     {
       "userName": "user", "password": "welcome3", "givenName": "Plain", "familyName": "User", "email": "user@example.com",
-      "groups": ["essbase-users"],
+      "groups": ["essbase-users"], "identityOnly": true,
       "essbase": {"role": "user"}
     },
     {

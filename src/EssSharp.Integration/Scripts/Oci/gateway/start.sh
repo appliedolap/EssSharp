@@ -1,7 +1,8 @@
 #!/bin/sh
 #
 # Starts the OCI gateway: issues its certificates (once per stack), serves, configures Essbase AI whenever the stack's AI
-# database is up, and, in Identity Cloud mode, keeps the identity users' Essbase roles applied.
+# database is up, and keeps the stack's users provisioned: their Essbase roles, and on an Essbase that keeps its own
+# users, the users themselves.
 #
 # The gateway runs all the time (it is the stack's identity service), while the AI database comes and goes with
 # "essbase ai on" and "essbase ai off". So Essbase AI is configured each time the database comes up: a configuration
@@ -34,8 +35,6 @@ database_up() {
   done
 ) &
 
-if [ "${IDENTITY_PROVIDER:-EMBEDDED}" = "IDCS" ]; then
-  python /opt/oci-gateway/provision-essbase-users.py &
-fi
+python /opt/oci-gateway/provision-essbase-users.py &
 
 wait "$server"
