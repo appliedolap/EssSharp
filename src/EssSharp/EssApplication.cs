@@ -298,6 +298,37 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        /// <returns>An <see cref="EssApplicationConfiguration"/> object.</returns>
+        public IEssApplicationConfiguration CreateConfiguration( string key, string value ) => CreateConfigurationAsync(key, value).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssApplicationConfiguration"/> object.</returns>
+        public async Task<IEssApplicationConfiguration> CreateConfigurationAsync( string key, string value, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(key) )
+                throw new ArgumentException($"A key is required to create an {nameof(EssApplicationConfiguration)}.", nameof(key));
+
+            if ( value is null )
+                throw new ArgumentNullException(nameof(value), $@"A value is required to create the configuration ""{key}"".");
+
+            // The server drops the whitespace around a key, so the key is as the server will have it.
+            key = key.ToServerName(nameof(key));
+
+            try
+            {
+                if ( await GetApi<ApplicationConfigurationApi>().ApplicationConfigurationAddConfigurationAsync(Name, new ApplicationConfigEntry(key: key, value: value), 0, cancellationToken).ConfigureAwait(false) is not { } configuration )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return new EssApplicationConfiguration(this, WithKey(configuration, key));
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create the configuration ""{key}"" of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public void Copy( string copyName ) => CopyAsync(copyName)?.GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -396,6 +427,46 @@ namespace EssSharp
                 throw;
             }
         }
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssApplicationConfiguration"/> objects.</returns>
+        public List<IEssApplicationConfiguration> EditConfigurations( IEnumerable<KeyValuePair<string, string>> values ) => EditConfigurationsAsync(values).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssApplicationConfiguration"/> objects.</returns>
+        public async Task<List<IEssApplicationConfiguration>> EditConfigurationsAsync( IEnumerable<KeyValuePair<string, string>> values, CancellationToken cancellationToken = default )
+        {
+            if ( values is null )
+                throw new ArgumentNullException(nameof(values), $"Values are required to edit the configurations of an {nameof(EssApplication)}.");
+
+            // The server edits what it is given in order, and what it has edited before it refuses one stays edited, so what it would refuse
+            // for want of a key or a value is refused here, before any is sent.
+            var entries = values.Select(value =>
+            {
+                if ( string.IsNullOrWhiteSpace(value.Key) )
+                    throw new ArgumentException("A key is required to edit a configuration.", nameof(values));
+
+                if ( value.Value is null )
+                    throw new ArgumentException($@"A value is required to edit the configuration ""{value.Key}"".", nameof(values));
+
+                return new ApplicationConfigEntry(key: value.Key.ToServerName(nameof(values)), value: value.Value);
+            }).ToList();
+
+            if ( entries.Count == 0 )
+                return new List<IEssApplicationConfiguration>();
+
+            try
+            {
+                var edited = await GetApi<ApplicationConfigurationApi>().ApplicationConfigurationSetConfigurationsListAsync(Name, entries, 0, cancellationToken).ConfigureAwait(false);
+
+                return edited?.Where(entry => entry is not null).Select(entry => new EssApplicationConfiguration(this, entry) as IEssApplicationConfiguration).ToList() ?? new List<IEssApplicationConfiguration>();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to edit the configurations of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
         /// <inheritdoc />
         /// <returns></returns>
         public Stream ExportCubeToLcm( string cubeName, EssJobExportLcmOptions options = null ) => ExportCubeToLcmAsync(cubeName, options).GetAwaiter().GetResult();
@@ -559,6 +630,55 @@ namespace EssSharp
             catch ( Exception )
             {
                 throw;
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssApplicationConfiguration"/> object.</returns>
+        public IEssApplicationConfiguration GetConfiguration( string key ) => GetConfigurationAsync(key).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssApplicationConfiguration"/> object.</returns>
+        public async Task<IEssApplicationConfiguration> GetConfigurationAsync( string key, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(key) )
+                throw new ArgumentException($"A key is required to get an {nameof(EssApplicationConfiguration)}.", nameof(key));
+
+            // The server drops the whitespace around a key, so the key is as the server will have it.
+            key = key.ToServerName(nameof(key));
+
+            try
+            {
+                if ( await GetApi<ApplicationConfigurationApi>().ApplicationConfigurationGetConfigurationAsync(Name, key, 0, cancellationToken).ConfigureAwait(false) is not { } configuration )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return new EssApplicationConfiguration(this, WithKey(configuration, key));
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the configuration ""{key}"" of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssApplicationConfigurationKey"/> objects.</returns>
+        public List<EssApplicationConfigurationKey> GetConfigurationKeys( string key = null, bool? configured = null ) => GetConfigurationKeysAsync(key, configured).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssApplicationConfigurationKey"/> objects.</returns>
+        public async Task<List<EssApplicationConfigurationKey>> GetConfigurationKeysAsync( string key = null, bool? configured = null, CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var keys = await GetApi<ApplicationConfigurationApi>().ApplicationConfigurationGetConfigurationKeysAsync(Name, key, configured?.ToString().ToLowerInvariant(), 0, cancellationToken).ConfigureAwait(false);
+
+                return keys?.Items?.Where(entry => entry is not null).Select(entry => new EssApplicationConfigurationKey(entry.Key, entry.Description, entry.Syntax, entry.Example)).ToList() ?? new List<EssApplicationConfigurationKey>();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the configuration keys of application ""{Name}"". {e.Message}", e);
             }
         }
 
@@ -738,6 +858,19 @@ namespace EssSharp
 
         /// <summary />
         private enum ApplicationAction { Start, Stop }
+
+        /// <summary>
+        /// Returns the given configuration of the server, with the given key if the server's answer has none.
+        /// </summary>
+        /// <param name="configuration">The configuration of the server's answer.</param>
+        /// <param name="key">The key the configuration was asked for by.</param>
+        private static ApplicationConfigEntry WithKey( ApplicationConfigEntry configuration, string key )
+        {
+            if ( string.IsNullOrEmpty(configuration.Key) )
+                configuration.Key = key;
+
+            return configuration;
+        }
 
         /// <summary />
         /// <param name="action" />

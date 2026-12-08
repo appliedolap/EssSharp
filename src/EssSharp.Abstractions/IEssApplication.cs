@@ -150,6 +150,45 @@ namespace EssSharp
         public Task<IEssApplicationVariable> CreateApplicationVariableAsync( string varName, string value, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Creates a configuration of the application, which makes one of its settings.
+        /// </summary>
+        /// <param name="key">The key of the setting. Give a setting made for a single cube the cube's name, as in <c>QUERYRESULTLIMIT Basic</c>.</param>
+        /// <param name="value">The value of the setting.</param>
+        /// <exception cref="ArgumentException">The key is null, empty or whitespace, or has a control character.</exception>
+        /// <exception cref="ArgumentNullException">The value is null.</exception>
+        /// <remarks>
+        /// The server refuses a key that is not one of the settings an application can have, which <see cref="GetConfigurationKeys(string, bool?)"/>
+        /// lists, and a configuration the application has already. It does not check the value of every setting: it stored MAYBE for
+        /// <c>IGNORECONSTANTS</c>, which is written <c>TRUE | FALSE</c>, and refused a run of letters for <c>MAX_RESPONSE_GRID_SIZE</c>,
+        /// which takes a number. It drops the whitespace around a key and a value, and stores a value of non-ASCII characters as given. A
+        /// value is one word. The server splits one of several at its first
+        /// whitespace and takes the first word for part of the key, so a key of <c>QUERYRESULTLIMIT</c> and a value of <c>Basic 100000</c>
+        /// are stored as the key <c>QUERYRESULTLIMIT Basic</c> and the value <c>100000</c>, and the server then answers HTTP 400, which this
+        /// throws, or answers with a value that is not the one it stored. Name the cube in the key instead.
+        /// </remarks>
+        public IEssApplicationConfiguration CreateConfiguration( string key, string value );
+
+        /// <summary>
+        /// Asynchronously creates a configuration of the application, which makes one of its settings.
+        /// </summary>
+        /// <param name="key">The key of the setting. Give a setting made for a single cube the cube's name, as in <c>QUERYRESULTLIMIT Basic</c>.</param>
+        /// <param name="value">The value of the setting.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The key is null, empty or whitespace, or has a control character.</exception>
+        /// <exception cref="ArgumentNullException">The value is null.</exception>
+        /// <remarks>
+        /// The server refuses a key that is not one of the settings an application can have, which <see cref="GetConfigurationKeysAsync(string, bool?, CancellationToken)"/>
+        /// lists, and a configuration the application has already. It does not check the value of every setting: it stored MAYBE for
+        /// <c>IGNORECONSTANTS</c>, which is written <c>TRUE | FALSE</c>, and refused a run of letters for <c>MAX_RESPONSE_GRID_SIZE</c>,
+        /// which takes a number. It drops the whitespace around a key and a value, and stores a value of non-ASCII characters as given. A
+        /// value is one word. The server splits one of several at its first
+        /// whitespace and takes the first word for part of the key, so a key of <c>QUERYRESULTLIMIT</c> and a value of <c>Basic 100000</c>
+        /// are stored as the key <c>QUERYRESULTLIMIT Basic</c> and the value <c>100000</c>, and the server then answers HTTP 400, which this
+        /// throws, or answers with a value that is not the one it stored. Name the cube in the key instead.
+        /// </remarks>
+        public Task<IEssApplicationConfiguration> CreateConfigurationAsync( string key, string value, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Add user permissions to an application.
         /// </summary>
         /// <param name="id"> Group or User ID.</param>
@@ -201,6 +240,39 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task<string> DownloadLatestLogFileStringAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Edits the values of several of the application's configurations, in one request.
+        /// </summary>
+        /// <param name="values">The new value of each configuration, by its key.</param>
+        /// <returns>The configurations as edited, in the order given.</returns>
+        /// <exception cref="ArgumentNullException">The values are null.</exception>
+        /// <exception cref="ArgumentException">A key is null, empty or whitespace, or has a control character, or a value is null. Nothing is edited.</exception>
+        /// <remarks>
+        /// This is not all or nothing. The server edits the configurations in the order given and stops at the first it refuses, so those
+        /// before it stay edited and those after it are not, and the exception says which it refused. It refuses a configuration the
+        /// application does not have: an edit never adds one. It drops the whitespace around a value. A value is one word, and what the
+        /// server does with one of several is described at <see cref="IEssApplicationConfiguration.Edit(string)"/>. Nothing is sent when
+        /// there are no values.
+        /// </remarks>
+        public List<IEssApplicationConfiguration> EditConfigurations( IEnumerable<KeyValuePair<string, string>> values );
+
+        /// <summary>
+        /// Asynchronously edits the values of several of the application's configurations, in one request.
+        /// </summary>
+        /// <param name="values">The new value of each configuration, by its key.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The configurations as edited, in the order given.</returns>
+        /// <exception cref="ArgumentNullException">The values are null.</exception>
+        /// <exception cref="ArgumentException">A key is null, empty or whitespace, or has a control character, or a value is null. Nothing is edited.</exception>
+        /// <remarks>
+        /// This is not all or nothing. The server edits the configurations in the order given and stops at the first it refuses, so those
+        /// before it stay edited and those after it are not, and the exception says which it refused. It refuses a configuration the
+        /// application does not have: an edit never adds one. It drops the whitespace around a value. A value is one word, and what the
+        /// server does with one of several is described at <see cref="IEssApplicationConfiguration.Edit(string)"/>. Nothing is sent when
+        /// there are no values.
+        /// </remarks>
+        public Task<List<IEssApplicationConfiguration>> EditConfigurationsAsync( IEnumerable<KeyValuePair<string, string>> values, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// 
@@ -281,6 +353,54 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task<List<IEssCube>> GetCubesAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the configuration of the given key from the application.
+        /// </summary>
+        /// <param name="key">The key of the configuration, which the server matches without regard to case. Give a setting made for a single cube the cube's name, as in <c>CALCCACHE Basic</c>.</param>
+        /// <exception cref="ArgumentException">The key is null, empty or whitespace, or has a control character.</exception>
+        /// <remarks>
+        /// The server answers HTTP 400, rather than 404, for a configuration the application does not have, and this throws. For a setting
+        /// that takes a cube's name, a key without it was answered with a value that was not configured, so give the key as
+        /// <see cref="GetConfigurations"/> lists it.
+        /// </remarks>
+        public IEssApplicationConfiguration GetConfiguration( string key );
+
+        /// <summary>
+        /// Asynchronously gets the configuration of the given key from the application.
+        /// </summary>
+        /// <param name="key">The key of the configuration, which the server matches without regard to case. Give a setting made for a single cube the cube's name, as in <c>CALCCACHE Basic</c>.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The key is null, empty or whitespace, or has a control character.</exception>
+        /// <remarks>
+        /// The server answers HTTP 400, rather than 404, for a configuration the application does not have, and this throws. For a setting
+        /// that takes a cube's name, a key without it was answered with a value that was not configured, so give the key as
+        /// <see cref="GetConfigurationsAsync"/> lists it.
+        /// </remarks>
+        public Task<IEssApplicationConfiguration> GetConfigurationAsync( string key, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the settings an application can be configured with, as the server describes them.
+        /// </summary>
+        /// <param name="key">(optional) The key of a setting to get. The server matches it whole, without regard to case, so part of a key finds nothing.</param>
+        /// <param name="configured">(optional) True to get only the settings the application has configured, false to get only the others, null to get all.</param>
+        /// <remarks>
+        /// Whether an entry is configured is not told by the entry: the server marks every one as not configured. Ask for the configured
+        /// settings to know which they are.
+        /// </remarks>
+        public List<EssApplicationConfigurationKey> GetConfigurationKeys( string key = null, bool? configured = null );
+
+        /// <summary>
+        /// Asynchronously gets the settings an application can be configured with, as the server describes them.
+        /// </summary>
+        /// <param name="key">(optional) The key of a setting to get. The server matches it whole, without regard to case, so part of a key finds nothing.</param>
+        /// <param name="configured">(optional) True to get only the settings the application has configured, false to get only the others, null to get all.</param>
+        /// <param name="cancellationToken" />
+        /// <remarks>
+        /// Whether an entry is configured is not told by the entry: the server marks every one as not configured. Ask for the configured
+        /// settings to know which they are.
+        /// </remarks>
+        public Task<List<EssApplicationConfigurationKey>> GetConfigurationKeysAsync( string key = null, bool? configured = null, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Returns a list of configurations for this application
