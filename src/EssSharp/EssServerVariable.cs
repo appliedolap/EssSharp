@@ -89,7 +89,7 @@ namespace EssSharp
 
         #endregion
 
-        #region Protected Members
+        #region Protected Methods
 
         /// <summary>
         /// Sends the edited variable to the server, through the endpoint of this variable's scope.
