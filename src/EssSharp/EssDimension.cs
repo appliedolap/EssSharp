@@ -111,6 +111,28 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public IEssGeneration GetGeneration( int generationNumber ) => GetGenerationAsync(generationNumber).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssGeneration> GetGenerationAsync( int generationNumber, CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DimensionsApi>();
+
+                if ( await api.DimensionsGetDimGenerationsAsync(applicationName: _cube.Application.Name, databaseName: _cube.Name, dimensionName: Name, generationNumber: generationNumber, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } generation )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return new EssGeneration(generation, this, isLevel: false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get generation {generationNumber} of dimension ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public List<IEssGeneration> GetGenerations() => GetGenerationsAsync().GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -123,7 +145,7 @@ namespace EssSharp
                 if ( await api.DimensionsListDimGenerationsAsync(applicationName: _cube.Application.Name, databaseName: _cube.Name, dimensionName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } generations )
                     throw new Exception("Cannot get generations"); // TODO: update later
 
-                return generations.ToEssSharpList() ?? new List<IEssGeneration>();
+                return generations.ToEssSharpList(this, isLevel: false) ?? new List<IEssGeneration>();
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
@@ -147,12 +169,34 @@ namespace EssSharp
                 if ( await api.DimensionsListDimGenerationsAsync(applicationName: _cube.Application.Name, databaseName: _cube.Name, dimensionName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } generations )
                     throw new Exception("Cannot get generations"); // TODO: update later
 
-                return generations.ToEssSharpList() ?? new List<IEssGeneration>();
+                return generations.ToEssSharpList(this, isLevel: false) ?? new List<IEssGeneration>();
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to get list of generations from dimension ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public IEssGeneration GetLevel( int levelNumber ) => GetLevelAsync(levelNumber).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssGeneration> GetLevelAsync( int levelNumber, CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DimensionsApi>();
+
+                if ( await api.DimensionsGetDimLevelsAsync(applicationName: _cube.Application.Name, databaseName: _cube.Name, dimensionName: Name, levelNumber: levelNumber, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } level )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return new EssGeneration(level, this, isLevel: true);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get level {levelNumber} of dimension ""{Name}"". {e.Message}", e);
             }
         }
 
@@ -171,7 +215,7 @@ namespace EssSharp
                 if ( await api.DimensionsListDimLevelsAsync(applicationName: _cube.Application.Name, databaseName: _cube.Name, dimensionName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } generations )
                     throw new Exception("Cannot get generations"); // TODO: update later
 
-                return generations.ToEssSharpList() ?? new List<IEssGeneration>();
+                return generations.ToEssSharpList(this, isLevel: true) ?? new List<IEssGeneration>();
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
@@ -179,5 +223,25 @@ namespace EssSharp
                 throw new Exception($@"Unable to get list of generations from dimension ""{Name}"". {e.Message}", e);
             }
         }
+
+        #region Internal Methods
+
+        /// <summary>
+        /// Edits a generation or level of this dimension on the server, and returns what the server stored.
+        /// </summary>
+        /// <param name="isLevel">Whether it is a level, and not a generation.</param>
+        /// <param name="number">The number of the generation or level.</param>
+        /// <param name="body">The generation or level, with the name to give it.</param>
+        /// <param name="cancellationToken" />
+        internal Task<GenerationLevel> EditGenerationLevelAsync( bool isLevel, int number, GenerationLevel body, CancellationToken cancellationToken )
+        {
+            var api = GetApi<DimensionsApi>();
+
+            return isLevel
+                ? api.DimensionsEditDimLevelsAsync(_cube.Application.Name, _cube.Name, Name, number, body, 0, cancellationToken)
+                : api.DimensionsEditDimGenerationsAsync(_cube.Application.Name, _cube.Name, Name, number, body, 0, cancellationToken);
+        }
+
+        #endregion
     }
 }

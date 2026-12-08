@@ -117,14 +117,16 @@ namespace EssSharp
         }
 
         /// <summary>
-        /// Returns a <see cref="List{T}"/> of <see cref="IEssCube"/> objects associated with the given <see cref="EssApplication"/>.
+        /// Returns a <see cref="List{T}"/> of <see cref="IEssGeneration"/> objects, of the given <see cref="EssDimension"/>, for the given <see cref="GenerationLevelList"/>.
         /// </summary>
         /// <param name="generationLevelList" />
-        internal static List<IEssGeneration> ToEssSharpList( this GenerationLevelList generationLevelList ) =>
+        /// <param name="dimension">The dimension the generations or levels are of.</param>
+        /// <param name="isLevel">Whether the list is of levels, and not of generations.</param>
+        internal static List<IEssGeneration> ToEssSharpList( this GenerationLevelList generationLevelList, EssDimension dimension, bool isLevel ) =>
             generationLevelList
                 .Items?
                 .Where(generationLevel => generationLevel is not null)
-                .Select(generationLevel => new EssGeneration(generationLevel) as IEssGeneration)
+                .Select(generationLevel => new EssGeneration(generationLevel, dimension, isLevel) as IEssGeneration)
                 .ToList() ?? new List<IEssGeneration>();
 
 

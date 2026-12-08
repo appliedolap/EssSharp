@@ -62,6 +62,21 @@ namespace EssSharp
         public Task<EssDimensionType> GetDimensionTagAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Gets the generation of the given number from the dimension.
+        /// </summary>
+        /// <param name="generationNumber">The number of the generation, counted from 1, which is the dimension itself.</param>
+        /// <remarks>The server answers HTTP 400, rather than 404, for a number the dimension has no generation of, and this throws.</remarks>
+        public IEssGeneration GetGeneration( int generationNumber );
+
+        /// <summary>
+        /// Asynchronously gets the generation of the given number from the dimension.
+        /// </summary>
+        /// <param name="generationNumber">The number of the generation, counted from 1, which is the dimension itself.</param>
+        /// <param name="cancellationToken" />
+        /// <remarks>The server answers HTTP 400, rather than 404, for a number the dimension has no generation of, and this throws.</remarks>
+        public Task<IEssGeneration> GetGenerationAsync( int generationNumber, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// 
         /// </summary>
         public List<IEssGeneration> GetGenerations();
@@ -71,6 +86,21 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken"></param>
         public Task<List<IEssGeneration>> GetGenerationsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the level of the given number from the dimension, as an <see cref="IEssGeneration"/> whose <see cref="IEssGeneration.IsLevel"/> is true.
+        /// </summary>
+        /// <param name="levelNumber">The number of the level, counted from 0, which is the leaves.</param>
+        /// <remarks>The server answers HTTP 400, rather than 404, for a number the dimension has no level of, and this throws.</remarks>
+        public IEssGeneration GetLevel( int levelNumber );
+
+        /// <summary>
+        /// Asynchronously gets the level of the given number from the dimension, as an <see cref="IEssGeneration"/> whose <see cref="IEssGeneration.IsLevel"/> is true.
+        /// </summary>
+        /// <param name="levelNumber">The number of the level, counted from 0, which is the leaves.</param>
+        /// <param name="cancellationToken" />
+        /// <remarks>The server answers HTTP 400, rather than 404, for a number the dimension has no level of, and this throws.</remarks>
+        public Task<IEssGeneration> GetLevelAsync( int levelNumber, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// 
