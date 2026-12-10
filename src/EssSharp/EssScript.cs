@@ -247,6 +247,14 @@ namespace EssSharp
             if ( string.IsNullOrWhiteSpace(newName) || string.Equals(Name, newName, StringComparison.OrdinalIgnoreCase) )
                 throw new ArgumentException("A new name different than the current name must be given in order to rename this script.", nameof(newName));
 
+            // The server renames a calc script itself, which keeps what it holds of the script, its permissions among them.
+            if ( ScriptType is EssScriptType.Calc )
+            {
+                await RenameCalcScriptAsync(newName, cancellationToken).ConfigureAwait(false);
+
+                return;
+            }
+
             // Copy and retain the original script.
             if ( Clone() is not EssScript originalScript )
                 throw new ArgumentException("Unable to clone the current script prior to renaming it.");
@@ -385,6 +393,48 @@ namespace EssSharp
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to validate the saved {ScriptType} script ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        #endregion
+
+        #region Private Methods
+
+        /// <summary>
+        /// Renames this calc script at the server, which is the only type of script it renames.
+        /// </summary>
+        /// <param name="newName">The name of the renamed script.</param>
+        /// <param name="cancellationToken" />
+        private async Task RenameCalcScriptAsync( string newName, CancellationToken cancellationToken )
+        {
+            try
+            {
+                // The server renames the script it holds, and so a script that has content in memory is saved first, which also makes
+                // it a script the server holds if it did not.
+                if ( Content is not null )
+                    await SaveAsync(cancellationToken).ConfigureAwait(false);
+
+                var api = GetApi<ScriptsApi>();
+
+                var renamed = await api.ScriptsRenameScriptAsync(Cube.Application.Name, Cube.Name, new ScriptCopy(from: Name, to: newName), 0, cancellationToken).ConfigureAwait(false);
+
+                // The name, size and modified time are the server's to say. The name given is this script's name if the server does not
+                // answer one, as it has renamed the script when it answers at all.
+                if ( renamed is null )
+                {
+                    _script.Name = newName;
+                }
+                else
+                {
+                    renamed.Content = _script.Content;
+                    renamed.Name    = string.IsNullOrEmpty(renamed.Name) ? newName : renamed.Name;
+                    _script         = renamed;
+                }
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to rename {ScriptType} script ""{Name}"" to ""{newName}"". {e.Message}", e);
             }
         }
 
