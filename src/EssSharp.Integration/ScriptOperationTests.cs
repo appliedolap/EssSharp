@@ -1,0 +1,441 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+
+using EssSharp.Integration.Setup;
+
+using Xunit;
+
+namespace EssSharp.Integration
+{
+    /// <summary>
+    /// Tests collection definition with <see cref="CollectionPriorityAttribute" /> for <see cref="TestCollectionOrderer" />
+    /// </summary>
+    [CollectionDefinition(nameof(ScriptOperationTests), DisableParallelization = true), CollectionPriority(17)]
+    public class ScriptOperationTestsCollection : ICollectionFixture<CollectionFixture> { }
+
+    /// <summary>
+    /// What a script can ask of Essbase beyond getting, saving and deleting it: getting its details again, having its content checked,
+    /// uploading its content and, for a calc script, giving users and groups permissions on it. The tests work on a copy of Sample.Basic
+    /// in an application they create themselves, under a name no other test uses, with users and a group of their own for the
+    /// permissions, and delete all of them at the end (and at the start, should a failed run have left them), so no script, cube or user
+    /// the server holds is changed.
+    /// </summary>
+    [Collection(nameof(ScriptOperationTests)), Trait("type", "execute")]
+    public class ScriptOperationTests : IntegrationTestBase
+    {
+        /// <summary />
+        /// <param name="output" />
+        public ScriptOperationTests( ITestOutputHelper output ) : base(output) { }
+
+        private const string ApplicationName = @"esssharp_scr_a";
+        private const string CopyName        = @"BasicCopy";
+        private const string Password        = @"Passw0rd!2026";
+
+        private static readonly string[] Users  = { @"esssharp_scr_updater", @"esssharp_scr_reader", @"esssharp_scr_manager" };
+        private static readonly string[] Groups = { @"esssharp_scr_team", @"esssharp_scr_guests", @"esssharp_scr_owners" };
+
+        [Fact(DisplayName = @"ScriptOperationTests - 01 - Essbase_Script_CanBeValidated_AsItIsInMemory_OrAsItIsSaved"), Priority(01)]
+        public async Task Essbase_Script_CanBeValidated_AsItIsInMemory_OrAsItIsSaved()
+        {
+            var server = GetEssServer();
+
+            try
+            {
+                var cube = await CreateCopyOfSampleBasicAsync(server);
+
+                // A calc script that the cube can run is accepted, and nothing is stored by checking it.
+                var calc = cube.CreateScript<IEssCalcScript>(@"scr_valid", "FIX (\"Jan\")\n CALC DIM(\"Measures\");\nENDFIX", saveToCube: false);
+
+                await calc.ValidateAsync(TestContext.Current.CancellationToken);
+
+                Assert.False(await calc.ExistsAsync(TestContext.Current.CancellationToken));
+
+                // The server refuses what it cannot parse, and a member the cube does not have, and says why.
+                calc.Content = @"CALC ALLL;";
+
+                var syntax = await Assert.ThrowsAsync<Exception>(() => calc.ValidateAsync(TestContext.Current.CancellationToken));
+
+                Assert.StartsWith(@"Unable to validate Calc script ""scr_valid"".", syntax.Message);
+                Assert.Contains(@"Invalid Calc Script syntax", syntax.Message);
+
+                calc.Content = "FIX (\"Nowhere\")\n CALC ALL;\nENDFIX";
+
+                var member = await Assert.ThrowsAsync<Exception>(() => calc.ValidateAsync(TestContext.Current.CancellationToken));
+
+                Assert.Contains(@"Nowhere", member.Message);
+
+                // Content that is empty is refused, and content of only whitespace or a comment is accepted.
+                calc.Content = string.Empty;
+
+                Assert.Contains(@"null or empty", (await Assert.ThrowsAsync<Exception>(() => calc.ValidateAsync(TestContext.Current.CancellationToken))).Message);
+
+                calc.Content = @"   ";
+                await calc.ValidateAsync(TestContext.Current.CancellationToken);
+
+                calc.Content = @"/* only a comment */";
+                await calc.ValidateAsync(TestContext.Current.CancellationToken);
+
+                // An MDX script is checked too, against the cube it names.
+                var mdx = cube.CreateScript<IEssMdxScript>(@"scr_query", $"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", saveToCube: false);
+
+                await mdx.ValidateAsync(TestContext.Current.CancellationToken);
+
+                mdx.Content = @"SELECT FROM WHERE ;";
+
+                Assert.Contains(@"Syntax error", (await Assert.ThrowsAsync<Exception>(() => mdx.ValidateAsync(TestContext.Current.CancellationToken))).Message);
+
+                // A Report script is accepted, and a MaxL script is refused as an operation the server does not support.
+                var report = cube.CreateScript<IEssReportScript>(@"scr_report", @"{ SUPALL }", saveToCube: false);
+                var maxl   = cube.CreateScript<IEssMaxlScript>(@"scr_maxl", @"display application all;", saveToCube: false);
+
+                await report.ValidateAsync(TestContext.Current.CancellationToken);
+
+                Assert.Contains(@"not supported", (await Assert.ThrowsAsync<Exception>(() => maxl.ValidateAsync(TestContext.Current.CancellationToken))).Message);
+
+                // A cube whose outline is empty has nothing to check a script against.
+                var placeholder = await cube.Application.GetCubeAsync(@"Placeholder", TestContext.Current.CancellationToken);
+                var empty       = placeholder.CreateScript<IEssCalcScript>(@"scr_empty", @"CALC ALL;", saveToCube: false);
+
+                Assert.Contains(@"Database Outline Is Empty", (await Assert.ThrowsAsync<Exception>(() => empty.ValidateAsync(TestContext.Current.CancellationToken))).Message);
+
+                // A Report script is refused for the same reason, though it is accepted where there is an outline.
+                var emptyReport = placeholder.CreateScript<IEssReportScript>(@"scr_empty_report", @"{ SUPALL }", saveToCube: false);
+
+                Assert.Contains(@"Database Outline Is Empty", (await Assert.ThrowsAsync<Exception>(() => emptyReport.ValidateAsync(TestContext.Current.CancellationToken))).Message);
+
+                // The saved script is checked as it was saved, and the content in memory is not sent.
+                var saved = await cube.CreateScriptAsync<IEssCalcScript>(@"scr_saved", @"CALC ALL;", cancellationToken: TestContext.Current.CancellationToken);
+
+                await saved.ValidateSavedAsync(TestContext.Current.CancellationToken);
+
+                saved.Content = @"CALC ALLL;";
+                await saved.SaveAsync(TestContext.Current.CancellationToken);
+
+                saved.Content = @"CALC ALL;";
+
+                var stored = await Assert.ThrowsAsync<Exception>(() => saved.ValidateSavedAsync(TestContext.Current.CancellationToken));
+
+                Assert.StartsWith(@"Unable to validate the saved Calc script ""scr_saved"".", stored.Message);
+                Assert.Contains(@"Invalid Calc Script syntax", stored.Message);
+
+                // It matches the name with regard to case, as getting a script does not, and it checks a calc script only.
+                saved.Name = @"SCR_SAVED";
+
+                Assert.Contains(@"not found", (await Assert.ThrowsAsync<Exception>(() => saved.ValidateSavedAsync(TestContext.Current.CancellationToken))).Message);
+
+                saved.Name = @"scr_missing";
+
+                Assert.Contains(@"does not exist", (await Assert.ThrowsAsync<Exception>(() => saved.ValidateSavedAsync(TestContext.Current.CancellationToken))).Message);
+
+                var savedMdx = await cube.CreateScriptAsync<IEssMdxScript>(@"scr_query", $"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", cancellationToken: TestContext.Current.CancellationToken);
+
+                Assert.Contains(@"not supported", (await Assert.ThrowsAsync<Exception>(() => savedMdx.ValidateSavedAsync(TestContext.Current.CancellationToken))).Message);
+
+                var savedReport = await cube.CreateScriptAsync<IEssReportScript>(@"scr_report", @"{ SUPALL }", cancellationToken: TestContext.Current.CancellationToken);
+                var savedMaxl   = await cube.CreateScriptAsync<IEssMaxlScript>(@"scr_maxl", @"display application all;", cancellationToken: TestContext.Current.CancellationToken);
+
+                Assert.Contains(@"not supported", (await Assert.ThrowsAsync<Exception>(() => savedReport.ValidateSavedAsync(TestContext.Current.CancellationToken))).Message);
+                Assert.Contains(@"not supported", (await Assert.ThrowsAsync<Exception>(() => savedMaxl.ValidateSavedAsync(TestContext.Current.CancellationToken))).Message);
+            }
+            finally
+            {
+                await DeleteApplicationIfPresentAsync(server);
+            }
+        }
+
+        [Fact(DisplayName = @"ScriptOperationTests - 02 - Essbase_Script_CanBeRefreshed_WithoutLosingTheContentChangedInMemory"), Priority(02)]
+        public async Task Essbase_Script_CanBeRefreshed_WithoutLosingTheContentChangedInMemory()
+        {
+            var server = GetEssServer();
+
+            try
+            {
+                var cube = await CreateCopyOfSampleBasicAsync(server);
+
+                var script = await cube.CreateScriptAsync<IEssCalcScript>(@"scr_refresh", @"CALC ALL;", cancellationToken: TestContext.Current.CancellationToken);
+                var other  = await cube.GetScriptAsync<IEssCalcScript>(@"scr_refresh", cancellationToken: TestContext.Current.CancellationToken);
+                var size   = script.Size;
+
+                // Another handle on the script changes it on the server.
+                other.Content = "FIX (\"Jan\")\n CALC DIM(\"Measures\");\nENDFIX\n/* longer */";
+                await other.SaveAsync(TestContext.Current.CancellationToken);
+
+                Assert.Equal(size, script.Size);
+
+                // This one gets the size the server holds now, and keeps the content that was changed in it.
+                script.Content = @"changed here, and not saved";
+
+                Assert.Same(script, await script.RefreshAsync(TestContext.Current.CancellationToken));
+
+                Assert.NotEqual(size, script.Size);
+                Assert.Equal(other.Size, script.Size);
+                Assert.Equal(@"changed here, and not saved", script.Content);
+
+                // The server matches the name without regard to case, and answers the one it holds.
+                script.Name = @"SCR_REFRESH";
+
+                await script.RefreshAsync(TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"scr_refresh", script.Name);
+
+                // The other types are got by their own.
+                var mdx    = await cube.CreateScriptAsync<IEssMdxScript>(@"scr_query", $"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", cancellationToken: TestContext.Current.CancellationToken);
+                var report = await cube.CreateScriptAsync<IEssReportScript>(@"scr_report", @"{ SUPALL }", cancellationToken: TestContext.Current.CancellationToken);
+                var maxl   = await cube.CreateScriptAsync<IEssMaxlScript>(@"scr_maxl", @"display application all;", cancellationToken: TestContext.Current.CancellationToken);
+
+                foreach ( var typed in new IEssScript[] { mdx, report, maxl } )
+                    Assert.Same(typed, await typed.RefreshAsync(TestContext.Current.CancellationToken));
+
+                // A script that is gone is refused, and keeps what it had.
+                await other.DeleteAsync(TestContext.Current.CancellationToken);
+
+                var gone = await Assert.ThrowsAsync<Exception>(() => script.RefreshAsync(TestContext.Current.CancellationToken));
+
+                Assert.StartsWith(@"Unable to refresh Calc script ""scr_refresh"".", gone.Message);
+                Assert.Contains(@"does not exist", gone.Message);
+                Assert.Equal(@"changed here, and not saved", script.Content);
+            }
+            finally
+            {
+                await DeleteApplicationIfPresentAsync(server);
+            }
+        }
+
+        [Fact(DisplayName = @"ScriptOperationTests - 03 - Essbase_Script_CanHaveItsContentUploaded_ToANewScript_OrToOneThatIsLocked"), Priority(03)]
+        public async Task Essbase_Script_CanHaveItsContentUploaded_ToANewScript_OrToOneThatIsLocked()
+        {
+            var server = GetEssServer();
+
+            try
+            {
+                var cube    = await CreateCopyOfSampleBasicAsync(server);
+                var content = "/* héllo ✓ */\r\nCALC ALL;\r\n";
+
+                // The server saves a new script, whichever the type, and the text comes back as it was sent: as UTF-8, and with its line endings.
+                var script = cube.CreateScript<IEssCalcScript>(@"scr_upload", @"unsaved", saveToCube: false);
+
+                await script.UploadContentAsync(content, TestContext.Current.CancellationToken);
+
+                Assert.Equal(content, script.Content);
+                Assert.True(script.Size > 0);
+                Assert.True(await script.ExistsAsync(TestContext.Current.CancellationToken));
+                Assert.Equal(content, (await cube.GetScriptAsync<IEssCalcScript>(@"scr_upload", getContent: true, TestContext.Current.CancellationToken)).Content);
+
+                var mdx    = cube.CreateScript<IEssMdxScript>(@"scr_query", @"unsaved", saveToCube: false);
+                var report = cube.CreateScript<IEssReportScript>(@"scr_report", @"unsaved", saveToCube: false);
+                var maxl   = cube.CreateScript<IEssMaxlScript>(@"scr_maxl", @"unsaved", saveToCube: false);
+
+                await mdx.UploadContentAsync($"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", TestContext.Current.CancellationToken);
+                await report.UploadContentAsync(@"{ SUPALL }", TestContext.Current.CancellationToken);
+                await maxl.UploadContentAsync(@"display application all;", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"display application all;", (await cube.GetScriptAsync<IEssMaxlScript>(@"scr_maxl", getContent: true, TestContext.Current.CancellationToken)).Content);
+                Assert.Equal(@"{ SUPALL }",               (await cube.GetScriptAsync<IEssReportScript>(@"scr_report", getContent: true, TestContext.Current.CancellationToken)).Content);
+
+                // Whichever the type, a script that exists is not given content unless the user has it locked, and it is left as it was.
+                foreach ( var typed in new IEssScript[] { mdx, report, maxl } )
+                    Assert.Contains(@"is not locked", (await Assert.ThrowsAsync<Exception>(() => typed.UploadContentAsync(@"replaced", TestContext.Current.CancellationToken))).Message);
+
+                Assert.Equal(@"display application all;", (await cube.GetScriptAsync<IEssMaxlScript>(@"scr_maxl", getContent: true, TestContext.Current.CancellationToken)).Content);
+
+                // The server does not check what it is given, and an empty text is a script.
+                var empty = cube.CreateScript<IEssCalcScript>(@"scr_nothing", @"unsaved", saveToCube: false);
+
+                await empty.UploadContentAsync(string.Empty, TestContext.Current.CancellationToken);
+
+                Assert.Equal(string.Empty, empty.Content);
+                Assert.Equal(0, empty.Size);
+
+                // A script that exists is not given content unless the user has it locked, and the script is left as it was.
+                var refused = await Assert.ThrowsAsync<Exception>(() => script.UploadContentAsync(@"CALC DIM(""Year"");", TestContext.Current.CancellationToken));
+
+                Assert.StartsWith(@"Unable to upload content to Calc script ""scr_upload"".", refused.Message);
+                Assert.Contains(@"is not locked", refused.Message);
+                Assert.Equal(content, script.Content);
+                Assert.Equal(content, (await cube.GetScriptAsync<IEssCalcScript>(@"scr_upload", getContent: true, TestContext.Current.CancellationToken)).Content);
+
+                await cube.CreateLockObjectAsync(new EssLockOptions(@"scr_upload", EssLockedFileType.CALCSCRIPT), TestContext.Current.CancellationToken);
+
+                await script.UploadContentAsync(@"CALC DIM(""Year"");", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"CALC DIM(""Year"");", script.Content);
+                Assert.Equal(@"CALC DIM(""Year"");", (await cube.GetScriptAsync<IEssCalcScript>(@"scr_upload", getContent: true, TestContext.Current.CancellationToken)).Content);
+
+                // The content of a script that is locked is not checked either: the server saves what it is given, invalid Calc included.
+                await cube.CreateLockObjectAsync(new EssLockOptions(@"scr_upload", EssLockedFileType.CALCSCRIPT), TestContext.Current.CancellationToken);
+
+                await script.UploadContentAsync(@"CALC ALLL; FIX ((", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"CALC ALLL; FIX ((", (await cube.GetScriptAsync<IEssCalcScript>(@"scr_upload", getContent: true, TestContext.Current.CancellationToken)).Content);
+
+                // The server released the lock with the upload, so the next one is refused as the first was.
+                var again = await Assert.ThrowsAsync<Exception>(() => script.UploadContentAsync(@"CALC ALL;", TestContext.Current.CancellationToken));
+
+                Assert.Contains(@"is not locked", again.Message);
+                Assert.Equal(@"CALC ALLL; FIX ((", script.Content);
+
+                // The text is not a null, and nothing is sent for one.
+                await Assert.ThrowsAsync<ArgumentNullException>(() => script.UploadContentAsync(null, TestContext.Current.CancellationToken));
+            }
+            finally
+            {
+                await DeleteApplicationIfPresentAsync(server);
+            }
+        }
+
+        [Fact(DisplayName = @"ScriptOperationTests - 04 - Essbase_CalcScript_CanGiveUsersAndGroupsPermissions_AndTakeThemBack"), Priority(04)]
+        public async Task Essbase_CalcScript_CanGiveUsersAndGroupsPermissions_AndTakeThemBack()
+        {
+            var server = GetEssServer();
+
+            Assert.SkipWhen(!await server.SupportsAsync(EssFeature.UserGroupManagement, TestContext.Current.CancellationToken), @"The server does not manage its own users and groups, so there are none to give permissions.");
+
+            try
+            {
+                await DeletePrincipalsIfPresentAsync(server);
+
+                var cube        = await CreateCopyOfSampleBasicAsync(server);
+                var application = cube.Application;
+
+                // A user who may update the cube, one who may only read it, one who manages it, and a group that may update it.
+                foreach ( var (id, role) in new[] { (Users[0], EssApplicationRole.db_update), (Users[1], EssApplicationRole.db_access), (Users[2], EssApplicationRole.db_manager) } )
+                {
+                    await server.CreateUserAsync(new EssUserCreationOptions(id, Password, EssServerRole.User), TestContext.Current.CancellationToken);
+                    await application.CreatePermissionsAsync(id, role, cancellationToken: TestContext.Current.CancellationToken);
+                }
+
+                // The same of groups: one that may update the cube, one that may only read it, and one that manages it.
+                foreach ( var (name, role) in new[] { (Groups[0], EssApplicationRole.db_update), (Groups[1], EssApplicationRole.db_access), (Groups[2], EssApplicationRole.db_manager) } )
+                {
+                    await server.CreateGroupAsync(name, EssServerRole.User, cancellationToken: TestContext.Current.CancellationToken);
+                    await application.CreatePermissionsAsync(name, role, isGroup: true, cancellationToken: TestContext.Current.CancellationToken);
+                }
+
+                var script = await cube.CreateScriptAsync<IEssCalcScript>(@"scr_permit", @"CALC ALL;", cancellationToken: TestContext.Current.CancellationToken);
+
+                Assert.Empty(await script.GetPermissionsAsync(TestContext.Current.CancellationToken));
+
+                // The user is given a permission, and the server stores one once however often it is given.
+                var permission = await script.CreatePermissionAsync(Users[0], cancellationToken: TestContext.Current.CancellationToken);
+
+                Assert.Equal(Users[0],               permission.Name);
+                Assert.Equal(EssPermissionType.User, permission.PermissionType);
+                Assert.Same(script,                  permission.Script);
+
+                await script.CreatePermissionAsync(Users[0], cancellationToken: TestContext.Current.CancellationToken);
+
+                var group = await script.CreatePermissionAsync(Groups[0], isGroup: true, TestContext.Current.CancellationToken);
+
+                Assert.Equal(EssPermissionType.Group, group.PermissionType);
+
+                var listed = await script.GetPermissionsAsync(TestContext.Current.CancellationToken);
+
+                Assert.Equal(new[] { (Users[0], EssPermissionType.User), (Groups[0], EssPermissionType.Group) }, listed.Select(item => (item.Name, item.PermissionType)).OrderBy(item => item.PermissionType));
+
+                // A user or group that may only read the cube is refused.
+                var insufficient = await Assert.ThrowsAsync<Exception>(() => script.CreatePermissionAsync(Users[1], cancellationToken: TestContext.Current.CancellationToken));
+
+                Assert.StartsWith($@"Unable to give user {Users[1]} a permission on calc script ""scr_permit"".", insufficient.Message);
+                Assert.Contains(@"insufficient privilege", insufficient.Message);
+
+                insufficient = await Assert.ThrowsAsync<Exception>(() => script.CreatePermissionAsync(Groups[1], isGroup: true, TestContext.Current.CancellationToken));
+
+                Assert.StartsWith($@"Unable to give group {Groups[1]} a permission on calc script ""scr_permit"".", insufficient.Message);
+                Assert.Contains(@"insufficient privilege", insufficient.Message);
+
+                // One that manages it is answered, with nothing stored.
+                Assert.Equal(Users[2], (await script.CreatePermissionAsync(Users[2], cancellationToken: TestContext.Current.CancellationToken)).Name);
+
+                var owners = await script.CreatePermissionAsync(Groups[2], isGroup: true, TestContext.Current.CancellationToken);
+
+                Assert.Equal(Groups[2], owners.Name);
+                Assert.Equal(EssPermissionType.Group, owners.PermissionType);
+                Assert.Equal(2, (await script.GetPermissionsAsync(TestContext.Current.CancellationToken)).Count);
+
+                // The server looks an ID up as the kind it is given, so a user or group it does not have, and one it has as the other kind, are refused.
+                Assert.Contains($@"User 'esssharp_scr_nobody' does not exist",    (await Assert.ThrowsAsync<Exception>(() => script.CreatePermissionAsync(@"esssharp_scr_nobody", cancellationToken: TestContext.Current.CancellationToken))).Message);
+                Assert.Contains($@"User '{Groups[0]}' does not exist",            (await Assert.ThrowsAsync<Exception>(() => script.CreatePermissionAsync(Groups[0], cancellationToken: TestContext.Current.CancellationToken))).Message);
+                Assert.Contains($@"Group 'esssharp_scr_nobody' does not exist",   (await Assert.ThrowsAsync<Exception>(() => script.CreatePermissionAsync(@"esssharp_scr_nobody", isGroup: true, TestContext.Current.CancellationToken))).Message);
+                Assert.Contains($@"Group '{Users[0]}' does not exist",            (await Assert.ThrowsAsync<Exception>(() => script.CreatePermissionAsync(Users[0], isGroup: true, TestContext.Current.CancellationToken))).Message);
+
+                // A permission is taken back by its kind, and the server answers the same when there is none.
+                await group.RemoveAsync(TestContext.Current.CancellationToken);
+
+                Assert.Equal(new[] { Users[0] }, (await script.GetPermissionsAsync(TestContext.Current.CancellationToken)).Select(item => item.Name));
+
+                await group.RemoveAsync(TestContext.Current.CancellationToken);
+                await permission.RemoveAsync(TestContext.Current.CancellationToken);
+
+                Assert.Empty(await script.GetPermissionsAsync(TestContext.Current.CancellationToken));
+
+                // The permissions go with the script.
+                await script.CreatePermissionAsync(Users[0], cancellationToken: TestContext.Current.CancellationToken);
+                await script.DeleteAsync(TestContext.Current.CancellationToken);
+
+                var recreated = await cube.CreateScriptAsync<IEssCalcScript>(@"scr_permit", @"CALC ALL;", cancellationToken: TestContext.Current.CancellationToken);
+
+                Assert.Empty(await recreated.GetPermissionsAsync(TestContext.Current.CancellationToken));
+
+                // The permissions of a script that is not there are refused.
+                await recreated.DeleteAsync(TestContext.Current.CancellationToken);
+
+                Assert.Contains(@"does not exist", (await Assert.ThrowsAsync<Exception>(() => recreated.GetPermissionsAsync(TestContext.Current.CancellationToken))).Message);
+            }
+            finally
+            {
+                await DeleteApplicationIfPresentAsync(server);
+                await DeletePrincipalsIfPresentAsync(server);
+            }
+        }
+
+        #region Helpers
+
+        /// <summary>
+        /// Copies Sample.Basic into a new application, which is deleted first if a failed run left it, and returns the copy. The
+        /// application's own cube, Placeholder, has an empty outline. Sample.Basic is only read.
+        /// </summary>
+        /// <param name="server">The server.</param>
+        private static async Task<IEssCube> CreateCopyOfSampleBasicAsync( IEssServer server )
+        {
+            await DeleteApplicationIfPresentAsync(server);
+
+            var application = await server.CreateApplicationAsync(ApplicationName, @"Placeholder", cancellationToken: TestContext.Current.CancellationToken);
+            var sample      = await server.GetApplicationAsync(@"Sample", TestContext.Current.CancellationToken).GetCubeAsync(@"Basic", TestContext.Current.CancellationToken);
+
+            await sample.CopyAsync(CopyName, ApplicationName, TestContext.Current.CancellationToken);
+
+            return await application.GetCubeAsync(CopyName, TestContext.Current.CancellationToken);
+        }
+
+        private static async Task DeleteApplicationIfPresentAsync( IEssServer server )
+        {
+            var existing = (await server.GetApplicationsAsync(TestContext.Current.CancellationToken)).FirstOrDefault(candidate => candidate.Name == ApplicationName);
+
+            if ( existing != null )
+                await existing.DeleteAsync(TestContext.Current.CancellationToken);
+        }
+
+        /// <summary>
+        /// Deletes the users and the group the permissions test creates, if the server has them, which it does when a failed run left them.
+        /// </summary>
+        /// <param name="server">The server.</param>
+        private static async Task DeletePrincipalsIfPresentAsync( IEssServer server )
+        {
+            if ( !await server.SupportsAsync(EssFeature.UserGroupManagement, TestContext.Current.CancellationToken) )
+                return;
+
+            // Each is looked for by its own name, as the server answers a filter that is not a pattern with the one it names, so a
+            // user or group of another name that the server cannot read is of no concern here.
+            foreach ( var id in Users )
+                foreach ( var user in await server.GetUsersAsync(id, cancellationToken: TestContext.Current.CancellationToken) )
+                    await user.DeleteAsync(TestContext.Current.CancellationToken);
+
+            foreach ( var name in Groups )
+                foreach ( var group in await server.GetGroupsAsync(name, cancellationToken: TestContext.Current.CancellationToken) )
+                    await group.DeleteAsync(TestContext.Current.CancellationToken);
+        }
+
+        #endregion
+    }
+}

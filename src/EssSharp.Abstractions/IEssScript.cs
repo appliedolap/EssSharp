@@ -111,6 +111,25 @@ namespace EssSharp
         public Task<string> GetContentAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Gets the details of this script from the cube again: its name, size and modified time.
+        /// </summary>
+        /// <returns>This script, as refreshed.</returns>
+        /// <exception cref="Exception">The script does not exist on the cube, or the server refuses the request.</exception>
+        /// <remarks>The content is not read, and a change made to <see cref="Content"/> is kept. <see cref="GetContent"/> reads the content.
+        /// The server matches a name without regard to case, and answers the name it holds, which is the one this script takes.</remarks>
+        public IEssScript Refresh();
+
+        /// <summary>
+        /// Asynchronously gets the details of this script from the cube again: its name, size and modified time.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>This script, as refreshed.</returns>
+        /// <exception cref="Exception">The script does not exist on the cube, or the server refuses the request.</exception>
+        /// <remarks>The content is not read, and a change made to <see cref="Content"/> is kept. <see cref="GetContent"/> reads the content.
+        /// The server matches a name without regard to case, and answers the name it holds, which is the one this script takes.</remarks>
+        public Task<IEssScript> RefreshAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Renames this script and saves the changes to the cube.
         /// </summary>
         /// <param name="newName">The name of the renamed script.</param>
@@ -135,6 +154,75 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         /// <remarks>If the <see cref="Name" /> of this script has changed, a "Save As" operation is performed.</remarks>
         public Task SaveAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Uploads the given text as the content of this script.
+        /// </summary>
+        /// <param name="content">The content of the script, which is sent as UTF-8.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="content"/> is null.</exception>
+        /// <exception cref="Exception">The server refuses the upload, or refuses to give the details of the script after it, in which case the
+        /// content has been uploaded all the same, and this script holds it.</exception>
+        /// <remarks>The server saves a new script when there is none of this name. When there is one, it refuses the upload (HTTP 400,
+        /// "already exists and is not locked by user") unless the signed-on user has the script locked, which
+        /// <see cref="IEssCube.CreateLockObject(EssLockOptions)"/> does, and it releases that lock once the content is uploaded.
+        /// It saves the content without checking it, Calc content that is invalid included. This script takes the content given, and the size
+        /// and modified time the server reports.</remarks>
+        public void UploadContent( string content );
+
+        /// <summary>
+        /// Asynchronously uploads the given text as the content of this script.
+        /// </summary>
+        /// <param name="content">The content of the script, which is sent as UTF-8.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException"><paramref name="content"/> is null.</exception>
+        /// <exception cref="Exception">The server refuses the upload, or refuses to give the details of the script after it, in which case the
+        /// content has been uploaded all the same, and this script holds it.</exception>
+        /// <remarks>The server saves a new script when there is none of this name. When there is one, it refuses the upload (HTTP 400,
+        /// "already exists and is not locked by user") unless the signed-on user has the script locked, which
+        /// <see cref="IEssCube.CreateLockObject(EssLockOptions)"/> does, and it releases that lock once the content is uploaded.
+        /// It saves the content without checking it, Calc content that is invalid included. This script takes the content given, and the size
+        /// and modified time the server reports.</remarks>
+        public Task UploadContentAsync( string content, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Has the server check the content of this script, as it is in memory, whether or not it has been saved.
+        /// </summary>
+        /// <exception cref="Exception">The server finds the script invalid, or refuses to check it. Its message says why.</exception>
+        /// <remarks>Nothing is stored, and the server does not look at the name. It checks Calc and MDX scripts, and refuses to check a Calc,
+        /// MDX or Report script when the outline of the cube is empty (HTTP 400, "Database Outline Is Empty"). It accepted the content of a
+        /// Report script it was given, and refused a MaxL script as an operation it does not support. It refuses content that is null or
+        /// empty, and accepts Calc content of only whitespace or a comment.</remarks>
+        public void Validate();
+
+        /// <summary>
+        /// Asynchronously has the server check the content of this script, as it is in memory, whether or not it has been saved.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server finds the script invalid, or refuses to check it. Its message says why.</exception>
+        /// <remarks>Nothing is stored, and the server does not look at the name. It checks Calc and MDX scripts, and refuses to check a Calc,
+        /// MDX or Report script when the outline of the cube is empty (HTTP 400, "Database Outline Is Empty"). It accepted the content of a
+        /// Report script it was given, and refused a MaxL script as an operation it does not support. It refuses content that is null or
+        /// empty, and accepts Calc content of only whitespace or a comment.</remarks>
+        public Task ValidateAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Has the server check the saved copy of this script on the cube.
+        /// </summary>
+        /// <exception cref="Exception">The server finds the script invalid, does not have it, or refuses to check it. Its message says why.</exception>
+        /// <remarks>The content in memory is not sent, only the name and the type of this script. The server does this for a Calc script
+        /// only, and refuses an MDX, Report or MaxL script as an operation it does not support. Unlike getting a script, it matches the
+        /// name with regard to case.</remarks>
+        public void ValidateSaved();
+
+        /// <summary>
+        /// Asynchronously has the server check the saved copy of this script on the cube.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server finds the script invalid, does not have it, or refuses to check it. Its message says why.</exception>
+        /// <remarks>The content in memory is not sent, only the name and the type of this script. The server does this for a Calc script
+        /// only, and refuses an MDX, Report or MaxL script as an operation it does not support. Unlike getting a script, it matches the
+        /// name with regard to case.</remarks>
+        public Task ValidateSavedAsync( CancellationToken cancellationToken = default );
 
         #endregion
     }
