@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -16,7 +17,8 @@ namespace EssSharp.Integration
 
     /// <summary>
     /// What a script can ask of Essbase beyond getting, saving and deleting it: getting its details again, having its content checked,
-    /// uploading its content and, for a calc script, giving users and groups permissions on it. The tests work on a copy of Sample.Basic
+    /// uploading its content and, for a calc script, giving users and groups permissions on it and being renamed by the server, which
+    /// keeps them. The tests work on a copy of Sample.Basic
     /// in an application they create themselves, under a name no other test uses, with users and a group of their own for the
     /// permissions, and delete all of them at the end (and at the start, should a failed run have left them), so no script, cube or user
     /// the server holds is changed.
@@ -381,6 +383,156 @@ namespace EssSharp.Integration
                 await recreated.DeleteAsync(TestContext.Current.CancellationToken);
 
                 Assert.Contains(@"does not exist", (await Assert.ThrowsAsync<Exception>(() => recreated.GetPermissionsAsync(TestContext.Current.CancellationToken))).Message);
+            }
+            finally
+            {
+                await DeleteApplicationIfPresentAsync(server);
+                await DeletePrincipalsIfPresentAsync(server);
+            }
+        }
+
+        [Fact(DisplayName = @"ScriptOperationTests - 05 - Essbase_CalcScript_CanBeRenamedByTheServer_WhichKeepsItsContentAndPermissions"), Priority(05)]
+        public async Task Essbase_CalcScript_CanBeRenamedByTheServer_WhichKeepsItsContentAndPermissions()
+        {
+            var server      = GetEssServer();
+            var permissions = await server.SupportsAsync(EssFeature.UserGroupManagement, TestContext.Current.CancellationToken);
+
+            try
+            {
+                await DeletePrincipalsIfPresentAsync(server);
+
+                var cube = await CreateCopyOfSampleBasicAsync(server);
+
+                async Task<List<string>> NamesAsync<T>() where T : class, IEssScript =>
+                    (await cube.GetScriptsAsync<T>(getContent: false, TestContext.Current.CancellationToken)).Select(item => item.Name).ToList();
+
+                // A user and a group that may update the cube, for the permissions that a script keeps when it is renamed.
+                if ( permissions )
+                {
+                    await server.CreateUserAsync(new EssUserCreationOptions(Users[0], Password, EssServerRole.User), TestContext.Current.CancellationToken);
+                    await cube.Application.CreatePermissionsAsync(Users[0], EssApplicationRole.db_update, cancellationToken: TestContext.Current.CancellationToken);
+
+                    await server.CreateGroupAsync(Groups[0], EssServerRole.User, cancellationToken: TestContext.Current.CancellationToken);
+                    await cube.Application.CreatePermissionsAsync(Groups[0], EssApplicationRole.db_update, isGroup: true, cancellationToken: TestContext.Current.CancellationToken);
+                }
+
+                async Task AssertPermissionsKeptAsync( IEssCalcScript script )
+                {
+                    if ( permissions )
+                        Assert.Equal(new[] { Groups[0], Users[0] }, (await script.GetPermissionsAsync(TestContext.Current.CancellationToken)).Select(item => item.Name).OrderBy(name => name));
+                }
+
+                var created = await cube.CreateScriptAsync<IEssCalcScript>(@"scr_old", @"CALC ALL;", cancellationToken: TestContext.Current.CancellationToken);
+
+                if ( permissions )
+                {
+                    await created.CreatePermissionAsync(Users[0], cancellationToken: TestContext.Current.CancellationToken);
+                    await created.CreatePermissionAsync(Groups[0], isGroup: true, TestContext.Current.CancellationToken);
+                }
+
+                // A script got without its content has none to save, so the server renames it as it holds it, with its content and permissions.
+                var listed = await cube.GetScriptAsync<IEssCalcScript>(@"scr_old", getContent: false, TestContext.Current.CancellationToken);
+
+                await listed.RenameAsync(@"scr_new", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"scr_new", listed.Name);
+                Assert.Contains(@"scr_new", await NamesAsync<IEssCalcScript>());
+                Assert.DoesNotContain(@"scr_old", await NamesAsync<IEssCalcScript>());
+                Assert.Equal(@"CALC ALL;", (await cube.GetScriptAsync<IEssCalcScript>(@"scr_new", getContent: true, TestContext.Current.CancellationToken)).Content);
+
+                await AssertPermissionsKeptAsync(listed);
+
+                // A script with content in memory is saved first, so the content that was changed is the content of the renamed script.
+                var loaded = await cube.GetScriptAsync<IEssCalcScript>(@"scr_new", getContent: true, TestContext.Current.CancellationToken);
+
+                loaded.Content = @"CALC DIM(""Year"");";
+
+                await loaded.RenameAsync(@"scr_newer", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"scr_newer", loaded.Name);
+                Assert.Equal(@"CALC DIM(""Year"");", loaded.Content);
+                Assert.Contains(@"scr_newer", await NamesAsync<IEssCalcScript>());
+                Assert.DoesNotContain(@"scr_new", await NamesAsync<IEssCalcScript>());
+                Assert.Equal(@"CALC DIM(""Year"");", (await cube.GetScriptAsync<IEssCalcScript>(@"scr_newer", getContent: true, TestContext.Current.CancellationToken)).Content);
+
+                await AssertPermissionsKeptAsync(loaded);
+
+                // A script the cube does not have yet is saved, and then renamed, so the cube has it under the new name only.
+                var fresh = cube.CreateScript<IEssCalcScript>(@"scr_fresh", @"CALC ALL;", saveToCube: false);
+
+                await fresh.RenameAsync(@"scr_fresher", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"scr_fresher", fresh.Name);
+                Assert.Contains(@"scr_fresher", await NamesAsync<IEssCalcScript>());
+                Assert.DoesNotContain(@"scr_fresh", await NamesAsync<IEssCalcScript>());
+
+                // The server matches the name of the script it is asked to rename without regard to case.
+                var shouting = await cube.GetScriptAsync<IEssCalcScript>(@"scr_fresher", getContent: false, TestContext.Current.CancellationToken);
+
+                shouting.Name = @"SCR_FRESHER";
+
+                await shouting.RenameAsync(@"scr_quiet", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"scr_quiet", shouting.Name);
+                Assert.Contains(@"scr_quiet", await NamesAsync<IEssCalcScript>());
+                Assert.DoesNotContain(@"scr_fresher", await NamesAsync<IEssCalcScript>());
+
+                // A script is not renamed onto one that exists, which is left as it was, and nothing of the script that was refused is changed.
+                await cube.CreateScriptAsync<IEssCalcScript>(@"scr_other", @"CALC DIM(""Market"");", cancellationToken: TestContext.Current.CancellationToken);
+
+                var refused = await Assert.ThrowsAsync<Exception>(() => loaded.RenameAsync(@"scr_other", TestContext.Current.CancellationToken));
+
+                Assert.StartsWith(@"Unable to rename Calc script ""scr_newer"" to ""scr_other"".", refused.Message);
+                Assert.Contains(@"already exists", refused.Message);
+                Assert.Equal(@"scr_newer", loaded.Name);
+                Assert.Equal(@"CALC DIM(""Market"");", (await cube.GetScriptAsync<IEssCalcScript>(@"scr_other", getContent: true, TestContext.Current.CancellationToken)).Content);
+
+                // The extension of a calc script is not taken off a new name, as it is off the name of a script that is created, and the server refuses it.
+                refused = await Assert.ThrowsAsync<Exception>(() => loaded.RenameAsync(@"scr_newer.csc", TestContext.Current.CancellationToken));
+
+                Assert.Contains(@"invalid special character", refused.Message);
+                Assert.Equal(@"scr_newer", loaded.Name);
+
+                // A script that is not there is refused.
+                var gone = await cube.GetScriptAsync<IEssCalcScript>(@"scr_quiet", getContent: false, TestContext.Current.CancellationToken);
+
+                await gone.DeleteAsync(TestContext.Current.CancellationToken);
+
+                refused = await Assert.ThrowsAsync<Exception>(() => gone.RenameAsync(@"scr_gone", TestContext.Current.CancellationToken));
+
+                Assert.Contains(@"does not exist", refused.Message);
+                Assert.Equal(@"scr_quiet", gone.Name);
+
+                // A script that is locked is refused, though the signed-on user locked it, and is renamed once it is not.
+                var other = await cube.GetScriptAsync<IEssCalcScript>(@"scr_other", getContent: false, TestContext.Current.CancellationToken);
+                var locked = await cube.CreateLockObjectAsync(new EssLockOptions(@"scr_other", EssLockedFileType.CALCSCRIPT), TestContext.Current.CancellationToken);
+
+                try
+                {
+                    refused = await Assert.ThrowsAsync<Exception>(() => other.RenameAsync(@"scr_other_two", TestContext.Current.CancellationToken));
+
+                    Assert.Contains(@"is locked by user", refused.Message);
+                    Assert.Equal(@"scr_other", other.Name);
+                }
+                finally
+                {
+                    await locked.UnlockAsync(TestContext.Current.CancellationToken);
+                }
+
+                await other.RenameAsync(@"scr_other_two", TestContext.Current.CancellationToken);
+
+                Assert.Contains(@"scr_other_two", await NamesAsync<IEssCalcScript>());
+                Assert.DoesNotContain(@"scr_other", await NamesAsync<IEssCalcScript>());
+
+                // The server renames calc scripts only, so a script of another type is saved under the new name and the old one deleted, as it was.
+                var mdx = await cube.CreateScriptAsync<IEssMdxScript>(@"scr_query", $"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", cancellationToken: TestContext.Current.CancellationToken);
+
+                await mdx.RenameAsync(@"scr_query_two", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"scr_query_two", mdx.Name);
+                Assert.Contains(@"scr_query_two", await NamesAsync<IEssMdxScript>());
+                Assert.DoesNotContain(@"scr_query", await NamesAsync<IEssMdxScript>());
+                Assert.Equal($"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", (await cube.GetScriptAsync<IEssMdxScript>(@"scr_query_two", getContent: true, TestContext.Current.CancellationToken)).Content);
             }
             finally
             {
