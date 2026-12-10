@@ -47,12 +47,12 @@ namespace EssSharp
                 if ( await api.ScriptsAddScriptPermissionAsync(Cube.Application.Name, Cube.Name, Name, new UserGroupProvisionInfo(id: id, group: isGroup), 0, cancellationToken).ConfigureAwait(false) is not { } permission )
                     throw new Exception("Received an empty or invalid response.");
 
-                // The ID, and whether it is a group's, are the ones that were given if the server does not answer an ID.
+                // The ID is the one that was given if the server does not answer one. The server answers that it is a group's, and leaves
+                // the field out for a user's, so an answer that does not say it is a group's is not taken for a user's when a group was given.
                 if ( string.IsNullOrEmpty(permission.Id) )
-                {
-                    permission.Id    = id;
-                    permission.Group = isGroup;
-                }
+                    permission.Id = id;
+
+                permission.Group |= isGroup;
 
                 return new EssScriptPermission(permission, this);
             }

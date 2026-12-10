@@ -524,6 +524,18 @@ namespace EssSharp.Integration
                 Assert.Contains(@"scr_other_two", await NamesAsync<IEssCalcScript>());
                 Assert.DoesNotContain(@"scr_other", await NamesAsync<IEssCalcScript>());
 
+                // A script whose content is as the server gave it is not saved again, so a change made to the script since is not replaced.
+                var stale  = await cube.GetScriptAsync<IEssCalcScript>(@"scr_other_two", getContent: true, TestContext.Current.CancellationToken);
+                var editor = await cube.GetScriptAsync<IEssCalcScript>(@"scr_other_two", getContent: true, TestContext.Current.CancellationToken);
+
+                editor.Content = @"CALC DIM(""Scenario"");";
+
+                await editor.SaveAsync(TestContext.Current.CancellationToken);
+                await stale.RenameAsync(@"scr_other_three", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"CALC DIM(""Market"");", stale.Content);
+                Assert.Equal(@"CALC DIM(""Scenario"");", (await cube.GetScriptAsync<IEssCalcScript>(@"scr_other_three", getContent: true, TestContext.Current.CancellationToken)).Content);
+
                 // The server renames calc scripts only, so a script of another type is saved under the new name and the old one deleted, as it was.
                 var mdx = await cube.CreateScriptAsync<IEssMdxScript>(@"scr_query", $"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", cancellationToken: TestContext.Current.CancellationToken);
 

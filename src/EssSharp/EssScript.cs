@@ -20,6 +20,10 @@ namespace EssSharp
         private readonly EssCube _cube;
         private          Script  _script;
 
+        // What the server last gave this script as its content, or took from it, so a content that is still the same is not saved again.
+        // It is null when the script has not had its content from the server, as when it is not on the server yet.
+        private          string  _savedContent;
+
         #endregion
 
         #region Constructors
@@ -202,7 +206,7 @@ namespace EssSharp
                 if ( await api.ScriptsGetScriptContentAsync(applicationName: Cube.Application.Name, databaseName: Cube.Name, scriptName: Name, file: ScriptType.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false) is not { } content )
                     throw new Exception("Could not get script content.");
 
-                return _script.Content = content.Content;
+                return _script.Content = _savedContent = content.Content;
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e)
@@ -344,7 +348,7 @@ namespace EssSharp
 
                 await api.UploadScriptContentAsync(Cube.Application.Name, Cube.Name, Name, ScriptType.ToString().ToLowerInvariant(), body, 0, cancellationToken).ConfigureAwait(false);
 
-                _script.Content = content;
+                _script.Content = _savedContent = content;
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
@@ -352,8 +356,9 @@ namespace EssSharp
                 throw new Exception($@"Unable to upload content to {ScriptType} script ""{Name}"". {e.Message}", e);
             }
 
-            // The content is what the server holds now, and its size and modified time are the server's to say. A refusal to say is
-            // not a refusal of the upload, which is done, so it is not reported as one.
+            // The content is what the server holds now, and its size and modified time are the server's to say. The upload is done by here,
+            // so a refusal to say is reported as the refusal it is, which is of the details and not of the upload, and this script holds
+            // the content all the same, as the documentation of the member says.
             await RefreshAsync(cancellationToken).ConfigureAwait(false);
         }
 
@@ -409,9 +414,10 @@ namespace EssSharp
         {
             try
             {
-                // The server renames the script it holds, and so a script that has content in memory is saved first, which also makes
-                // it a script the server holds if it did not.
-                if ( Content is not null )
+                // The server renames the script it holds, and so a script whose content in memory is not what the server last had of it is
+                // saved first, which also makes it a script the server holds if it did not. A content that is as it was is not saved again,
+                // so it does not replace a change made to the script on the server since.
+                if ( Content is not null && !string.Equals(Content, _savedContent, StringComparison.Ordinal) )
                     await SaveAsync(cancellationToken).ConfigureAwait(false);
 
                 var api = GetApi<ScriptsApi>();

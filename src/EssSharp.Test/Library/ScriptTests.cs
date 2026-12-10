@@ -663,6 +663,25 @@ namespace EssSharp.Test.Library
             Assert.Equal(expected, permission.PermissionType);
         }
 
+        [Theory(DisplayName = "ScriptTests - CreatePermissionAsync_WhenTheAnswerHasAnIdButNoGroup_TakesTheKindGiven_AndRemovesTheKindGiven")]
+        [InlineData("analyst", false, EssPermissionType.User)]
+        [InlineData("team",    true,  EssPermissionType.Group)]
+        public async Task CreatePermissionAsync_WhenTheAnswerHasAnIdButNoGroup_TakesTheKindGiven_AndRemovesTheKindGiven( string id, bool isGroup, EssPermissionType expected )
+        {
+            // The server leaves the group out for a user, so an answer without it must not turn the group that was given into a user.
+            using var stub = Stub(out _, refuse: requestLine => requestLine.StartsWith($"POST {_scripts}/CalcOne/permissions ") ? (HttpStatusCode.OK, $@"{{""id"":""{id}""}}") : null);
+
+            var calc       = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne");
+            var permission = await calc.CreatePermissionAsync(id, isGroup, TestContext.Current.CancellationToken);
+
+            Assert.Equal(id,       permission.Name);
+            Assert.Equal(expected, permission.PermissionType);
+
+            await permission.RemoveAsync(TestContext.Current.CancellationToken);
+
+            Assert.StartsWith($"DELETE {_scripts}/CalcOne/permissions/{id}?group={isGroup.ToString().ToLowerInvariant()} ", LastOperation(stub));
+        }
+
         [Fact(DisplayName = "ScriptTests - CreatePermissionAsync_WhenTheServerAnswersNothing_Throws")]
         public async Task CreatePermissionAsync_WhenTheServerAnswersNothing_Throws()
         {
@@ -800,6 +819,93 @@ namespace EssSharp.Test.Library
             Assert.Equal("CALC DIM(Year);", script.Content);
             Assert.Equal("Renamed",         script.Name);
             Assert.Equal(15,                script.Size);
+        }
+
+        [Fact(DisplayName = "ScriptTests - RenameAsync_OfACalcScriptWhoseContentIsAsTheServerGaveIt_SavesNothing_AndLeavesAChangeMadeOnTheServerAlone")]
+        public async Task RenameAsync_OfACalcScriptWhoseContentIsAsTheServerGaveIt_SavesNothing_AndLeavesAChangeMadeOnTheServerAlone()
+        {
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne", getContent: true);
+
+            // Someone else changes the script after this one read it, which a save of what was read would replace.
+            server.Write("calc", "CalcOne", "CALC DIM(Market);");
+
+            var before = stub.Requests.Count;
+
+            await script.RenameAsync("Renamed", TestContext.Current.CancellationToken);
+
+            var request = Assert.Single(stub.Requests.Skip(before));
+
+            Assert.StartsWith($"POST {_scripts}/scriptops/rename ", request);
+
+            Assert.Equal("CALC DIM(Market);", server.Content("calc", "Renamed"));
+            Assert.Equal("CALC ALL;",         script.Content);
+            Assert.Equal("Renamed",           script.Name);
+        }
+
+        [Fact(DisplayName = "ScriptTests - RenameAsync_OfACalcScriptWhoseContentWasChangedBackToWhatItWas_SavesNothing")]
+        public async Task RenameAsync_OfACalcScriptWhoseContentWasChangedBackToWhatItWas_SavesNothing()
+        {
+            using var stub = Stub(out _);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne", getContent: true);
+
+            script.Content = "CALC DIM(Year);";
+            script.Content = "CALC ALL;";
+
+            var before = stub.Requests.Count;
+
+            await script.RenameAsync("Renamed", TestContext.Current.CancellationToken);
+
+            Assert.DoesNotContain(stub.Requests.Skip(before), request => request.StartsWith("PUT "));
+        }
+
+        [Fact(DisplayName = "ScriptTests - RenameAsync_OfACalcScriptWhoseContentChangedOnlyInCase_SavesIt")]
+        public async Task RenameAsync_OfACalcScriptWhoseContentChangedOnlyInCase_SavesIt()
+        {
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne", getContent: true);
+
+            script.Content = "calc all;";
+
+            await script.RenameAsync("Renamed", TestContext.Current.CancellationToken);
+
+            Assert.Equal("calc all;", server.Content("calc", "Renamed"));
+        }
+
+        [Fact(DisplayName = "ScriptTests - RenameAsync_OfACalcScriptThatWasSavedOrUploadedSince_SavesOnlyWhatChangedAfter")]
+        public async Task RenameAsync_OfACalcScriptThatWasSavedOrUploadedSince_SavesOnlyWhatChangedAfter()
+        {
+            using var stub = Stub(out var server);
+
+            var cube = await GetCubeAsync(stub);
+
+            // A script that was saved, or whose content was uploaded, has the content the server holds, and a further change is not that.
+            var saved    = await GetScriptAsync<IEssCalcScript>(cube, "CalcOne", getContent: true);
+            var uploaded = await NewScriptAsync<IEssCalcScript>(stub, "Fresh");
+
+            saved.Content = "CALC DIM(Year);";
+
+            await saved.SaveAsync(TestContext.Current.CancellationToken);
+            await uploaded.UploadContentAsync("CALC DIM(Scenario);", TestContext.Current.CancellationToken);
+
+            var before = stub.Requests.Count;
+
+            await saved.RenameAsync("SavedTwo",    TestContext.Current.CancellationToken);
+            await uploaded.RenameAsync("FreshTwo",    TestContext.Current.CancellationToken);
+
+            Assert.DoesNotContain(stub.Requests.Skip(before), request => request.StartsWith("PUT "));
+            Assert.Equal("CALC DIM(Year);",     server.Content("calc", "SavedTwo"));
+            Assert.Equal("CALC DIM(Scenario);", server.Content("calc", "FreshTwo"));
+
+            // A change made after is saved.
+            saved.Content = "CALC DIM(Market);";
+
+            await saved.RenameAsync("SavedThree", TestContext.Current.CancellationToken);
+
+            Assert.Equal("CALC DIM(Market);", server.Content("calc", "SavedThree"));
         }
 
         [Fact(DisplayName = "ScriptTests - RenameAsync_OfACalcScriptTheServerDoesNotHaveYet_SavesItFirst_SoTheServerHasItUnderTheNewNameOnly")]
