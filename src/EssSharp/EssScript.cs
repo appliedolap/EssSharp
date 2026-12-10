@@ -1,5 +1,7 @@
 ﻿using System;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -210,6 +212,33 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public IEssScript Refresh() => RefreshAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>This <see cref="EssScript" />, as refreshed.</returns>
+        public async Task<IEssScript> RefreshAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<ScriptsApi>();
+
+                if ( await api.ScriptsGetScriptAsync(Cube.Application.Name, Cube.Name, Name, ScriptType.ToString().ToLowerInvariant(), 0, cancellationToken).ConfigureAwait(false) is not { } details )
+                    throw new Exception("Received an empty or invalid response.");
+
+                // The server does not answer the content, so the content this script holds, which may have been changed, is kept.
+                details.Content = _script.Content;
+                _script         = details;
+
+                return this;
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to refresh {ScriptType} script ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public void Rename( string newName ) => RenameAsync(newName).GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -286,6 +315,76 @@ namespace EssSharp
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to save script ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void UploadContent( string content ) => UploadContentAsync(content).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task UploadContentAsync( string content, CancellationToken cancellationToken = default )
+        {
+            if ( content is null )
+                throw new ArgumentNullException(nameof(content), "The content to upload is required.");
+
+            try
+            {
+                var api = GetApi<ScriptsApi>();
+
+                // A stream is sent as it is, with the text/plain type the server takes, where a string would be sent as JSON.
+                using var body = new MemoryStream(new UTF8Encoding(false).GetBytes(content));
+
+                await api.UploadScriptContentAsync(Cube.Application.Name, Cube.Name, Name, ScriptType.ToString().ToLowerInvariant(), body, 0, cancellationToken).ConfigureAwait(false);
+
+                _script.Content = content;
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to upload content to {ScriptType} script ""{Name}"". {e.Message}", e);
+            }
+
+            // The content is what the server holds now, and its size and modified time are the server's to say. A refusal to say is
+            // not a refusal of the upload, which is done, so it is not reported as one.
+            await RefreshAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public void Validate() => ValidateAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task ValidateAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<ScriptsApi>();
+
+                // What is sent is a script of this name and the content in memory, and nothing else this script holds of what the server says.
+                await api.ScriptsValidateScriptAsync(Cube.Application.Name, Cube.Name, new Script(content: Content, name: Name), ScriptType.ToString().ToLowerInvariant(), 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to validate {ScriptType} script ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void ValidateSaved() => ValidateSavedAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task ValidateSavedAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<ScriptsApi>();
+
+                await api.ScriptsValidateScriptFileAsync(Cube.Application.Name, Cube.Name, Name, ScriptType.ToString().ToLowerInvariant(), 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to validate the saved {ScriptType} script ""{Name}"". {e.Message}", e);
             }
         }
 

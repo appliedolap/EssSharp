@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -8,6 +9,48 @@ namespace EssSharp
     public interface IEssCalcScript : IEssScript
     {
         #region Methods
+
+        /// <summary>
+        /// Gives a user or a group a permission on this calc script.
+        /// </summary>
+        /// <param name="id">The ID of the user or group.</param>
+        /// <param name="isGroup">Whether the ID is a group's, which the server looks up apart from the users.</param>
+        /// <returns>The permission, as the server answered it.</returns>
+        /// <exception cref="ArgumentException"><paramref name="id"/> is blank.</exception>
+        /// <exception cref="Exception">The server refuses the permission: the script does not exist, there is no such user or group (HTTP 400, "does not exist"), or the user or group has the Database Access role on the application (HTTP 400, "has insufficient privilege").</exception>
+        /// <remarks>No role is sent, and the server lists none: only the ID of the user or group, and whether it is a group's. It answers a
+        /// user or group of the Database Manager role without storing a permission, so <see cref="GetPermissions"/> does not list it. It
+        /// answers the same when the user or group has the permission already, and does not store a second.</remarks>
+        public IEssScriptPermission CreatePermission( string id, bool isGroup = false );
+
+        /// <summary>
+        /// Asynchronously gives a user or a group a permission on this calc script.
+        /// </summary>
+        /// <param name="id">The ID of the user or group.</param>
+        /// <param name="isGroup">Whether the ID is a group's, which the server looks up apart from the users.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The permission, as the server answered it.</returns>
+        /// <exception cref="ArgumentException"><paramref name="id"/> is blank.</exception>
+        /// <exception cref="Exception">The server refuses the permission: the script does not exist, there is no such user or group (HTTP 400, "does not exist"), or the user or group has the Database Access role on the application (HTTP 400, "has insufficient privilege").</exception>
+        /// <remarks>No role is sent, and the server lists none: only the ID of the user or group, and whether it is a group's. It answers a
+        /// user or group of the Database Manager role without storing a permission, so <see cref="GetPermissions"/> does not list it. It
+        /// answers the same when the user or group has the permission already, and does not store a second.</remarks>
+        public Task<IEssScriptPermission> CreatePermissionAsync( string id, bool isGroup = false, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the permissions of the users and groups on this calc script, or an empty list when there are none.
+        /// </summary>
+        /// <exception cref="Exception">The script does not exist, or the server refuses the request.</exception>
+        /// <remarks>The server lists each permission it stores by the ID of its user or group, and whether it is a group's. It lists no role or name.</remarks>
+        public List<IEssScriptPermission> GetPermissions();
+
+        /// <summary>
+        /// Asynchronously returns the permissions of the users and groups on this calc script, or an empty list when there are none.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The script does not exist, or the server refuses the request.</exception>
+        /// <remarks>The server lists each permission it stores by the ID of its user or group, and whether it is a group's. It lists no role or name.</remarks>
+        public Task<List<IEssScriptPermission>> GetPermissionsAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Returns the runtime substitution variables this calc script declares, or an empty list when it declares none.

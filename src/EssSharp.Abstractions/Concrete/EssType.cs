@@ -30,6 +30,7 @@
         Level,
         Lock,
         Layout,
-        SmartList
+        SmartList,
+        ScriptPermission
     }
 }
