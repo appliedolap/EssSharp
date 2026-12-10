@@ -28,6 +28,8 @@ namespace EssSharp.Test.Library
         [InlineData("stopped", EssApplicationStatus.Stopped)]
         [InlineData("STOPPED", EssApplicationStatus.Stopped)]
         [InlineData("loading", EssApplicationStatus.Unknown)]
+        [InlineData("7",       EssApplicationStatus.Unknown)]
+        [InlineData("-1",      EssApplicationStatus.Unknown)]
         [InlineData(null,      EssApplicationStatus.Unknown)]
         public async Task Status_ReadsTheStatusTheServerReports( string reported, EssApplicationStatus expected )
         {
@@ -36,6 +38,21 @@ namespace EssSharp.Test.Library
             var cube = await GetCubeAsync(stub);
 
             Assert.Equal(expected, cube.Status);
+        }
+
+        [Theory(DisplayName = "LifecycleTests - Application_Status_ReadsTheStatusTheServerReports_AndNumbersAreNotStatuses")]
+        [InlineData("started", EssApplicationStatus.Started)]
+        [InlineData("STOPPED", EssApplicationStatus.Stopped)]
+        [InlineData("loading", EssApplicationStatus.Unknown)]
+        [InlineData("7",       EssApplicationStatus.Unknown)]
+        [InlineData("-1",      EssApplicationStatus.Unknown)]
+        public async Task Application_Status_ReadsTheStatusTheServerReports_AndNumbersAreNotStatuses( string reported, EssApplicationStatus expected )
+        {
+            using var stub = Stub(applicationStatus: reported);
+
+            var application = await new EssServer(stub.BasePath, "admin", "password").GetApplicationAsync("Sample", TestContext.Current.CancellationToken);
+
+            Assert.Equal(expected, application.Status);
         }
 
         #endregion

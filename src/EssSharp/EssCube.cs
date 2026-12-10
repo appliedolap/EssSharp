@@ -61,7 +61,7 @@ namespace EssSharp
         public List<IEssDimension> Dimensions { get; set; } = new List<IEssDimension>();
 
         /// <inheritdoc />
-        public EssApplicationStatus Status => Enum.TryParse(_cube.Status, true, out EssApplicationStatus status) ? status : EssApplicationStatus.Unknown;
+        public EssApplicationStatus Status => Enum.TryParse(_cube.Status, true, out EssApplicationStatus status) && Enum.IsDefined(typeof(EssApplicationStatus), status) ? status : EssApplicationStatus.Unknown;
 
         #endregion
 
