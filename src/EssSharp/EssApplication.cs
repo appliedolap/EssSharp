@@ -57,7 +57,7 @@ namespace EssSharp
         public IEssServer Server => _server;
 
         /// <inheritdoc />
-        public EssApplicationStatus Status => Enum.TryParse(_application.Status, true, out EssApplicationStatus status) ? status : EssApplicationStatus.Unknown;
+        public EssApplicationStatus Status => Enum.TryParse(_application.Status, true, out EssApplicationStatus status) && Enum.IsDefined(typeof(EssApplicationStatus), status) ? status : EssApplicationStatus.Unknown;
 
         #endregion
 
