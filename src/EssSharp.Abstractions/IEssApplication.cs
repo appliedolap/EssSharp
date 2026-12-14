@@ -419,10 +419,11 @@ namespace EssSharp
         /// Renames the application. The application then has the new name.
         /// </summary>
         /// <param name="newName">The new name of the application.</param>
-        /// <exception cref="ArgumentException">The new name is null, empty or whitespace, or has a control character.</exception>
+        /// <exception cref="ArgumentException">The new name is null, empty, or has nothing but whitespace and control characters.</exception>
         /// <remarks>
-        /// The server refuses a name that another application already uses, without regard to case. It drops the space, tab and line break
-        /// characters around a name, and the application takes the name without them. Renaming can change the status of the application's cubes, which cube objects already held do not
+        /// The server refuses a name that another application already uses, without regard to case. It drops the space, and every control
+        /// character before it in the ASCII table, from both ends of a name, and the application takes the name without them. It refuses a
+        /// control character inside a name. Renaming can change the status of the application's cubes, which cube objects already held do not
         /// see until they are read again.
         /// </remarks>
         public void Rename( string newName );
@@ -432,10 +433,11 @@ namespace EssSharp
         /// </summary>
         /// <param name="newName">The new name of the application.</param>
         /// <param name="cancellationToken" />
-        /// <exception cref="ArgumentException">The new name is null, empty or whitespace, or has a control character.</exception>
+        /// <exception cref="ArgumentException">The new name is null, empty, or has nothing but whitespace and control characters.</exception>
         /// <remarks>
-        /// The server refuses a name that another application already uses, without regard to case. It drops the space, tab and line break
-        /// characters around a name, and the application takes the name without them. Renaming can change the status of the application's cubes, which cube objects already held do not
+        /// The server refuses a name that another application already uses, without regard to case. It drops the space, and every control
+        /// character before it in the ASCII table, from both ends of a name, and the application takes the name without them. It refuses a
+        /// control character inside a name. Renaming can change the status of the application's cubes, which cube objects already held do not
         /// see until they are read again.
         /// </remarks>
         public Task RenameAsync( string newName, CancellationToken cancellationToken = default );

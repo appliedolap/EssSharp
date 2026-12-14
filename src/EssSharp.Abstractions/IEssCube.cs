@@ -116,7 +116,7 @@ namespace EssSharp
         /// <param name="copyName">The name of the new cube.</param>
         /// <param name="applicationName">The name of the application to copy the cube to. Null, empty or whitespace copies it to the cube's own application.</param>
         /// <exception cref="System.ArgumentException">The name of the new cube is null, empty or whitespace.</exception>
-        /// <remarks>Essbase copies only block storage cubes. The server refuses a name the destination application already uses, and an application that does not exist. A copy starts out stopped, and the server may start it by itself a little later.</remarks>
+        /// <remarks>The server refuses to copy a cube of an aggregate storage application, a name the destination application already uses, and an application that does not exist. The server may start a copy by itself a little after it is made, so a copy that is read at once may be stopped or started.</remarks>
         public void Copy( string copyName, string applicationName = null );
 
         /// <summary>
@@ -126,7 +126,7 @@ namespace EssSharp
         /// <param name="applicationName">The name of the application to copy the cube to. Null, empty or whitespace copies it to the cube's own application.</param>
         /// <param name="cancellationToken" />
         /// <exception cref="System.ArgumentException">The name of the new cube is null, empty or whitespace.</exception>
-        /// <remarks>Essbase copies only block storage cubes. The server refuses a name the destination application already uses, and an application that does not exist. A copy starts out stopped, and the server may start it by itself a little later.</remarks>
+        /// <remarks>The server refuses to copy a cube of an aggregate storage application, a name the destination application already uses, and an application that does not exist. The server may start a copy by itself a little after it is made, so a copy that is read at once may be stopped or started.</remarks>
         public Task CopyAsync( string copyName, string applicationName = null, CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -854,10 +854,10 @@ namespace EssSharp
         /// Renames the cube. The cube then has the new name.
         /// </summary>
         /// <param name="newName">The new name of the cube.</param>
-        /// <exception cref="System.ArgumentException">The new name is null, empty or whitespace, or has a control character.</exception>
+        /// <exception cref="System.ArgumentException">The new name is null, empty, or has nothing but whitespace and control characters.</exception>
         /// <remarks>
         /// The server refuses a name that the application already uses for a cube, without regard to case, and a name with a space inside it.
-        /// It drops the space, tab and line break characters around a name, and the cube takes the name without them. The server stops a cube it renames, and starts the cube's
+        /// It drops the space, and every control character before it in the ASCII table, from both ends of a name, and the cube takes the name without them. It refuses a control character inside a name. The server stops a cube it renames, and starts the cube's
         /// application if that was stopped, so the cube reads its <see cref="Status"/> again; an application object already held does not see an
         /// application started in this way until it is read again.
         /// </remarks>
@@ -868,10 +868,10 @@ namespace EssSharp
         /// </summary>
         /// <param name="newName">The new name of the cube.</param>
         /// <param name="cancellationToken" />
-        /// <exception cref="System.ArgumentException">The new name is null, empty or whitespace, or has a control character.</exception>
+        /// <exception cref="System.ArgumentException">The new name is null, empty, or has nothing but whitespace and control characters.</exception>
         /// <remarks>
         /// The server refuses a name that the application already uses for a cube, without regard to case, and a name with a space inside it.
-        /// It drops the space, tab and line break characters around a name, and the cube takes the name without them. The server stops a cube it renames, and starts the cube's
+        /// It drops the space, and every control character before it in the ASCII table, from both ends of a name, and the cube takes the name without them. It refuses a control character inside a name. The server stops a cube it renames, and starts the cube's
         /// application if that was stopped, so the cube reads its <see cref="Status"/> again; an application object already held does not see an
         /// application started in this way until it is read again.
         /// </remarks>
