@@ -766,6 +766,7 @@ namespace EssSharp
         /// <param name="name">The name of the variable. The server matches it without regard to case.</param>
         /// <exception cref="System.ArgumentException">The name is null, empty or whitespace.</exception>
         /// <remarks>The server answers HTTP 400, rather than 404, for a variable that does not exist, and this throws.</remarks>
+        /// <returns>The variable of the name, at the scope of the cube.</returns>
         public IEssCubeVariable GetVariable( string name );
 
         /// <summary>
@@ -775,6 +776,7 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         /// <exception cref="System.ArgumentException">The name is null, empty or whitespace.</exception>
         /// <remarks>The server answers HTTP 400, rather than 404, for a variable that does not exist, and this throws.</remarks>
+        /// <returns>The variable of the name, at the scope of the cube.</returns>
         public Task<IEssCubeVariable> GetVariableAsync( string name, CancellationToken cancellationToken = default );
 
         /// <summary>

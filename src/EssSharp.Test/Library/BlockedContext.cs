@@ -16,6 +16,11 @@ namespace EssSharp.Test.Library
         /// thread does not while the thread is blocked. An action that blocks on a task whose continuation was posted there never
         /// finishes, so it times out and fails the test.
         /// </summary>
+        /// <remarks>
+        /// It catches the first await of a call that does not use ConfigureAwait(false), which is the one that continues on the thread's
+        /// context. Once an await with ConfigureAwait(false) has continued off it, the awaits after it have no context to continue on, so
+        /// one of them that does not use it cannot be told from one that does, and cannot hang a caller.
+        /// </remarks>
         /// <param name="action">The action to run.</param>
         public static async Task RunAsync( Action action )
         {
