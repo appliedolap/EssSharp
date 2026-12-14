@@ -574,6 +574,54 @@ namespace EssSharp.Test.Library
             Assert.Equal(new[] { (id, isGroup) }, server.Permissions("CalcOne"));
         }
 
+        [Fact(DisplayName = "ScriptTests - CreatePermissionAsync_SendsTheIdAsGiven_ForTheServerToRefuse")]
+        public async Task CreatePermissionAsync_SendsTheIdAsGiven_ForTheServerToRefuse()
+        {
+            using var stub = Stub(out var server);
+
+            var calc    = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne");
+            var refusal = await Assert.ThrowsAsync<Exception>(() => calc.CreatePermissionAsync(" analyst ", cancellationToken: TestContext.Current.CancellationToken));
+
+            // The library does not decide what an ID is, so the server, which does not have a user of this ID, refuses it as it was given.
+            Assert.Equal(" analyst ", (string)JObject.Parse(Body(LastOperation(stub)))["id"]);
+            Assert.Contains("does not exist", refusal.Message);
+            Assert.Empty(server.Permissions("CalcOne"));
+        }
+
+        [Theory(DisplayName = "ScriptTests - CreatePermissionAsync_WhenTheAnswerLeavesOutOrEmptiesTheId_KeepsTheIdGiven")]
+        [InlineData(@"{}")]
+        [InlineData(@"{""id"":""""}")]
+        public async Task CreatePermissionAsync_WhenTheAnswerLeavesOutOrEmptiesTheId_KeepsTheIdGiven( string answer )
+        {
+            using var stub = Stub(out _, refuse: requestLine => requestLine.StartsWith($"POST {_scripts}/CalcOne/permissions ") ? (HttpStatusCode.OK, answer) : null);
+
+            var permission = await (await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne")).CreatePermissionAsync("analyst", cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Equal("analyst", permission.Name);
+            Assert.Equal(EssPermissionType.User, permission.PermissionType);
+        }
+
+        [Fact(DisplayName = "ScriptTests - CreatePermissionAsync_WhenTheAnswerSaysItIsAGroupsForAUser_KeepsWhatTheServerSaid")]
+        public async Task CreatePermissionAsync_WhenTheAnswerSaysItIsAGroupsForAUser_KeepsWhatTheServerSaid()
+        {
+            // The kind that was asked for is kept when the answer leaves it out, and the kind the server answers is not taken away.
+            using var stub = Stub(out _, refuse: requestLine => requestLine.StartsWith($"POST {_scripts}/CalcOne/permissions ") ? (HttpStatusCode.OK, @"{""id"":""analyst"",""group"":true}") : null);
+
+            var permission = await (await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne")).CreatePermissionAsync("analyst", false, TestContext.Current.CancellationToken);
+
+            Assert.Equal(EssPermissionType.Group, permission.PermissionType);
+        }
+
+        [Fact(DisplayName = "ScriptTests - GetPermissionsAsync_SkipsAnItemTheServerListsAsNull")]
+        public async Task GetPermissionsAsync_SkipsAnItemTheServerListsAsNull()
+        {
+            using var stub = Stub(out _, refuse: requestLine => requestLine.StartsWith($"GET {_scripts}/CalcOne/permissions ") ? (HttpStatusCode.OK, @"{""items"":[null,{""id"":""analyst""}]}") : null);
+
+            var permissions = await (await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne")).GetPermissionsAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal(new[] { "analyst" }, permissions.Select(permission => permission.Name));
+        }
+
         [Theory(DisplayName = "ScriptTests - CreatePermissionAsync_OfABlankId_Throws_AndSendsNothing")]
         [InlineData(null)]
         [InlineData("")]
@@ -1004,6 +1052,187 @@ namespace EssSharp.Test.Library
             Assert.NotNull(server.Find("calc", "CalcOne"));
         }
 
+        [Fact(DisplayName = "ScriptTests - RenameAsync_OfAnMdxScript_SavesItUnderTheNewName_ThenDeletesTheOldOne")]
+        public async Task RenameAsync_OfAnMdxScript_SavesItUnderTheNewName_ThenDeletesTheOldOne()
+        {
+            // The server does not rename the other types of script, so the library saves one under the new name, and deletes the old one.
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssMdxScript>(await GetCubeAsync(stub), "Query", getContent: true);
+            var before = stub.Requests.Count;
+
+            await script.RenameAsync("QueryTwo", TestContext.Current.CancellationToken);
+
+            var changes = stub.Requests.Skip(before).Where(request => !request.StartsWith("GET ")).ToList();
+
+            Assert.Equal(2, changes.Count);
+            Assert.StartsWith($"POST {_scripts}?file=mdx ", changes[0]);
+            Assert.StartsWith($"DELETE {_scripts}/Query?file=", changes[1]);
+
+            Assert.Null(server.Find("mdx", "Query"));
+            Assert.Equal("SELECT {} ON 0 FROM [Sample.Basic]", server.Content("mdx", "QueryTwo"));
+            Assert.Equal("QueryTwo", script.Name);
+            Assert.Equal("SELECT {} ON 0 FROM [Sample.Basic]", script.Content);
+        }
+
+        [Theory(DisplayName = "ScriptTests - RenameAsync_OfAnMdxScriptOntoOneThatExists_IsRefused_AndLosesNothing")]
+        [InlineData("QueryTwo")]
+        [InlineData("querytwo")]
+        public async Task RenameAsync_OfAnMdxScriptOntoOneThatExists_IsRefused_AndLosesNothing( string newName )
+        {
+            // The server saves over a script of the same name and answers success, so the library does not save over one.
+            using var stub = Stub(out var server);
+
+            server.Write("mdx", "QueryTwo", "SELECT 2");
+
+            var script = await GetScriptAsync<IEssMdxScript>(await GetCubeAsync(stub), "Query", getContent: true);
+            var before = stub.Requests.Count;
+
+            var refusal = await Assert.ThrowsAsync<Exception>(() => script.RenameAsync(newName, TestContext.Current.CancellationToken));
+
+            Assert.StartsWith($@"Unable to rename MDX script ""Query"" to ""{newName}"".", refusal.Message);
+            Assert.Contains($@"The cube already has a script of the same type named ""{newName}"".", refusal.Message);
+
+            Assert.All(stub.Requests.Skip(before), request => Assert.StartsWith("GET ", request));
+            Assert.Equal("SELECT 2",                            server.Content("mdx", "QueryTwo"));
+            Assert.Equal("SELECT {} ON 0 FROM [Sample.Basic]", server.Content("mdx", "Query"));
+            Assert.Equal("Query", script.Name);
+        }
+
+        [Fact(DisplayName = "ScriptTests - RenameAsync_OfAnMdxScript_WhenTheServerRefusesTheSave_Throws_AndKeepsTheName")]
+        public async Task RenameAsync_OfAnMdxScript_WhenTheServerRefusesTheSave_Throws_AndKeepsTheName()
+        {
+            using var stub = Stub(out var server, refuse: requestLine => requestLine.StartsWith($"POST {_scripts}?file=mdx ") ? Refused("The server is busy") : null);
+
+            var script = await GetScriptAsync<IEssMdxScript>(await GetCubeAsync(stub), "Query", getContent: true);
+
+            var refusal = await Assert.ThrowsAsync<Exception>(() => script.RenameAsync("QueryTwo", TestContext.Current.CancellationToken));
+
+            Assert.StartsWith(@"Unable to rename MDX script ""Query"" to ""QueryTwo"".", refusal.Message);
+            Assert.Contains("The server is busy", refusal.Message);
+
+            // The script is the one it was, and the server has the one it had.
+            Assert.Equal("Query", script.Name);
+            Assert.NotNull(server.Find("mdx", "Query"));
+            Assert.Null(server.Find("mdx", "QueryTwo"));
+        }
+
+        [Fact(DisplayName = "ScriptTests - RenameAsync_OfAnMdxScript_WhenTheOldOneCannotBeDeleted_SaysSo_AndIsTheScriptOfTheNewName")]
+        public async Task RenameAsync_OfAnMdxScript_WhenTheOldOneCannotBeDeleted_SaysSo_AndIsTheScriptOfTheNewName()
+        {
+            using var stub = Stub(out var server, refuse: requestLine => requestLine.StartsWith($"DELETE {_scripts}/Query?") ? Refused("The server cannot delete it") : null);
+
+            var script = await GetScriptAsync<IEssMdxScript>(await GetCubeAsync(stub), "Query", getContent: true);
+
+            var failure = await Assert.ThrowsAsync<Exception>(() => script.RenameAsync("QueryTwo", TestContext.Current.CancellationToken));
+
+            Assert.StartsWith(@"Unable to rename MDX script ""Query"" to ""QueryTwo"". The script was saved as ""QueryTwo"", but ""Query"" could not be deleted.", failure.Message);
+            Assert.Contains("The server cannot delete it", failure.Message);
+            Assert.NotNull(failure.InnerException);
+
+            // The server has both, and this is the script that has the new name.
+            Assert.NotNull(server.Find("mdx", "Query"));
+            Assert.NotNull(server.Find("mdx", "QueryTwo"));
+            Assert.Equal("QueryTwo", script.Name);
+        }
+
+        [Fact(DisplayName = "ScriptTests - RenameAsync_OfAnMdxScriptGotWithoutItsContent_ReadsTheContentFirst")]
+        public async Task RenameAsync_OfAnMdxScriptGotWithoutItsContent_ReadsTheContentFirst()
+        {
+            using var stub = Stub(out var server);
+
+            // A script is got without its content unless it is asked for, and has none to save under the new name.
+            var script = await GetScriptAsync<IEssMdxScript>(await GetCubeAsync(stub), "Query");
+
+            Assert.Null(script.Content);
+
+            await script.RenameAsync("QueryTwo", TestContext.Current.CancellationToken);
+
+            Assert.Equal("SELECT {} ON 0 FROM [Sample.Basic]", server.Content("mdx", "QueryTwo"));
+            Assert.Null(server.Find("mdx", "Query"));
+            Assert.Equal("QueryTwo", script.Name);
+            Assert.Equal("SELECT {} ON 0 FROM [Sample.Basic]", script.Content);
+        }
+
+        [Fact(DisplayName = "ScriptTests - RenameAsync_OfAnMdxScriptGotWithoutItsContent_WhenTheContentCannotBeRead_Throws_AndKeepsTheName")]
+        public async Task RenameAsync_OfAnMdxScriptGotWithoutItsContent_WhenTheContentCannotBeRead_Throws_AndKeepsTheName()
+        {
+            using var stub = Stub(out var server, refuse: requestLine => requestLine.StartsWith($"GET {_scripts}/Query/content") ? Refused("The server is busy") : null);
+
+            var script  = await GetScriptAsync<IEssMdxScript>(await GetCubeAsync(stub), "Query");
+            var failure = await Assert.ThrowsAsync<Exception>(() => script.RenameAsync("QueryTwo", TestContext.Current.CancellationToken));
+
+            Assert.StartsWith(@"Unable to rename MDX script ""Query"" to ""QueryTwo"".", failure.Message);
+            Assert.Contains("The server is busy", failure.Message);
+
+            Assert.Equal("Query", script.Name);
+            Assert.NotNull(server.Find("mdx", "Query"));
+            Assert.Null(server.Find("mdx", "QueryTwo"));
+        }
+
+        [Fact(DisplayName = "ScriptTests - RenameAsync_OfAnMdxScriptTheCubeDoesNotHaveYet_SavesItUnderTheNewName_AndDeletesNothing")]
+        public async Task RenameAsync_OfAnMdxScriptTheCubeDoesNotHaveYet_SavesItUnderTheNewName_AndDeletesNothing()
+        {
+            using var stub = Stub(out var server);
+
+            var script = await NewScriptAsync<IEssMdxScript>(stub, "Fresh");
+
+            Assert.Null(server.Find("mdx", "Fresh"));
+
+            await script.RenameAsync("FreshTwo", TestContext.Current.CancellationToken);
+
+            Assert.NotNull(server.Find("mdx", "FreshTwo"));
+            Assert.Null(server.Find("mdx", "Fresh"));
+            Assert.Equal("FreshTwo", script.Name);
+
+            // There was no script of the old name to delete.
+            Assert.DoesNotContain(stub.Requests, request => request.StartsWith("DELETE "));
+        }
+
+        [Theory(DisplayName = "ScriptTests - RenameAsync_OfAnMdxScript_WhenCancelledWhileTheServerSavesOrDeletes_ThrowsTheCancellation")]
+        [InlineData("POST",   false, "Query")]
+        [InlineData("DELETE", true,  "QueryTwo")]
+        public async Task RenameAsync_OfAnMdxScript_WhenCancelledWhileTheServerSavesOrDeletes_ThrowsTheCancellation( string method, bool savedFirst, string expectedName )
+        {
+            // The token is cancelled as the server receives the request that is in flight, the save of the new script or the delete of the old one.
+            using var cancellation = new CancellationTokenSource();
+
+            using var stub = Stub(out var server, refuse: requestLine =>
+            {
+                if ( requestLine.StartsWith($"{method} {_scripts}") )
+                {
+                    cancellation.Cancel();
+                    Thread.Sleep(500);
+                }
+
+                return null;
+            });
+
+            var script = await GetScriptAsync<IEssMdxScript>(await GetCubeAsync(stub), "Query", getContent: true);
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => script.RenameAsync("QueryTwo", cancellation.Token));
+
+            // A rename that is cancelled after the save has the script of the new name, and the cube has both.
+            Assert.Equal(expectedName, script.Name);
+            Assert.Equal(savedFirst, server.Find("mdx", "QueryTwo") is not null);
+        }
+
+        [Fact(DisplayName = "ScriptTests - RenameAsync_OfACalcScriptWhoseContentWasSetToNull_SavesNothing")]
+        public async Task RenameAsync_OfACalcScriptWhoseContentWasSetToNull_SavesNothing()
+        {
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne", getContent: true);
+
+            script.Content = null;
+
+            await script.RenameAsync("Renamed", TestContext.Current.CancellationToken);
+
+            // A content that is not there is not saved, which the server would refuse, so the rename is all that is asked of it.
+            Assert.StartsWith($"POST {_scripts}/scriptops/rename ", LastOperation(stub));
+            Assert.Equal("CALC ALL;", server.Content("calc", "Renamed"));
+        }
+
         [Fact(DisplayName = "ScriptTests - RenameAsync_WhenTheContentCannotBeSaved_Throws_AndAsksTheServerToRenameNothing")]
         public async Task RenameAsync_WhenTheContentCannotBeSaved_Throws_AndAsksTheServerToRenameNothing()
         {
@@ -1017,6 +1246,7 @@ namespace EssSharp.Test.Library
 
             Assert.StartsWith(@"Unable to rename Calc script ""CalcOne"" to ""Renamed"".", refusal.Message);
             Assert.Contains(@"Unable to save script ""CalcOne"".", refusal.Message);
+            Assert.Contains("The server is busy", refusal.Message);
             Assert.NotNull(refusal.InnerException);
 
             Assert.DoesNotContain(stub.Requests, request => request.Contains("/scriptops/rename"));
@@ -1257,6 +1487,41 @@ namespace EssSharp.Test.Library
                 calc.Rename("Renamed");
                 listed.Rename("OtherRenamed");
             });
+        }
+
+        [Theory(DisplayName = "ScriptTests - SaveAsync_WhenCancelledWhileTheServerSavesIt_ThrowsTheCancellation_AsDoesACalcRenameThatSavesFirst")]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task SaveAsync_WhenCancelledWhileTheServerSavesIt_ThrowsTheCancellation_AsDoesACalcRenameThatSavesFirst( bool exists )
+        {
+            // The token is cancelled as the server receives the request that saves the script, which is the one that is in flight.
+            using var cancellation = new CancellationTokenSource();
+
+            var name   = exists ? "CalcOne" : "Fresh";
+            var saving = exists ? $"PUT {_scripts}/CalcOne?file=calc " : $"POST {_scripts}?file=calc ";
+
+            using var stub = Stub(out var server, refuse: requestLine =>
+            {
+                if ( requestLine.StartsWith(saving) )
+                {
+                    cancellation.Cancel();
+                    Thread.Sleep(500);
+                }
+
+                return null;
+            });
+
+            var cube   = await GetCubeAsync(stub);
+            var script = exists ? await GetScriptAsync<IEssCalcScript>(cube, name, getContent: true) : await NewScriptAsync<IEssCalcScript>(stub, name);
+
+            script.Content = "CALC DIM(Year);";
+
+            if ( exists )
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => script.RenameAsync("Renamed", cancellation.Token));
+            else
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => script.SaveAsync(cancellation.Token));
+
+            Assert.Equal(name, script.Name);
         }
 
         #endregion

@@ -259,19 +259,56 @@ namespace EssSharp
                 return;
             }
 
-            // Copy and retain the original script.
-            if ( Clone() is not EssScript originalScript )
+            // The server does not rename the other types of script, so the script is saved under the new name, and the script of the old
+            // name is deleted. A script that was got without its content has none to save, so the content the server holds is read first.
+            if ( Content is null )
+            {
+                try
+                {
+                    await GetContentAsync(cancellationToken).ConfigureAwait(false);
+                }
+                catch ( OperationCanceledException ) { throw; }
+                catch ( Exception e )
+                {
+                    throw new Exception($@"Unable to rename {ScriptType} script ""{Name}"" to ""{newName}"". {e.Message}", e);
+                }
+            }
+
+            // It is saved through a copy, so that this script keeps its name if the server refuses.
+            if ( Clone() is not EssScript originalScript || Clone() is not EssScript renamedScript )
                 throw new ArgumentException("Unable to clone the current script prior to renaming it.");
 
-            // Update the name of this script.
-            _script.Name = newName;
+            renamedScript._script.Name = newName;
 
-            // Save the renamed script, which creates a new script.
-            await SaveAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                // The server saves over a script of the same name without refusing, which would lose that script, so it is not saved over.
+                if ( await renamedScript.ExistsAsync(cancellationToken).ConfigureAwait(false) )
+                    throw new Exception($@"The cube already has a script of the same type named ""{newName}"".");
 
-            // If the original script exists on the server, delete it.
-            if ( await originalScript.ExistsAsync(cancellationToken).ConfigureAwait(false) )
-                await originalScript.DeleteAsync(cancellationToken).ConfigureAwait(false);
+                await renamedScript.SaveAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to rename {ScriptType} script ""{Name}"" to ""{newName}"". {e.Message}", e);
+            }
+
+            // The server has the script under the new name, which is the script this one is now.
+            _script       = renamedScript._script;
+            _savedContent = renamedScript._savedContent;
+
+            try
+            {
+                // If the original script exists on the server, delete it.
+                if ( await originalScript.ExistsAsync(cancellationToken).ConfigureAwait(false) )
+                    await originalScript.DeleteAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to rename {ScriptType} script ""{originalScript.Name}"" to ""{newName}"". The script was saved as ""{newName}"", but ""{originalScript.Name}"" could not be deleted. {e.Message}", e);
+            }
         }
 
         /// <inheritdoc />
@@ -298,9 +335,10 @@ namespace EssSharp
                         // Update the backing script.
                         _script = updatedScript;
                     }
+                    catch ( OperationCanceledException ) { throw; }
                     catch ( Exception e )
                     {
-                        throw new Exception("Could not update the existing script.", e);
+                        throw new Exception($"Could not update the existing script. {e.Message}", e);
                     }
                 }
                 // Otherwise, save it as a new script.
@@ -314,9 +352,10 @@ namespace EssSharp
                         // Update the backing script.
                         _script = createdScript;
                     }
+                    catch ( OperationCanceledException ) { throw; }
                     catch ( Exception e )
                     {
-                        throw new Exception("Could not create the new script.", e);
+                        throw new Exception($"Could not create the new script. {e.Message}", e);
                     }
                 }
 

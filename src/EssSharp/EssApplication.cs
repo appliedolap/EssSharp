@@ -690,10 +690,18 @@ namespace EssSharp
         /// <returns>A list of <see cref="EssApplicationConfiguration" /> objects under this application.</returns>
         public async Task<List<IEssApplicationConfiguration>> GetConfigurationsAsync( CancellationToken cancellationToken = default )
         {
-            var api = GetApi<ApplicationConfigurationApi>();
-            var configurationList = await api.ApplicationConfigurationGetConfigurationsAsync(Name, cancellationToken: cancellationToken).ConfigureAwait(false);
+            try
+            {
+                var api = GetApi<ApplicationConfigurationApi>();
+                var configurationList = await api.ApplicationConfigurationGetConfigurationsAsync(Name, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-            return configurationList?.ToEssSharpList(this) ?? new List<IEssApplicationConfiguration>();
+                return configurationList?.ToEssSharpList(this) ?? new List<IEssApplicationConfiguration>();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the configurations of application ""{Name}"". {e.Message}", e);
+            }
         }
 
         /// <inheritdoc />
