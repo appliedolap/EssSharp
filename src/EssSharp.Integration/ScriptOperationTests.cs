@@ -17,8 +17,8 @@ namespace EssSharp.Integration
 
     /// <summary>
     /// What a script can ask of Essbase beyond getting, saving and deleting it: getting its details again, having its content checked,
-    /// uploading its content and, for a calc script, giving users and groups permissions on it and being renamed by the server, which
-    /// keeps them. The tests work on a copy of Sample.Basic
+    /// uploading its content and, for a calc script, giving users and groups permissions on it and being renamed or copied by the
+    /// server, which keeps its content, and its permissions when it renames it. The tests work on a copy of Sample.Basic
     /// in an application they create themselves, under a name no other test uses, with users and a group of their own for the
     /// permissions, and delete all of them at the end (and at the start, should a failed run have left them), so no script, cube or user
     /// the server holds is changed.
@@ -564,6 +564,163 @@ namespace EssSharp.Integration
                 Assert.Equal(@"scr_query_other", neighbour.Name);
                 Assert.Equal($"SELECT {{}} ON 1 FROM [{ApplicationName}.{CopyName}]", (await cube.GetScriptAsync<IEssMdxScript>(@"scr_query_other", getContent: true, TestContext.Current.CancellationToken)).Content);
                 Assert.Equal($"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", (await cube.GetScriptAsync<IEssMdxScript>(@"scr_query_three", getContent: true, TestContext.Current.CancellationToken)).Content);
+            }
+            finally
+            {
+                await DeleteApplicationIfPresentAsync(server);
+                await DeletePrincipalsIfPresentAsync(server);
+            }
+        }
+
+        [Fact(DisplayName = @"ScriptOperationTests - 06 - Essbase_CalcScript_CanBeCopiedByTheServer_WhichKeepsTheContentAndNotThePermissions"), Priority(06)]
+        public async Task Essbase_CalcScript_CanBeCopiedByTheServer_WhichKeepsTheContentAndNotThePermissions()
+        {
+            var server      = GetEssServer();
+            var permissions = await server.SupportsAsync(EssFeature.UserGroupManagement, TestContext.Current.CancellationToken);
+
+            try
+            {
+                await DeletePrincipalsIfPresentAsync(server);
+
+                var cube = await CreateCopyOfSampleBasicAsync(server);
+
+                async Task<List<string>> NamesAsync<T>() where T : class, IEssScript =>
+                    (await cube.GetScriptsAsync<T>(getContent: false, TestContext.Current.CancellationToken)).Select(item => item.Name).ToList();
+
+                async Task<string> ContentAsync<T>( string name ) where T : class, IEssScript =>
+                    (await cube.GetScriptAsync<T>(name, getContent: true, TestContext.Current.CancellationToken)).Content;
+
+                // A user and a group that may update the cube, for the permissions that a copy does not take.
+                if ( permissions )
+                {
+                    await server.CreateUserAsync(new EssUserCreationOptions(Users[0], Password, EssServerRole.User), TestContext.Current.CancellationToken);
+                    await cube.Application.CreatePermissionsAsync(Users[0], EssApplicationRole.db_update, cancellationToken: TestContext.Current.CancellationToken);
+
+                    await server.CreateGroupAsync(Groups[0], EssServerRole.User, cancellationToken: TestContext.Current.CancellationToken);
+                    await cube.Application.CreatePermissionsAsync(Groups[0], EssApplicationRole.db_update, isGroup: true, cancellationToken: TestContext.Current.CancellationToken);
+                }
+
+                // The content has characters that are not ASCII, and is long, for the server to copy as it holds it.
+                var content = string.Join("\n", Enumerable.Range(0, 2000).Select(line => $"/* line {line} héllo ✓ */ SET MSGLEVEL ERROR;")) + "\nCALC ALL;";
+                var origin  = await cube.CreateScriptAsync<IEssCalcScript>(@"scr_origin", content, cancellationToken: TestContext.Current.CancellationToken);
+
+                if ( permissions )
+                {
+                    await origin.CreatePermissionAsync(Users[0], cancellationToken: TestContext.Current.CancellationToken);
+                    await origin.CreatePermissionAsync(Groups[0], isGroup: true, TestContext.Current.CancellationToken);
+                }
+
+                // A script got without its content is copied by the server, with its content and none of its permissions.
+                var listed = await cube.GetScriptAsync<IEssCalcScript>(@"scr_origin", getContent: false, TestContext.Current.CancellationToken);
+                var copy   = await listed.CopyAsync<IEssCalcScript>(@"scr_copy", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"scr_copy",   copy.Name);
+                Assert.Equal(@"scr_origin", listed.Name);
+                Assert.Null(copy.Content);
+                Assert.True(copy.Size > 0);
+                Assert.Contains(@"scr_copy",   await NamesAsync<IEssCalcScript>());
+                Assert.Contains(@"scr_origin", await NamesAsync<IEssCalcScript>());
+                Assert.Equal(content, await ContentAsync<IEssCalcScript>(@"scr_copy"));
+                Assert.Equal(content, await ContentAsync<IEssCalcScript>(@"scr_origin"));
+
+                if ( permissions )
+                {
+                    Assert.Empty(await copy.GetPermissionsAsync(TestContext.Current.CancellationToken));
+                    Assert.Equal(new[] { Groups[0], Users[0] }, (await origin.GetPermissionsAsync(TestContext.Current.CancellationToken)).Select(item => item.Name).OrderBy(name => name));
+                }
+
+                // The server matches the name of the script it is asked to copy without regard to case.
+                var shouting = await cube.GetScriptAsync<IEssCalcScript>(@"scr_origin", getContent: false, TestContext.Current.CancellationToken);
+
+                shouting.Name = @"SCR_ORIGIN";
+
+                Assert.Equal(@"scr_copy_two", (await shouting.CopyAsync<IEssCalcScript>(@"scr_copy_two", TestContext.Current.CancellationToken)).Name);
+                Assert.Equal(content, await ContentAsync<IEssCalcScript>(@"scr_copy_two"));
+
+                // A script whose content was changed in memory is copied with the content in memory, and the script is left as it was.
+                var loaded = await cube.GetScriptAsync<IEssCalcScript>(@"scr_origin", getContent: true, TestContext.Current.CancellationToken);
+
+                loaded.Content = @"CALC DIM(""Year"");";
+
+                var edited = await loaded.CopyAsync<IEssCalcScript>(@"scr_edited", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"CALC DIM(""Year"");", edited.Content);
+                Assert.Equal(@"CALC DIM(""Year"");", await ContentAsync<IEssCalcScript>(@"scr_edited"));
+                Assert.Equal(content,                await ContentAsync<IEssCalcScript>(@"scr_origin"));
+
+                // A copy onto a script that exists is refused, whatever the case, and the script is left as it was, whether the server copies or
+                // the script is saved from memory.
+                foreach ( var (source, name) in new[] { (listed, @"scr_edited"), (listed, @"SCR_EDITED"), (loaded, @"scr_copy"), (loaded, @"SCR_COPY") } )
+                {
+                    var refused = await Assert.ThrowsAsync<Exception>(() => source.CopyAsync<IEssCalcScript>(name, TestContext.Current.CancellationToken));
+
+                    Assert.StartsWith($@"Unable to copy Calc script ""scr_origin"" to ""{name}"".", refused.Message);
+                    Assert.Matches(@"already (exists|has a script)", refused.Message);
+                }
+
+                Assert.Equal(@"CALC DIM(""Year"");", await ContentAsync<IEssCalcScript>(@"scr_edited"));
+                Assert.Equal(content,                await ContentAsync<IEssCalcScript>(@"scr_copy"));
+
+                // The server refuses a name with a dot, as in the extension of a calc script, which is not taken off a new name, or a space.
+                var invalid = await Assert.ThrowsAsync<Exception>(() => listed.CopyAsync<IEssCalcScript>(@"scr_copy.csc", TestContext.Current.CancellationToken));
+
+                Assert.Contains(@"invalid special character", invalid.Message);
+
+                invalid = await Assert.ThrowsAsync<Exception>(() => listed.CopyAsync<IEssCalcScript>(@"scr copy", TestContext.Current.CancellationToken));
+
+                Assert.Contains(@"space character", invalid.Message);
+
+                // A script that is not there is refused, and nothing is created.
+                var gone = await cube.GetScriptAsync<IEssCalcScript>(@"scr_copy_two", getContent: false, TestContext.Current.CancellationToken);
+
+                await gone.DeleteAsync(TestContext.Current.CancellationToken);
+
+                var missing = await Assert.ThrowsAsync<Exception>(() => gone.CopyAsync<IEssCalcScript>(@"scr_gone", TestContext.Current.CancellationToken));
+
+                Assert.Contains(@"does not exist", missing.Message);
+                Assert.DoesNotContain(@"scr_gone", await NamesAsync<IEssCalcScript>());
+
+                // A script that is locked is copied, unlike a rename, which the server refuses.
+                var locked = await cube.CreateLockObjectAsync(new EssLockOptions(@"scr_origin", EssLockedFileType.CALCSCRIPT), TestContext.Current.CancellationToken);
+
+                try
+                {
+                    await listed.CopyAsync<IEssCalcScript>(@"scr_copy_locked", TestContext.Current.CancellationToken);
+
+                    Assert.Equal(content, await ContentAsync<IEssCalcScript>(@"scr_copy_locked"));
+                }
+                finally
+                {
+                    await locked.UnlockAsync(TestContext.Current.CancellationToken);
+                }
+
+                // The server copies calc scripts only, so a script of another type is saved under the new name, and the original is kept.
+                var mdx = await cube.CreateScriptAsync<IEssMdxScript>(@"scr_query", $"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", cancellationToken: TestContext.Current.CancellationToken);
+
+                await mdx.CopyAsync<IEssMdxScript>(@"scr_query_copy", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"scr_query", mdx.Name);
+                Assert.Contains(@"scr_query",      await NamesAsync<IEssMdxScript>());
+                Assert.Contains(@"scr_query_copy", await NamesAsync<IEssMdxScript>());
+                Assert.Equal($"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", await ContentAsync<IEssMdxScript>(@"scr_query_copy"));
+
+                // A script got without its content is copied with the content the server holds.
+                var withoutContent = await cube.GetScriptAsync<IEssMdxScript>(@"scr_query", cancellationToken: TestContext.Current.CancellationToken);
+
+                await withoutContent.CopyAsync<IEssMdxScript>(@"scr_query_copy_two", TestContext.Current.CancellationToken);
+
+                Assert.Equal($"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", await ContentAsync<IEssMdxScript>(@"scr_query_copy_two"));
+
+                // The server saves a script over one of the same name without refusing, so a name that the cube has already is refused by the
+                // library, which leaves both scripts as they were.
+                var neighbour = await cube.CreateScriptAsync<IEssMdxScript>(@"scr_query_other", $"SELECT {{}} ON 1 FROM [{ApplicationName}.{CopyName}]", cancellationToken: TestContext.Current.CancellationToken);
+
+                var occupied = await Assert.ThrowsAsync<Exception>(() => mdx.CopyAsync<IEssMdxScript>(@"scr_query_other", TestContext.Current.CancellationToken));
+
+                Assert.StartsWith(@"Unable to copy MDX script ""scr_query"" to ""scr_query_other"".", occupied.Message);
+                Assert.Contains(@"already has a script", occupied.Message);
+                Assert.Equal($"SELECT {{}} ON 1 FROM [{ApplicationName}.{CopyName}]", await ContentAsync<IEssMdxScript>(@"scr_query_other"));
+                Assert.Equal($"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", await ContentAsync<IEssMdxScript>(@"scr_query"));
             }
             finally
             {

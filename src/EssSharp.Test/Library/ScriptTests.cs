@@ -1418,6 +1418,11 @@ namespace EssSharp.Test.Library
             Assert.StartsWith($"PUT {_scripts}/Fresh/content?file=calc ", LastOperation(stub));
             Assert.Equal("CALC ALL;", server.Content("calc", "Fresh"));
 
+            var copied = calc.Copy<IEssCalcScript>("Copied");
+            Assert.StartsWith($"POST {_scripts}/scriptops/copy ", LastOperation(stub));
+            Assert.Equal("Copied",    copied.Name);
+            Assert.Equal("CALC ALL;", server.Content("calc", "Copied"));
+
             calc.Rename("Renamed");
             Assert.StartsWith($"POST {_scripts}/scriptops/rename ", LastOperation(stub));
             Assert.Equal("Renamed", calc.Name);
@@ -1459,6 +1464,7 @@ namespace EssSharp.Test.Library
             AssertRefused(() => gone.GetPermissions(),              @"Unable to get the permissions on calc script ""Other"".",           "does not exist");
             AssertRefused(() => permission.Remove(),                @"Unable to remove the permission of user analyst on calc script ""CalcOne"".", "does not exist");
             AssertRefused(() => gone.Rename("Renamed"),             @"Unable to rename Calc script ""Other"" to ""Renamed"".",              "does not exist");
+            AssertRefused(() => gone.Copy<IEssCalcScript>("Copied"), @"Unable to copy Calc script ""Other"" to ""Copied"".",                "does not exist");
         }
 
         [Fact(DisplayName = "ScriptTests - TheSynchronousMembers_FinishForACallerWhoseSynchronizationContextNeverRuns")]
@@ -1469,6 +1475,7 @@ namespace EssSharp.Test.Library
             var calc   = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne", getContent: true);
             var listed = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "Other");
             var fresh  = await NewScriptAsync<IEssCalcScript>(stub, "Fresh");
+            var mdx    = await GetScriptAsync<IEssMdxScript>(await GetCubeAsync(stub), "Query");
 
             // A caller on a window's thread would never be given the thread back for anything awaited without ConfigureAwait(false).
             await BlockedContext.RunAsync(() =>
@@ -1484,6 +1491,11 @@ namespace EssSharp.Test.Library
                 permission.Remove();
 
                 // One with content in memory saves it before the server renames it, and one without has the server rename it as the first thing.
+                // A calc script is copied by the server, and a script of another type is read, checked for the name and saved.
+                calc.Copy<IEssCalcScript>("CalcCopy");
+                listed.Copy<IEssCalcScript>("OtherCopy");
+                mdx.Copy<IEssMdxScript>("QueryCopy");
+
                 calc.Rename("Renamed");
                 listed.Rename("OtherRenamed");
             });
@@ -1522,6 +1534,502 @@ namespace EssSharp.Test.Library
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(() => script.SaveAsync(cancellation.Token));
 
             Assert.Equal(name, script.Name);
+        }
+
+        #endregion
+
+        #region Copy
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_OfACalcScript_AsksTheServerToCopyIt_AndTheCopyHasTheContentButNotThePermissions")]
+        public async Task CopyAsync_OfACalcScript_AsksTheServerToCopyIt_AndTheCopyHasTheContentButNotThePermissions()
+        {
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne");
+
+            await script.CreatePermissionAsync("analyst", false, TestContext.Current.CancellationToken);
+
+            var modified = script.ModifiedTime;
+            var before   = stub.Requests.Count;
+
+            var copy = await script.CopyAsync<IEssCalcScript>("Copied", TestContext.Current.CancellationToken);
+
+            // A script with no content in memory has nothing to save, so the copy is the one request.
+            var request = Assert.Single(stub.Requests.Skip(before));
+
+            Assert.StartsWith($"POST {_scripts}/scriptops/copy ", request);
+            Assert.True(JToken.DeepEquals(new JObject { ["from"] = "CalcOne", ["to"] = "Copied" }, JObject.Parse(Body(request))));
+
+            // The copy is a script of its own that has what the server copied, which is the content and not the permissions.
+            Assert.NotSame(script, copy);
+            Assert.Equal("Copied", copy.Name);
+            Assert.Equal(9,        copy.Size);
+            Assert.Null(copy.Content);
+            Assert.NotEqual(modified, copy.ModifiedTime);
+            Assert.Equal("CALC ALL;", server.Content("calc", "Copied"));
+            Assert.Empty(server.Permissions("Copied"));
+
+            // The script that was copied is as it was.
+            Assert.Equal("CalcOne", script.Name);
+            Assert.Equal(modified,  script.ModifiedTime);
+            Assert.Equal("CALC ALL;", server.Content("calc", "CalcOne"));
+            Assert.Equal(new[] { ("analyst", false) }, server.Permissions("CalcOne"));
+        }
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_SendsTheNameTheScriptHas_AndTheServerMatchesItWithoutRegardToCase")]
+        public async Task CopyAsync_SendsTheNameTheScriptHas_AndTheServerMatchesItWithoutRegardToCase()
+        {
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne");
+
+            script.Name = "calcone";
+
+            var copy = await script.CopyAsync<IEssCalcScript>("Copied", TestContext.Current.CancellationToken);
+
+            Assert.True(JToken.DeepEquals(new JObject { ["from"] = "calcone", ["to"] = "Copied" }, JObject.Parse(Body(LastOperation(stub)))));
+
+            Assert.Equal("CALC ALL;", server.Content("calc", "Copied"));
+            Assert.Equal("Copied",    copy.Name);
+            Assert.Equal("calcone",   script.Name);
+        }
+
+        [Theory(DisplayName = "ScriptTests - CopyAsync_OfACalcScriptWhoseContentIsAsTheServerHoldsIt_OrHasNone_AsksTheServerAndSavesNothing")]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task CopyAsync_OfACalcScriptWhoseContentIsAsTheServerHoldsIt_OrHasNone_AsksTheServerAndSavesNothing( bool getContent )
+        {
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne", getContent);
+            var before = stub.Requests.Count;
+
+            var copy = await script.CopyAsync<IEssCalcScript>("Copied", TestContext.Current.CancellationToken);
+
+            Assert.StartsWith($"POST {_scripts}/scriptops/copy ", Assert.Single(stub.Requests.Skip(before)));
+
+            // The copy holds the content this script holds, which is the content the server copied, or none.
+            Assert.Equal(getContent ? "CALC ALL;" : null, copy.Content);
+            Assert.Equal(getContent ? "CALC ALL;" : null, script.Content);
+            Assert.Equal("CALC ALL;", server.Content("calc", "Copied"));
+        }
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_OfACalcScriptThatWasUploadedSince_AsksTheServerAndSavesNothing")]
+        public async Task CopyAsync_OfACalcScriptThatWasUploadedSince_AsksTheServerAndSavesNothing()
+        {
+            using var stub = Stub(out var server);
+
+            var script = await NewScriptAsync<IEssCalcScript>(stub, "Fresh");
+
+            await script.UploadContentAsync("CALC ALL;", TestContext.Current.CancellationToken);
+
+            var before = stub.Requests.Count;
+
+            var copy = await script.CopyAsync<IEssCalcScript>("FreshTwo", TestContext.Current.CancellationToken);
+
+            Assert.StartsWith($"POST {_scripts}/scriptops/copy ", Assert.Single(stub.Requests.Skip(before)));
+            Assert.Equal("CALC ALL;", server.Content("calc", "FreshTwo"));
+            Assert.Equal("CALC ALL;", copy.Content);
+        }
+
+        [Theory(DisplayName = "ScriptTests - CopyAsync_OfACalcScriptWithContentChangedInMemory_SavesThatContentUnderTheNewName_AndLeavesTheOriginalAlone")]
+        [InlineData("CALC DIM(Year);")]
+        [InlineData("calc all;")]
+        public async Task CopyAsync_OfACalcScriptWithContentChangedInMemory_SavesThatContentUnderTheNewName_AndLeavesTheOriginalAlone( string content )
+        {
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne", getContent: true);
+
+            script.Content = content;
+
+            var before = stub.Requests.Count;
+            var copy   = await script.CopyAsync<IEssCalcScript>("Copied", TestContext.Current.CancellationToken);
+
+            // The copy has the content as this script holds it, which the server has not got, so the server is not asked to copy.
+            Assert.DoesNotContain(stub.Requests.Skip(before), request => request.Contains("/scriptops/copy"));
+            Assert.Contains(stub.Requests.Skip(before), request => request.StartsWith($"POST {_scripts}?file=calc "));
+
+            Assert.Equal(content, server.Content("calc", "Copied"));
+            Assert.Equal(content, copy.Content);
+            Assert.Equal("Copied", copy.Name);
+
+            // The script that was copied is as it was, on the server and in memory.
+            Assert.Equal("CALC ALL;", server.Content("calc", "CalcOne"));
+            Assert.Equal(content,     script.Content);
+            Assert.Equal("CalcOne",   script.Name);
+        }
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_OfACalcScriptTheCubeDoesNotHaveYet_SavesTheCopyOnly")]
+        public async Task CopyAsync_OfACalcScriptTheCubeDoesNotHaveYet_SavesTheCopyOnly()
+        {
+            using var stub = Stub(out var server);
+
+            var script = await NewScriptAsync<IEssCalcScript>(stub, "Fresh");
+
+            script.Content = "CALC ALL;";
+
+            var copy = await script.CopyAsync<IEssCalcScript>("FreshTwo", TestContext.Current.CancellationToken);
+
+            Assert.DoesNotContain(stub.Requests, request => request.Contains("/scriptops/copy"));
+
+            Assert.Equal("CALC ALL;", server.Content("calc", "FreshTwo"));
+            Assert.Null(server.Find("calc", "Fresh"));
+            Assert.Equal("FreshTwo", copy.Name);
+            Assert.Equal("Fresh",    script.Name);
+        }
+
+        [Theory(DisplayName = "ScriptTests - CopyAsync_OfACalcScriptOntoOneThatExists_ThrowsWithTheServersMessage_AndLosesNothing")]
+        [InlineData("Other")]
+        [InlineData("other")]
+        public async Task CopyAsync_OfACalcScriptOntoOneThatExists_ThrowsWithTheServersMessage_AndLosesNothing( string newName )
+        {
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne");
+
+            var refusal = await Assert.ThrowsAsync<Exception>(() => script.CopyAsync<IEssCalcScript>(newName, TestContext.Current.CancellationToken));
+
+            Assert.StartsWith($@"Unable to copy Calc script ""CalcOne"" to ""{newName}"".", refusal.Message);
+            Assert.Contains("already exists", refusal.Message);
+            Assert.NotNull(refusal.InnerException);
+
+            Assert.Equal("CALC DIM(Market);", server.Content("calc", "Other"));
+            Assert.Equal("CALC ALL;",         server.Content("calc", "CalcOne"));
+            Assert.Equal("CalcOne",           script.Name);
+        }
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_OfACalcScriptWithContentChangedInMemory_OntoOneThatExists_IsRefused_AndLosesNothing")]
+        public async Task CopyAsync_OfACalcScriptWithContentChangedInMemory_OntoOneThatExists_IsRefused_AndLosesNothing()
+        {
+            // The server saves over a script of the same name and answers success, so the library does not save over one.
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne", getContent: true);
+
+            script.Content = "CALC DIM(Year);";
+
+            var before  = stub.Requests.Count;
+            var refusal = await Assert.ThrowsAsync<Exception>(() => script.CopyAsync<IEssCalcScript>("other", TestContext.Current.CancellationToken));
+
+            Assert.StartsWith(@"Unable to copy Calc script ""CalcOne"" to ""other"".", refusal.Message);
+            Assert.Contains(@"The cube already has a script of the same type named ""other"".", refusal.Message);
+
+            Assert.All(stub.Requests.Skip(before), request => Assert.StartsWith("GET ", request));
+            Assert.Equal("CALC DIM(Market);", server.Content("calc", "Other"));
+        }
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_OfAScriptThatIsNotThere_ThrowsWithTheServersMessage_AndCreatesNothing")]
+        public async Task CopyAsync_OfAScriptThatIsNotThere_ThrowsWithTheServersMessage_AndCreatesNothing()
+        {
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "Other");
+
+            server.Remove("calc", "Other");
+
+            var refusal = await Assert.ThrowsAsync<Exception>(() => script.CopyAsync<IEssCalcScript>("Copied", TestContext.Current.CancellationToken));
+
+            Assert.StartsWith(@"Unable to copy Calc script ""Other"" to ""Copied"".", refusal.Message);
+            Assert.Contains("does not exist", refusal.Message);
+
+            Assert.Null(server.Find("calc", "Copied"));
+        }
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_ToANameTheServerDoesNotTake_ThrowsWithTheServersMessage_AndCreatesNothing")]
+        public async Task CopyAsync_ToANameTheServerDoesNotTake_ThrowsWithTheServersMessage_AndCreatesNothing()
+        {
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne");
+
+            var refusal = await Assert.ThrowsAsync<Exception>(() => script.CopyAsync<IEssCalcScript>("Copied.csc", TestContext.Current.CancellationToken));
+
+            Assert.StartsWith(@"Unable to copy Calc script ""CalcOne"" to ""Copied.csc"".", refusal.Message);
+            Assert.Contains("File name contains an invalid special character.", refusal.Message);
+
+            Assert.Null(server.Find("calc", "Copied.csc"));
+        }
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_TakesTheNameSizeAndModifiedTimeTheServerAnswers")]
+        public async Task CopyAsync_TakesTheNameSizeAndModifiedTimeTheServerAnswers()
+        {
+            using var stub = Stub(out _, refuse: requestLine => requestLine.StartsWith($"POST {_scripts}/scriptops/copy ") ? (HttpStatusCode.OK, @"{""name"":""Held"",""modifiedTime"":7000,""sizeInBytes"":3}") : null);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne");
+            var copy   = await script.CopyAsync<IEssCalcScript>("Copied", TestContext.Current.CancellationToken);
+
+            Assert.Equal("Held", copy.Name);
+            Assert.Equal(3,      copy.Size);
+            Assert.Equal(DateTimeOffset.FromUnixTimeMilliseconds(7000).DateTime, copy.ModifiedTime);
+
+            // The script that was copied has the name it had.
+            Assert.Equal("CalcOne", script.Name);
+            Assert.Equal(9,         script.Size);
+        }
+
+        [Theory(DisplayName = "ScriptTests - CopyAsync_WhenTheServerAnswersNoName_TakesTheNameItWasGiven")]
+        [InlineData(@"{}")]
+        [InlineData(@"{""name"":""""}")]
+        [InlineData(@"{""modifiedTime"":7000,""sizeInBytes"":3}")]
+        [InlineData(@"")]
+        public async Task CopyAsync_WhenTheServerAnswersNoName_TakesTheNameItWasGiven( string answer )
+        {
+            using var stub = Stub(out _, refuse: requestLine => requestLine.StartsWith($"POST {_scripts}/scriptops/copy ") ? (HttpStatusCode.OK, answer) : null);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne");
+            var copy   = await script.CopyAsync<IEssCalcScript>("Copied", TestContext.Current.CancellationToken);
+
+            Assert.Equal("Copied",  copy.Name);
+            Assert.Equal("CalcOne", script.Name);
+        }
+
+        [Theory(DisplayName = "ScriptTests - CopyAsync_WithoutADifferentName_Throws_AndSendsNothing")]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        [InlineData("CalcOne")]
+        [InlineData("CALCONE")]
+        public async Task CopyAsync_WithoutADifferentName_Throws_AndSendsNothing( string newName )
+        {
+            using var stub = Stub(out _);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne", getContent: true);
+            var before = stub.Requests.Count;
+
+            var exception = await Assert.ThrowsAsync<ArgumentException>(() => script.CopyAsync<IEssCalcScript>(newName, TestContext.Current.CancellationToken));
+
+            Assert.Equal("newName", exception.ParamName);
+            Assert.Equal(before,    stub.Requests.Count);
+        }
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_OfAScriptOfAnotherType_SavesItUnderTheNewName_AndKeepsTheOriginal_AsTheServerCopiesCalcScriptsOnly")]
+        public async Task CopyAsync_OfAScriptOfAnotherType_SavesItUnderTheNewName_AndKeepsTheOriginal_AsTheServerCopiesCalcScriptsOnly()
+        {
+            using var stub = Stub(out var server);
+
+            var cube   = await GetCubeAsync(stub);
+            var mdx    = await GetScriptAsync<IEssMdxScript>(cube,    "Query",   getContent: true);
+            var report = await GetScriptAsync<IEssReportScript>(cube, "Layout",  getContent: true);
+            var maxl   = await GetScriptAsync<IEssMaxlScript>(cube,   "Display", getContent: true);
+
+            var mdxCopy    = await mdx.CopyAsync<IEssMdxScript>("QueryTwo",       TestContext.Current.CancellationToken);
+            var reportCopy = await report.CopyAsync<IEssReportScript>("LayoutTwo", TestContext.Current.CancellationToken);
+            var maxlCopy   = await maxl.CopyAsync<IEssMaxlScript>("DisplayTwo",   TestContext.Current.CancellationToken);
+
+            Assert.DoesNotContain(stub.Requests, request => request.Contains("/scriptops/copy"));
+
+            Assert.Equal("SELECT {} ON 0 FROM [Sample.Basic]", server.Content("mdx",    "QueryTwo"));
+            Assert.Equal("{ SUPALL }",                         server.Content("report", "LayoutTwo"));
+            Assert.Equal("display application all;",           server.Content("maxl",   "DisplayTwo"));
+
+            Assert.Equal("SELECT {} ON 0 FROM [Sample.Basic]", server.Content("mdx",    "Query"));
+            Assert.Equal("{ SUPALL }",                         server.Content("report", "Layout"));
+            Assert.Equal("display application all;",           server.Content("maxl",   "Display"));
+
+            Assert.Equal(new[] { "QueryTwo", "LayoutTwo", "DisplayTwo" }, new[] { mdxCopy.Name, reportCopy.Name, maxlCopy.Name });
+            Assert.Equal(new[] { "Query",    "Layout",    "Display" },    new[] { mdx.Name,     report.Name,     maxl.Name });
+            Assert.Equal("SELECT {} ON 0 FROM [Sample.Basic]", mdxCopy.Content);
+        }
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_OfAScriptGotWithoutItsContent_ReadsTheContentFirst")]
+        public async Task CopyAsync_OfAScriptGotWithoutItsContent_ReadsTheContentFirst()
+        {
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssMdxScript>(await GetCubeAsync(stub), "Query");
+
+            Assert.Null(script.Content);
+
+            var before = stub.Requests.Count;
+            var copy   = await script.CopyAsync<IEssMdxScript>("QueryTwo", TestContext.Current.CancellationToken);
+
+            var requests = stub.Requests.Skip(before).ToList();
+
+            Assert.StartsWith($"GET {_scripts}/Query/content", requests[0]);
+            Assert.Contains(requests, request => request.StartsWith($"POST {_scripts}?file=mdx "));
+
+            Assert.Equal("SELECT {} ON 0 FROM [Sample.Basic]", server.Content("mdx", "QueryTwo"));
+            Assert.Equal("SELECT {} ON 0 FROM [Sample.Basic]", copy.Content);
+            Assert.Equal("SELECT {} ON 0 FROM [Sample.Basic]", script.Content);
+        }
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_OfAScriptGotWithoutItsContent_WhenTheContentCannotBeRead_Throws_AndCreatesNothing")]
+        public async Task CopyAsync_OfAScriptGotWithoutItsContent_WhenTheContentCannotBeRead_Throws_AndCreatesNothing()
+        {
+            using var stub = Stub(out var server, refuse: requestLine => requestLine.StartsWith($"GET {_scripts}/Query/content") ? Refused("The server is busy") : null);
+
+            var script  = await GetScriptAsync<IEssMdxScript>(await GetCubeAsync(stub), "Query");
+            var refusal = await Assert.ThrowsAsync<Exception>(() => script.CopyAsync<IEssMdxScript>("QueryTwo", TestContext.Current.CancellationToken));
+
+            Assert.StartsWith(@"Unable to copy MDX script ""Query"" to ""QueryTwo"".", refusal.Message);
+            Assert.Contains("The server is busy", refusal.Message);
+
+            Assert.Null(server.Find("mdx", "QueryTwo"));
+        }
+
+        [Theory(DisplayName = "ScriptTests - CopyAsync_OfAnMdxScriptOntoOneThatExists_IsRefused_AndLosesNothing")]
+        [InlineData("QueryTwo")]
+        [InlineData("querytwo")]
+        public async Task CopyAsync_OfAnMdxScriptOntoOneThatExists_IsRefused_AndLosesNothing( string newName )
+        {
+            // The server saves over a script of the same name and answers success, so the library does not save over one.
+            using var stub = Stub(out var server);
+
+            server.Write("mdx", "QueryTwo", "SELECT 2");
+
+            var script = await GetScriptAsync<IEssMdxScript>(await GetCubeAsync(stub), "Query", getContent: true);
+            var before = stub.Requests.Count;
+
+            var refusal = await Assert.ThrowsAsync<Exception>(() => script.CopyAsync<IEssMdxScript>(newName, TestContext.Current.CancellationToken));
+
+            Assert.StartsWith($@"Unable to copy MDX script ""Query"" to ""{newName}"".", refusal.Message);
+            Assert.Contains($@"The cube already has a script of the same type named ""{newName}"".", refusal.Message);
+
+            Assert.All(stub.Requests.Skip(before), request => Assert.StartsWith("GET ", request));
+            Assert.Equal("SELECT 2", server.Content("mdx", "QueryTwo"));
+        }
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_OfAnMdxScript_WhenTheServerRefusesTheSave_Throws_AndTheOriginalIsAsItWas")]
+        public async Task CopyAsync_OfAnMdxScript_WhenTheServerRefusesTheSave_Throws_AndTheOriginalIsAsItWas()
+        {
+            using var stub = Stub(out var server, refuse: requestLine => requestLine.StartsWith($"POST {_scripts}?file=mdx ") ? Refused("The server is busy") : null);
+
+            var script  = await GetScriptAsync<IEssMdxScript>(await GetCubeAsync(stub), "Query", getContent: true);
+            var refusal = await Assert.ThrowsAsync<Exception>(() => script.CopyAsync<IEssMdxScript>("QueryTwo", TestContext.Current.CancellationToken));
+
+            Assert.StartsWith(@"Unable to copy MDX script ""Query"" to ""QueryTwo"".", refusal.Message);
+            Assert.Contains("The server is busy", refusal.Message);
+            Assert.NotNull(refusal.InnerException);
+
+            Assert.Null(server.Find("mdx", "QueryTwo"));
+            Assert.Equal("Query", script.Name);
+        }
+
+        [Theory(DisplayName = "ScriptTests - CopyAsync_WhenCancelledWhileTheServerCopiesOrSaves_ThrowsTheCancellation")]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task CopyAsync_WhenCancelledWhileTheServerCopiesOrSaves_ThrowsTheCancellation( bool calc )
+        {
+            // The token is cancelled as the server receives the request that is in flight, the copy of a calc script or the save of another type.
+            using var cancellation = new CancellationTokenSource();
+
+            var inFlight = calc ? $"POST {_scripts}/scriptops/copy " : $"POST {_scripts}?file=mdx ";
+
+            using var stub = Stub(out var server, refuse: requestLine =>
+            {
+                if ( requestLine.StartsWith(inFlight) )
+                {
+                    cancellation.Cancel();
+                    Thread.Sleep(500);
+                }
+
+                return null;
+            });
+
+            var cube = await GetCubeAsync(stub);
+
+            if ( calc )
+            {
+                var script = await GetScriptAsync<IEssCalcScript>(cube, "CalcOne");
+
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => script.CopyAsync<IEssCalcScript>("Copied", cancellation.Token));
+
+                Assert.Equal("CalcOne", script.Name);
+            }
+            else
+            {
+                var script = await GetScriptAsync<IEssMdxScript>(cube, "Query", getContent: true);
+
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => script.CopyAsync<IEssMdxScript>("QueryTwo", cancellation.Token));
+
+                Assert.Equal("Query", script.Name);
+            }
+        }
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_OfACalcScriptWhoseContentWasSetToNull_AsksTheServerAndSavesNothing")]
+        public async Task CopyAsync_OfACalcScriptWhoseContentWasSetToNull_AsksTheServerAndSavesNothing()
+        {
+            using var stub = Stub(out var server);
+
+            var script = await GetScriptAsync<IEssCalcScript>(await GetCubeAsync(stub), "CalcOne", getContent: true);
+
+            script.Content = null;
+
+            var before = stub.Requests.Count;
+            var copy   = await script.CopyAsync<IEssCalcScript>("Copied", TestContext.Current.CancellationToken);
+
+            // A content that is not there is not saved, which the server would refuse, and is not read, so the copy is all that is asked of the server.
+            Assert.StartsWith($"POST {_scripts}/scriptops/copy ", Assert.Single(stub.Requests.Skip(before)));
+
+            Assert.Equal("CALC ALL;", server.Content("calc", "Copied"));
+            Assert.Null(copy.Content);
+            Assert.Null(script.Content);
+        }
+
+        [Theory(DisplayName = "ScriptTests - CopyAsync_WhenCancelledWhileTheServerListsTheScriptsOrGivesTheContent_GivesUpAtOnce_AndSavesNothing")]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task CopyAsync_WhenCancelledWhileTheServerListsTheScriptsOrGivesTheContent_GivesUpAtOnce_AndSavesNothing( bool readingContent )
+        {
+            // The token is cancelled as the server receives the request that is in flight, which is the one that reads the content of a script that
+            // was got without it, or the one that lists the scripts to see whether the cube has the name. The server holds that request until the
+            // test lets it go, so a call that does not pass the token on is still waiting for it.
+            using var cancellation = new CancellationTokenSource();
+            using var gate         = new ManualResetEventSlim(false);
+
+            var armed    = false;
+            var inFlight = readingContent ? $"GET {_scripts}/Query/content" : $"GET {_scripts}?file=mdx ";
+
+            using var stub = Stub(out var server, refuse: requestLine =>
+            {
+                if ( armed && requestLine.StartsWith(inFlight) )
+                {
+                    cancellation.Cancel();
+                    gate.Wait(TimeSpan.FromSeconds(10));
+                }
+
+                return null;
+            });
+
+            var script = await GetScriptAsync<IEssMdxScript>(await GetCubeAsync(stub), "Query", getContent: !readingContent);
+            var before = stub.Requests.Count;
+
+            armed = true;
+
+            var copying  = script.CopyAsync<IEssMdxScript>("QueryTwo", cancellation.Token);
+            var finished = await Task.WhenAny(copying, Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+
+            gate.Set();
+
+            Assert.Same(copying, finished);
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => copying);
+
+            Assert.DoesNotContain(stub.Requests.Skip(before), request => request.StartsWith("POST ") || request.StartsWith("PUT "));
+            Assert.Null(server.Find("mdx", "QueryTwo"));
+        }
+
+        [Fact(DisplayName = "ScriptTests - CopyAsync_AsAScriptOfAnotherType_Throws_AndSendsNothing")]
+        public async Task CopyAsync_AsAScriptOfAnotherType_Throws_AndSendsNothing()
+        {
+            using var stub = Stub(out var server);
+
+            var cube = await GetCubeAsync(stub);
+            var calc = await GetScriptAsync<IEssCalcScript>(cube, "CalcOne", getContent: true);
+            var mdx  = await GetScriptAsync<IEssMdxScript>(cube,  "Query",   getContent: true);
+            var more = stub.Requests.Count;
+
+            // The server would make the copy all the same, which the caller would have no script of.
+            var asMdx  = await Assert.ThrowsAsync<InvalidCastException>(() => calc.CopyAsync<IEssMdxScript>("Copied",    TestContext.Current.CancellationToken));
+            var asCalc = await Assert.ThrowsAsync<InvalidCastException>(() => mdx.CopyAsync<IEssCalcScript>("QueryTwo", TestContext.Current.CancellationToken));
+
+            Assert.Equal("A Calc script cannot be copied as a IEssMdxScript.",  asMdx.Message);
+            Assert.Equal("A MDX script cannot be copied as a IEssCalcScript.", asCalc.Message);
+
+            Assert.Equal(more, stub.Requests.Count);
+            Assert.Null(server.Find("calc", "Copied"));
+            Assert.Null(server.Find("mdx",  "QueryTwo"));
         }
 
         #endregion
@@ -1747,7 +2255,7 @@ namespace EssSharp.Test.Library
         /// script without regard to case, except when it checks a saved script. It refuses an upload over a script that is not locked by the
         /// user with HTTP 400, and releases the lock when it takes one. It refuses a permission for a user or group that may only read the
         /// cube, answers one for a user or group that manages it without storing it, and refuses a user or group it does not have, or has as
-        /// the other kind, with HTTP 400. It lists the permissions users first and then groups. It removes a permission without complaint
+        /// the other kind, with HTTP 400. It copies a calc script with its content and none of its permissions. It lists the permissions users first and then groups. It removes a permission without complaint
         /// when there is none. It checks content only for a marker of invalid content, an empty outline and the types it does not check,
         /// which is as much as the live tests found it does for these.
         /// </summary>
@@ -1877,6 +2385,26 @@ namespace EssSharp.Test.Library
                             return Refused($"Script '{to}' already exists in 'Sample'-'Basic'");
 
                         return (HttpStatusCode.OK, Details(held.Rename(from, to)));
+                    }
+
+                    // Copying a calc script, which the server finds without a type. The copy has the content of the script and none of its
+                    // permissions, and the server refuses a script it does not have and a name it has already.
+                    if ( method == "POST" && name == "scriptops" && rest == "copy" )
+                    {
+                        var body = JObject.Parse(Received());
+                        var from = (string)body["from"];
+                        var to   = (string)body["to"];
+
+                        if ( held.Find("calc", from) is not { } source )
+                            return Missing(from);
+
+                        if ( to.EndsWith(".csc", StringComparison.OrdinalIgnoreCase) )
+                            return Refused("File name contains an invalid special character.");
+
+                        if ( held.Find("calc", to) is not null )
+                            return Refused($"Script '{to}' already exists in 'Sample'-'Basic'");
+
+                        return (HttpStatusCode.OK, Details(held.Write("calc", to, source.Content)));
                     }
 
                     // Checking the content that comes with the request.
