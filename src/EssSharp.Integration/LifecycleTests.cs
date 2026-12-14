@@ -11,7 +11,7 @@ namespace EssSharp.Integration
     /// <summary>
     /// Tests collection definition with <see cref="CollectionPriorityAttribute" /> for <see cref="TestCollectionOrderer" />
     /// </summary>
-    [CollectionDefinition(nameof(LifecycleTests), DisableParallelization = true), CollectionPriority(14)]
+    [CollectionDefinition(nameof(LifecycleTests), DisableParallelization = true), CollectionPriority(20)]
     public class LifecycleTestsCollection : ICollectionFixture<CollectionFixture> { }
 
     /// <summary>
@@ -93,8 +93,9 @@ namespace EssSharp.Integration
 
                 Assert.Equal(new[] { @"Basic", @"Basic2" }, (await application.GetCubesAsync(TestContext.Current.CancellationToken)).Select(candidate => candidate.Name).Order());
 
-                // A copy starts out stopped, and the cube copied is not. The server starts a copy by itself some seconds later, so it is read at once.
-                Assert.Equal(EssApplicationStatus.Stopped, (await application.GetCubeAsync(@"Basic2", TestContext.Current.CancellationToken)).Status);
+                // A copy starts out stopped, and the cube copied is not. The server may start a copy by itself some seconds later, so the copy is
+                // either, and a status the server reports is one of them, and never one the library does not know.
+                Assert.Contains((await application.GetCubeAsync(@"Basic2", TestContext.Current.CancellationToken)).Status, new[] { EssApplicationStatus.Stopped, EssApplicationStatus.Started });
                 Assert.Equal(EssApplicationStatus.Started, (await application.GetCubeAsync(@"Basic", TestContext.Current.CancellationToken)).Status);
 
                 // To another application, which does not change the cube copied.
@@ -112,6 +113,12 @@ namespace EssSharp.Integration
                 var missing = await Assert.ThrowsAsync<Exception>(() => cube.CopyAsync(@"Basic4", @"esssharp_life_nowhere", TestContext.Current.CancellationToken));
 
                 Assert.Contains(@"does not exist", missing.Message);
+
+                // And a name the destination application has, when the copy goes to another application.
+                var existsThere = await Assert.ThrowsAsync<Exception>(() => cube.CopyAsync(@"Basic3", SecondApplication, TestContext.Current.CancellationToken));
+
+                Assert.StartsWith(@"Unable to copy cube ""Basic"" to ""Basic3"".", existsThere.Message);
+                Assert.Contains(@"already exists", existsThere.Message);
             }
             finally
             {
@@ -249,13 +256,24 @@ namespace EssSharp.Integration
                 Assert.Equal(@"Spaced", cube.Name);
                 Assert.Equal(new[] { @"Spaced" }, (await application.GetCubesAsync(TestContext.Current.CancellationToken)).Select(candidate => candidate.Name));
 
+                // It drops the control characters around a name as well, and refuses one inside a name, which leaves the cube as it was.
+                await cube.RenameAsync("\u0001Trimmed\n", TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"Trimmed", cube.Name);
+                Assert.Equal(new[] { @"Trimmed" }, (await application.GetCubesAsync(TestContext.Current.CancellationToken)).Select(candidate => candidate.Name));
+
+                var inside = await Assert.ThrowsAsync<Exception>(() => cube.RenameAsync("Tri\u0001mmed", TestContext.Current.CancellationToken));
+
+                Assert.Contains(@"below ASCII 32", inside.Message);
+                Assert.Equal(@"Trimmed", cube.Name);
+
                 // What the cube does from then on is done to a cube the server has.
                 await cube.StartAsync(TestContext.Current.CancellationToken);
 
                 Assert.Equal(EssApplicationStatus.Started, cube.Status);
 
                 // And so for an application.
-                await application.RenameAsync($@" {RenamedApplication} ", TestContext.Current.CancellationToken);
+                await application.RenameAsync($"\n {RenamedApplication}\u0001", TestContext.Current.CancellationToken);
 
                 Assert.Equal(RenamedApplication, application.Name);
                 Assert.Equal(RenamedApplication, (await server.GetApplicationAsync(RenamedApplication, TestContext.Current.CancellationToken)).Name);

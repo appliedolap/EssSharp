@@ -71,6 +71,7 @@ namespace EssSharp.Test.Library
         [Theory(DisplayName = "ConfigurationTests - CreateAsync_SendsTheKeyWithoutItsWhitespace_AndTakesTheValueTheServerStored")]
         [InlineData(" SUPNA ",   "  ON  ")]
         [InlineData("\tSUPNA\r\n", "ON\t")]
+        [InlineData("\u0000\u0001SUPNA\u001f ", "ON")]
         public async Task CreateAsync_SendsTheKeyWithoutItsWhitespace_AndTakesTheValueTheServerStored( string key, string value )
         {
             using var stub = Stub(out var configurations);
@@ -105,7 +106,8 @@ namespace EssSharp.Test.Library
         [InlineData("")]
         [InlineData("   ")]
         [InlineData("\t")]
-        [InlineData("SUP\nNA")]
+        [InlineData("\u0001")]
+        [InlineData(" \u0001\n")]
         public async Task CreateAsync_WithNoKey_Throws_AndAsksTheServerNothing( string key )
         {
             using var stub = Stub(out var configurations);
@@ -194,10 +196,93 @@ namespace EssSharp.Test.Library
 
         #region Get
 
+        [Fact(DisplayName = "ConfigurationTests - CreateAsync_WithAControlCharacterInsideTheKey_SendsItAsGiven_ForTheServerToRefuse")]
+        public async Task CreateAsync_WithAControlCharacterInsideTheKey_SendsItAsGiven_ForTheServerToRefuse()
+        {
+            // The server refuses a control character inside a key itself, and drops one around it, so only what it drops is dropped.
+            using var stub = Stub(out _);
+
+            var refusal = await Assert.ThrowsAsync<Exception>(async () => await (await GetApplicationAsync(stub)).CreateConfigurationAsync("SUP\u0001NA", "ON", TestContext.Current.CancellationToken));
+
+            Assert.Contains("Invalid configuration property", refusal.Message);
+            Assert.Equal("SUP\u0001NA", (string)JObject.Parse(Body(LastOperation(stub)))["key"]);
+        }
+
+        [Fact(DisplayName = "ConfigurationTests - GetAsync_WithAControlCharacterInsideTheKey_AsksTheServerForItAsGiven")]
+        public async Task GetAsync_WithAControlCharacterInsideTheKey_AsksTheServerForItAsGiven()
+        {
+            using var stub = Stub(out _);
+
+            var application = await GetApplicationAsync(stub);
+            var exception   = await Assert.ThrowsAsync<Exception>(() => application.GetConfigurationAsync("CALC\tTRACE", TestContext.Current.CancellationToken));
+
+            Assert.StartsWith($"GET {_configurations}/CALC%09TRACE ", stub.Requests.Last());
+            Assert.Contains("does not exist", exception.Message);
+        }
+
+        [Theory(DisplayName = "ConfigurationTests - AMemberGivenANameThatIsAPartOfAPath_Throws_AndAsksTheServerNothing")]
+        [InlineData(".")]
+        [InlineData("..")]
+        public async Task AMemberGivenANameThatIsAPartOfAPath_Throws_AndAsksTheServerNothing( string name )
+        {
+            // The HTTP stack drops a segment of . or .. with the one before it, so a key of .. in the path of a configuration is the path
+            // of the application: the request would read the application, or, to delete the configuration, delete the application.
+            using var stub = Stub(out _);
+
+            var application = await GetApplicationAsync(stub);
+            var requests    = stub.Requests.Count;
+
+            var configuration = await Assert.ThrowsAsync<Exception>(() => application.GetConfigurationAsync(name, TestContext.Current.CancellationToken));
+            var variable      = await Assert.ThrowsAsync<Exception>(() => application.GetVariableAsync(name, TestContext.Current.CancellationToken));
+
+            Assert.Contains($@"The name ""{name}"" is a part of a path", configuration.Message);
+            Assert.Contains($@"The name ""{name}"" is a part of a path", variable.Message);
+
+            Assert.Equal(requests, stub.Requests.Count);
+        }
+
+        [Theory(DisplayName = "ConfigurationTests - AMemberGivenANameOfDots_ThatIsNotAPartOfAPath_AsksTheServerForIt")]
+        [InlineData("...")]
+        [InlineData(".hidden")]
+        [InlineData("a..")]
+        public async Task AMemberGivenANameOfDots_ThatIsNotAPartOfAPath_AsksTheServerForIt( string name )
+        {
+            // Only a name that is . or .. is a part of a path. Another is a name, which the server may refuse, and is not for the library to.
+            using var stub = Stub(out _);
+
+            var application = await GetApplicationAsync(stub);
+            var exception   = await Assert.ThrowsAsync<Exception>(() => application.GetConfigurationAsync(name, TestContext.Current.CancellationToken));
+
+            Assert.StartsWith($"GET {_configurations}/{name} ", stub.Requests.Last());
+            Assert.DoesNotContain("a part of a path", exception.Message);
+        }
+
+        [Fact(DisplayName = "ConfigurationTests - GetConfigurationsAsync_WhenCancelledWhileTheServerAnswers_ThrowsTheCancellation")]
+        public async Task GetConfigurationsAsync_WhenCancelledWhileTheServerAnswers_ThrowsTheCancellation()
+        {
+            using var cancellation = new CancellationTokenSource();
+
+            using var stub = Stub(out _, refuse: requestLine =>
+            {
+                if ( requestLine.StartsWith($"GET {_configurations} ") )
+                {
+                    cancellation.Cancel();
+                    Thread.Sleep(500);
+                }
+
+                return null;
+            });
+
+            var application = await GetApplicationAsync(stub);
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => application.GetConfigurationsAsync(cancellation.Token));
+        }
+
         [Theory(DisplayName = "ConfigurationTests - GetAsync_GetsTheConfigurationOfTheKey")]
         [InlineData("CALCTRACE",       "CALCTRACE",       "CALCTRACE",       "ON")]
         [InlineData("calctrace",       "calctrace",       "calctrace",       "ON")]
         [InlineData(" CALCTRACE\t",    "CALCTRACE",       "CALCTRACE",       "ON")]
+        [InlineData("\u0001CALCTRACE\u001f", "CALCTRACE",    "CALCTRACE",       "ON")]
         [InlineData("CALCCACHE Basic", "CALCCACHE%20Basic", "CALCCACHE Basic", "FALSE")]
         public async Task GetAsync_GetsTheConfigurationOfTheKey( string key, string pathKey, string expectedKey, string expectedValue )
         {
@@ -235,7 +320,8 @@ namespace EssSharp.Test.Library
         [InlineData(null)]
         [InlineData("")]
         [InlineData("   ")]
-        [InlineData("CALC\tTRACE\n")]
+        [InlineData("\t\n")]
+        [InlineData("\u0001")]
         public async Task GetAsync_WithNoKey_Throws_AndAsksTheServerNothing( string key )
         {
             using var stub = Stub(out _);
@@ -271,6 +357,19 @@ namespace EssSharp.Test.Library
 
             Assert.StartsWith(@"Unable to get the configuration ""CALCTRACE"" of application ""Sample"".", exception.Message);
             Assert.Contains("empty or invalid response", exception.Message);
+        }
+
+        [Fact(DisplayName = "ConfigurationTests - GetConfigurationsAsync_Refused_ThrowsWithTheServersMessage")]
+        public async Task GetConfigurationsAsync_Refused_ThrowsWithTheServersMessage()
+        {
+            using var stub = Stub(out _, refuse: requestLine => requestLine.StartsWith($"GET {_configurations} ") ? (HttpStatusCode.BadRequest, @"{""errorMessage"":""User is not permitted to access application Sample""}") : null);
+
+            var application = await GetApplicationAsync(stub);
+            var exception   = await Assert.ThrowsAsync<Exception>(() => application.GetConfigurationsAsync(TestContext.Current.CancellationToken));
+
+            Assert.StartsWith(@"Unable to get the configurations of application ""Sample"".", exception.Message);
+            Assert.Contains("not permitted to access", exception.Message);
+            Assert.NotNull(exception.InnerException);
         }
 
         [Fact(DisplayName = "ConfigurationTests - TheListedConfigurations_KnowTheirApplication_AndAreEditableAndDeletable")]
@@ -653,8 +752,9 @@ namespace EssSharp.Test.Library
             var application = await GetApplicationAsync(stub);
             var requests    = stub.Requests.Count;
 
-            await Assert.ThrowsAsync<ArgumentNullException>(() => application.EditConfigurationsAsync(null, TestContext.Current.CancellationToken));
+            var exception = await Assert.ThrowsAsync<ArgumentNullException>(() => application.EditConfigurationsAsync(null, TestContext.Current.CancellationToken));
 
+            Assert.Equal("values", exception.ParamName);
             Assert.Equal(requests, stub.Requests.Count);
         }
 
@@ -662,7 +762,7 @@ namespace EssSharp.Test.Library
         [InlineData(null,        "OFF")]
         [InlineData("",          "OFF")]
         [InlineData("   ",       "OFF")]
-        [InlineData("SUP\nNA",   "OFF")]
+        [InlineData("\u0001",    "OFF")]
         [InlineData("SUPNA",     null)]
         public async Task EditConfigurationsAsync_WithABlankKeyOrANullValue_Throws_AndEditsNothing( string key, string value )
         {
@@ -673,11 +773,13 @@ namespace EssSharp.Test.Library
             var application = await GetApplicationAsync(stub);
             var requests    = stub.Requests.Count;
 
-            await Assert.ThrowsAnyAsync<ArgumentException>(() => application.EditConfigurationsAsync(new[]
+            var exception = await Assert.ThrowsAnyAsync<ArgumentException>(() => application.EditConfigurationsAsync(new[]
             {
                 new KeyValuePair<string, string>("CALCTRACE", "OFF"),
                 new KeyValuePair<string, string>(key,         value),
             }, TestContext.Current.CancellationToken));
+
+            Assert.Equal("values", exception.ParamName);
 
             Assert.Equal(requests, stub.Requests.Count);
             Assert.Equal("ON",     configurations["CALCTRACE"]);
@@ -709,6 +811,7 @@ namespace EssSharp.Test.Library
         [Theory(DisplayName = "ConfigurationTests - EditConfigurationsAsync_WhenTheAnswerHasFewerConfigurations_ReturnsThoseItHas")]
         [InlineData("[]",                                                  0)]
         [InlineData("null",                                                0)]
+        [InlineData("",                                                    0)]
         [InlineData(@"[null,{""key"":""CALCTRACE"",""value"":""OFF""}]", 1)]
         public async Task EditConfigurationsAsync_WhenTheAnswerHasFewerConfigurations_ReturnsThoseItHas( string answer, int count )
         {
@@ -794,7 +897,7 @@ namespace EssSharp.Test.Library
 
             var application = await GetApplicationAsync(stub);
 
-            // A caller on a window's thread would never be given the thread back for anything awaited without ConfigureAwait(false).
+            // A caller on a window's thread would never be given the thread back for the first thing awaited without ConfigureAwait(false).
             await BlockedContext.RunAsync(() =>
             {
                 var created = application.CreateConfiguration("SUPNA", "ON");

@@ -30,6 +30,11 @@ namespace EssSharp.Test.Library
         [InlineData("loading", EssApplicationStatus.Unknown)]
         [InlineData("7",       EssApplicationStatus.Unknown)]
         [InlineData("-1",      EssApplicationStatus.Unknown)]
+        [InlineData("1",       EssApplicationStatus.Unknown)]
+        [InlineData("2",       EssApplicationStatus.Unknown)]
+        [InlineData("Started,Unknown", EssApplicationStatus.Unknown)]
+        [InlineData(" started ", EssApplicationStatus.Started)]
+        [InlineData("\tstarted\r\n", EssApplicationStatus.Started)]
         [InlineData(null,      EssApplicationStatus.Unknown)]
         public async Task Status_ReadsTheStatusTheServerReports( string reported, EssApplicationStatus expected )
         {
@@ -46,6 +51,9 @@ namespace EssSharp.Test.Library
         [InlineData("loading", EssApplicationStatus.Unknown)]
         [InlineData("7",       EssApplicationStatus.Unknown)]
         [InlineData("-1",      EssApplicationStatus.Unknown)]
+        [InlineData("1",       EssApplicationStatus.Unknown)]
+        [InlineData("2",       EssApplicationStatus.Unknown)]
+        [InlineData("Stopped,Started", EssApplicationStatus.Unknown)]
         public async Task Application_Status_ReadsTheStatusTheServerReports_AndNumbersAreNotStatuses( string reported, EssApplicationStatus expected )
         {
             using var stub = Stub(applicationStatus: reported);
@@ -90,7 +98,10 @@ namespace EssSharp.Test.Library
         [Fact(DisplayName = "LifecycleTests - StartAsync_Refused_ThrowsWithTheServersMessage_AndKeepsTheStatus")]
         public async Task StartAsync_Refused_ThrowsWithTheServersMessage_AndKeepsTheStatus()
         {
-            using var stub = Stub(cubeStatus: "stopped", refuse: requestLine => requestLine.StartsWith("PUT ")
+            // The server would report the cube started after any request to start it, so a status that is read after the refusal shows.
+            var reported = "stopped";
+
+            using var stub = Stub(status: () => reported, effect: requestLine => { if ( requestLine.StartsWith("PUT ") ) reported = "started"; }, refuse: requestLine => requestLine.StartsWith("PUT ")
                 ? (HttpStatusCode.BadRequest, @"{""errorMessage"":""Invalid Action. Action is not supported.""}")
                 : null);
 
@@ -100,6 +111,8 @@ namespace EssSharp.Test.Library
             Assert.StartsWith(@"Unable to start cube ""Basic"".", exception.Message);
             Assert.Contains("Invalid Action. Action is not supported.", exception.Message);
 
+            // The status is not read again after a refusal, so it is the status the cube had.
+            Assert.StartsWith("PUT ", stub.Requests.Last());
             Assert.Equal(EssApplicationStatus.Stopped, cube.Status);
         }
 
@@ -417,6 +430,7 @@ namespace EssSharp.Test.Library
         [InlineData(" Renamed")]
         [InlineData("Renamed ")]
         [InlineData("  Renamed\t")]
+        [InlineData("\r\nRenamed\r\n")]
         public async Task Cube_RenameAsync_DropsTheWhitespaceAroundTheNewName( string newName )
         {
             using var stub = Stub();
@@ -449,13 +463,13 @@ namespace EssSharp.Test.Library
             Assert.Equal("Renamed", application.Name);
         }
 
-        [Theory(DisplayName = "LifecycleTests - RenameAsync_WithAControlCharacter_Throws_AndAsksTheServerNothing")]
-        [InlineData("Renamed\u0001")]
-        [InlineData("Re\u0000named")]
-        [InlineData("Ren\tamed")]
-        public async Task RenameAsync_WithAControlCharacter_Throws_AndAsksTheServerNothing( string newName )
+        [Theory(DisplayName = "LifecycleTests - RenameAsync_WithNothingButWhitespaceAndControlCharacters_Throws_AndAsksTheServerNothing")]
+        [InlineData("\u0001")]
+        [InlineData(" \u0001\n")]
+        [InlineData("\u0000\u001f")]
+        public async Task RenameAsync_WithNothingButWhitespaceAndControlCharacters_Throws_AndAsksTheServerNothing( string newName )
         {
-            // The server drops a control character and answers success, which would leave the object with a name the server does not have.
+            // The server drops them from both ends, which would leave the object with a name of nothing.
             using var stub = Stub();
 
             var application = await new EssServer(stub.BasePath, "admin", "password").GetApplicationAsync("Sample", TestContext.Current.CancellationToken);
@@ -470,19 +484,70 @@ namespace EssSharp.Test.Library
             Assert.Equal("Sample", application.Name);
         }
 
+        [Theory(DisplayName = "LifecycleTests - RenameAsync_DropsTheControlCharactersAroundTheNewName_AsTheServerDoes")]
+        [InlineData("\u0001Renamed")]
+        [InlineData("Renamed\u0001")]
+        [InlineData("\n\u001fRenamed ")]
+        [InlineData("\u000bRenamed\u000c")]
+        public async Task RenameAsync_DropsTheControlCharactersAroundTheNewName_AsTheServerDoes( string newName )
+        {
+            // The server drops the space and every control character before it from both ends of a name, and answers success.
+            using var stub = Stub();
+
+            var application = await new EssServer(stub.BasePath, "admin", "password").GetApplicationAsync("Sample", TestContext.Current.CancellationToken);
+            var cube        = await application.GetCubeAsync("Basic", TestContext.Current.CancellationToken);
+
+            await cube.RenameAsync(newName, TestContext.Current.CancellationToken);
+
+            Assert.Equal("Renamed", (string)JObject.Parse(Body(LastOperation(stub)))["to"]);
+            Assert.Equal("Renamed", cube.Name);
+
+            await application.RenameAsync(newName, TestContext.Current.CancellationToken);
+
+            Assert.Equal("Renamed", (string)JObject.Parse(Body(LastOperation(stub)))["to"]);
+            Assert.Equal("Renamed", application.Name);
+        }
+
+        [Theory(DisplayName = "LifecycleTests - RenameAsync_WithAControlCharacterInsideTheName_SendsItAsGiven_ForTheServerToRefuse")]
+        [InlineData("Re\u0001named")]
+        [InlineData("Ren\tamed")]
+        [InlineData("Re\u007fnamed")]
+        public async Task RenameAsync_WithAControlCharacterInsideTheName_SendsItAsGiven_ForTheServerToRefuse( string newName )
+        {
+            // The server refuses a control character below the space inside a name, and takes the delete character and the C1 ones, so
+            // the library leaves it to the server and does not decide on it.
+            using var stub = Stub();
+
+            var application = await new EssServer(stub.BasePath, "admin", "password").GetApplicationAsync("Sample", TestContext.Current.CancellationToken);
+            var cube        = await application.GetCubeAsync("Basic", TestContext.Current.CancellationToken);
+
+            await cube.RenameAsync(newName, TestContext.Current.CancellationToken);
+
+            Assert.Equal(newName, (string)JObject.Parse(Body(LastOperation(stub)))["to"]);
+
+            await application.RenameAsync(newName, TestContext.Current.CancellationToken);
+
+            Assert.Equal(newName, (string)JObject.Parse(Body(LastOperation(stub)))["to"]);
+        }
+
         [Fact(DisplayName = "LifecycleTests - Cube_RenameAsync_LeavesWhatTheServerDoesNotDropToTheServer")]
         public async Task Cube_RenameAsync_LeavesWhatTheServerDoesNotDropToTheServer()
         {
-            // The server drops a space, tab or line break around a name, and refuses other whitespace, such as a no-break space.
-            // The name is sent as given, so that the server refuses it, and not changed to a name the caller did not ask for.
+            // The server refuses a no-break space at the end of a name, where it drops a space. The name is sent as given, so that the
+            // server refuses it, and not changed to a name the caller did not ask for.
             using var stub = Stub();
 
             var cube = await GetCubeAsync(stub);
 
-            await cube.RenameAsync("Renamed ", TestContext.Current.CancellationToken);
+            await cube.RenameAsync("Renamed\u00A0", TestContext.Current.CancellationToken);
 
-            // (The stub reads a request as ASCII, so the name as sent is read from the cube, which takes the name it sent.)
-            Assert.Equal("Renamed ", cube.Name);
+            // The stub reads a request as ASCII, so a character beyond it reads as other characters, and the name is longer than the one
+            // the caller gave only if what follows the name was sent.
+            var sent = (string)JObject.Parse(Body(LastOperation(stub)))["to"];
+
+            Assert.StartsWith("Renamed", sent);
+            Assert.True(sent.Length > "Renamed".Length);
+            Assert.Equal("Renamed\u00A0", cube.Name);
         }
 
         [Theory(DisplayName = "LifecycleTests - CopyAsync_LeavesTheCubesStatusAsItWas_AndReadsNothingAfterIt")]

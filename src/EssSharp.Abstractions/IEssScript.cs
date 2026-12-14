@@ -135,14 +135,20 @@ namespace EssSharp
         /// <param name="newName">The name of the renamed script.</param>
         /// <exception cref="ArgumentException"><paramref name="newName"/> is blank, or is the name of this script, whatever the case.</exception>
         /// <exception cref="Exception">The server refuses the rename: it has no script of this name, it has one of the new name already, it does not
-        /// take the new name, or, for a calc script, the script is locked.</exception>
+        /// take the new name, or, for a calc script, the script is locked. For the other types of script the library refuses a new name the cube
+        /// has already, and the server refuses the save of the new script or, once that is saved, the delete of the old one.</exception>
         /// <remarks>The server renames a calc script itself, and the script keeps its content and its permissions. A calc script whose content in
         /// memory is not what the server last gave it, or took from it, is saved first, so that content is saved though the server then refuses
         /// the rename, and a script the cube does not have yet is saved under its name before it is renamed. One whose content is as it was, or
         /// that has none in memory, is renamed as the server holds it, and nothing is saved. The server matches the
         /// name of the script without regard to case, refuses a script that is locked though the signed-on user locked it (HTTP 400, "is locked by
         /// user"), and refused a new name with the extension .csc ("File name contains an invalid special character.").
-        /// The server does not rename the other types of script, which are saved under the new name, and then the script of the old name is deleted.</remarks>
+        /// The server does not rename the other types of script. The library saves one under the new name and then deletes the script of the old
+        /// name, and it refuses a new name that the cube has for a script of the type already, as the server saves over a script without refusing
+        /// and that script would be lost. A script that was got without its content is renamed with the content the server holds, which is
+        /// read first. A script whose save is refused keeps its name. One whose old script cannot be deleted is the script of the new name, and
+        /// the exception says so. One that is cancelled between the save and the delete is the script of the new name too, and the cube has both
+        /// scripts.</remarks>
         public void Rename( string newName );
 
         /// <summary>
@@ -152,14 +158,20 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentException"><paramref name="newName"/> is blank, or is the name of this script, whatever the case.</exception>
         /// <exception cref="Exception">The server refuses the rename: it has no script of this name, it has one of the new name already, it does not
-        /// take the new name, or, for a calc script, the script is locked.</exception>
+        /// take the new name, or, for a calc script, the script is locked. For the other types of script the library refuses a new name the cube
+        /// has already, and the server refuses the save of the new script or, once that is saved, the delete of the old one.</exception>
         /// <remarks>The server renames a calc script itself, and the script keeps its content and its permissions. A calc script whose content in
         /// memory is not what the server last gave it, or took from it, is saved first, so that content is saved though the server then refuses
         /// the rename, and a script the cube does not have yet is saved under its name before it is renamed. One whose content is as it was, or
         /// that has none in memory, is renamed as the server holds it, and nothing is saved. The server matches the
         /// name of the script without regard to case, refuses a script that is locked though the signed-on user locked it (HTTP 400, "is locked by
         /// user"), and refused a new name with the extension .csc ("File name contains an invalid special character.").
-        /// The server does not rename the other types of script, which are saved under the new name, and then the script of the old name is deleted.</remarks>
+        /// The server does not rename the other types of script. The library saves one under the new name and then deletes the script of the old
+        /// name, and it refuses a new name that the cube has for a script of the type already, as the server saves over a script without refusing
+        /// and that script would be lost. A script that was got without its content is renamed with the content the server holds, which is
+        /// read first. A script whose save is refused keeps its name. One whose old script cannot be deleted is the script of the new name, and
+        /// the exception says so. One that is cancelled between the save and the delete is the script of the new name too, and the cube has both
+        /// scripts.</remarks>
         public Task RenameAsync( string newName, CancellationToken cancellationToken = default );
 
         /// <summary>

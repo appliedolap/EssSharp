@@ -15,7 +15,7 @@ namespace EssSharp
         /// </summary>
         /// <param name="id">The ID of the user or group.</param>
         /// <param name="isGroup">Whether the ID is a group's, which the server looks up apart from the users.</param>
-        /// <returns>The permission, as the server answered it.</returns>
+        /// <returns>The permission, with the ID of the user or group and whether it is a group's, from the server's answer where it gives them and as given where it leaves them out.</returns>
         /// <exception cref="ArgumentException"><paramref name="id"/> is blank.</exception>
         /// <exception cref="Exception">The server refuses the permission: the script does not exist, there is no such user or group (HTTP 400, "does not exist"), or the user or group has the Database Access role on the application (HTTP 400, "has insufficient privilege").</exception>
         /// <remarks>No role is sent, and the server lists none: only the ID of the user or group, and whether it is a group's. It answers a
@@ -29,7 +29,7 @@ namespace EssSharp
         /// <param name="id">The ID of the user or group.</param>
         /// <param name="isGroup">Whether the ID is a group's, which the server looks up apart from the users.</param>
         /// <param name="cancellationToken" />
-        /// <returns>The permission, as the server answered it.</returns>
+        /// <returns>The permission, with the ID of the user or group and whether it is a group's, from the server's answer where it gives them and as given where it leaves them out.</returns>
         /// <exception cref="ArgumentException"><paramref name="id"/> is blank.</exception>
         /// <exception cref="Exception">The server refuses the permission: the script does not exist, there is no such user or group (HTTP 400, "does not exist"), or the user or group has the Database Access role on the application (HTTP 400, "has insufficient privilege").</exception>
         /// <remarks>No role is sent, and the server lists none: only the ID of the user or group, and whether it is a group's. It answers a
@@ -42,6 +42,7 @@ namespace EssSharp
         /// </summary>
         /// <exception cref="Exception">The script does not exist, or the server refuses the request.</exception>
         /// <remarks>The server lists each permission it stores by the ID of its user or group, and whether it is a group's. It lists no role or name.</remarks>
+        /// <returns>The users and groups that have a permission on the script.</returns>
         public List<IEssScriptPermission> GetPermissions();
 
         /// <summary>
@@ -50,6 +51,7 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         /// <exception cref="Exception">The script does not exist, or the server refuses the request.</exception>
         /// <remarks>The server lists each permission it stores by the ID of its user or group, and whether it is a group's. It lists no role or name.</remarks>
+        /// <returns>The users and groups that have a permission on the script.</returns>
         public Task<List<IEssScriptPermission>> GetPermissionsAsync( CancellationToken cancellationToken = default );
 
         /// <summary>

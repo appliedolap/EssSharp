@@ -128,6 +128,13 @@ namespace EssSharp.Integration
                 Assert.Equal("héllo✓", (await padded.EditAsync("héllo✓", TestContext.Current.CancellationToken)).Value);
                 Assert.Equal("héllo✓", (await application.GetConfigurationAsync(@"IGNORECONSTANTS", TestContext.Current.CancellationToken)).Value);
 
+                // It does check the value of some: a setting that takes a number is refused a run of letters, and nothing is created.
+                var grid = await Assert.ThrowsAsync<Exception>(() => application.CreateConfigurationAsync(@"MAX_RESPONSE_GRID_SIZE", @"abc", TestContext.Current.CancellationToken));
+
+                Assert.StartsWith(@"Unable to create the configuration ""MAX_RESPONSE_GRID_SIZE"" of application ""esssharp_cfg_a"".", grid.Message);
+                Assert.Contains(@"Invalid value", grid.Message);
+                Assert.DoesNotContain(@"MAX_RESPONSE_GRID_SIZE", (await application.GetConfigurationsAsync(TestContext.Current.CancellationToken)).Select(configuration => configuration.Key));
+
                 // The server refuses a key it has no setting for, and a configuration the application has already, and it changes nothing.
                 var unknown = await Assert.ThrowsAsync<Exception>(() => application.CreateConfigurationAsync(@"NOSUCHKEY", @"1", TestContext.Current.CancellationToken));
 

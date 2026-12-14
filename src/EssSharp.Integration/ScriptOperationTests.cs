@@ -545,6 +545,25 @@ namespace EssSharp.Integration
                 Assert.Contains(@"scr_query_two", await NamesAsync<IEssMdxScript>());
                 Assert.DoesNotContain(@"scr_query", await NamesAsync<IEssMdxScript>());
                 Assert.Equal($"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", (await cube.GetScriptAsync<IEssMdxScript>(@"scr_query_two", getContent: true, TestContext.Current.CancellationToken)).Content);
+
+                // A script got without its content is renamed with the content the server holds.
+                var withoutContent = await cube.GetScriptAsync<IEssMdxScript>(@"scr_query_two", cancellationToken: TestContext.Current.CancellationToken);
+
+                await withoutContent.RenameAsync(@"scr_query_three", TestContext.Current.CancellationToken);
+
+                Assert.DoesNotContain(@"scr_query_two", await NamesAsync<IEssMdxScript>());
+                Assert.Equal($"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", (await cube.GetScriptAsync<IEssMdxScript>(@"scr_query_three", getContent: true, TestContext.Current.CancellationToken)).Content);
+
+                // The server saves a script over one of the same name without refusing, so a new name that the cube has already is refused by the
+                // library, which leaves both scripts as they were.
+                var neighbour = await cube.CreateScriptAsync<IEssMdxScript>(@"scr_query_other", $"SELECT {{}} ON 1 FROM [{ApplicationName}.{CopyName}]", cancellationToken: TestContext.Current.CancellationToken);
+
+                var occupied = await Assert.ThrowsAsync<Exception>(() => neighbour.RenameAsync(@"scr_query_three", TestContext.Current.CancellationToken));
+
+                Assert.Contains(@"already has a script", occupied.Message);
+                Assert.Equal(@"scr_query_other", neighbour.Name);
+                Assert.Equal($"SELECT {{}} ON 1 FROM [{ApplicationName}.{CopyName}]", (await cube.GetScriptAsync<IEssMdxScript>(@"scr_query_other", getContent: true, TestContext.Current.CancellationToken)).Content);
+                Assert.Equal($"SELECT {{}} ON 0 FROM [{ApplicationName}.{CopyName}]", (await cube.GetScriptAsync<IEssMdxScript>(@"scr_query_three", getContent: true, TestContext.Current.CancellationToken)).Content);
             }
             finally
             {

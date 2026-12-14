@@ -154,7 +154,7 @@ namespace EssSharp
         /// </summary>
         /// <param name="key">The key of the setting. Give a setting made for a single cube the cube's name, as in <c>QUERYRESULTLIMIT Basic</c>.</param>
         /// <param name="value">The value of the setting.</param>
-        /// <exception cref="ArgumentException">The key is null, empty or whitespace, or has a control character.</exception>
+        /// <exception cref="ArgumentException">The key is null, empty, or has nothing but whitespace and control characters.</exception>
         /// <exception cref="ArgumentNullException">The value is null.</exception>
         /// <remarks>
         /// The server refuses a key that is not one of the settings an application can have, which <see cref="GetConfigurationKeys(string, bool?)"/>
@@ -166,6 +166,7 @@ namespace EssSharp
         /// are stored as the key <c>QUERYRESULTLIMIT Basic</c> and the value <c>100000</c>, and the server then answers HTTP 400, which this
         /// throws, or answers with a value that is not the one it stored. Name the cube in the key instead.
         /// </remarks>
+        /// <returns>The configuration that was created, with the value the server stored.</returns>
         public IEssApplicationConfiguration CreateConfiguration( string key, string value );
 
         /// <summary>
@@ -174,7 +175,7 @@ namespace EssSharp
         /// <param name="key">The key of the setting. Give a setting made for a single cube the cube's name, as in <c>QUERYRESULTLIMIT Basic</c>.</param>
         /// <param name="value">The value of the setting.</param>
         /// <param name="cancellationToken" />
-        /// <exception cref="ArgumentException">The key is null, empty or whitespace, or has a control character.</exception>
+        /// <exception cref="ArgumentException">The key is null, empty, or has nothing but whitespace and control characters.</exception>
         /// <exception cref="ArgumentNullException">The value is null.</exception>
         /// <remarks>
         /// The server refuses a key that is not one of the settings an application can have, which <see cref="GetConfigurationKeysAsync(string, bool?, CancellationToken)"/>
@@ -186,6 +187,7 @@ namespace EssSharp
         /// are stored as the key <c>QUERYRESULTLIMIT Basic</c> and the value <c>100000</c>, and the server then answers HTTP 400, which this
         /// throws, or answers with a value that is not the one it stored. Name the cube in the key instead.
         /// </remarks>
+        /// <returns>The configuration that was created, with the value the server stored.</returns>
         public Task<IEssApplicationConfiguration> CreateConfigurationAsync( string key, string value, CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -247,7 +249,7 @@ namespace EssSharp
         /// <param name="values">The new value of each configuration, by its key.</param>
         /// <returns>The configurations as edited, in the order given.</returns>
         /// <exception cref="ArgumentNullException">The values are null.</exception>
-        /// <exception cref="ArgumentException">A key is null, empty or whitespace, or has a control character, or a value is null. Nothing is edited.</exception>
+        /// <exception cref="ArgumentException">A key is null, empty, or has nothing but whitespace and control characters, or a value is null. Nothing is edited.</exception>
         /// <remarks>
         /// This is not all or nothing. The server edits the configurations in the order given and stops at the first it refuses, so those
         /// before it stay edited and those after it are not, and the exception says which it refused. It refuses a configuration the
@@ -264,7 +266,7 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         /// <returns>The configurations as edited, in the order given.</returns>
         /// <exception cref="ArgumentNullException">The values are null.</exception>
-        /// <exception cref="ArgumentException">A key is null, empty or whitespace, or has a control character, or a value is null. Nothing is edited.</exception>
+        /// <exception cref="ArgumentException">A key is null, empty, or has nothing but whitespace and control characters, or a value is null. Nothing is edited.</exception>
         /// <remarks>
         /// This is not all or nothing. The server edits the configurations in the order given and stops at the first it refuses, so those
         /// before it stay edited and those after it are not, and the exception says which it refused. It refuses a configuration the
@@ -358,12 +360,13 @@ namespace EssSharp
         /// Gets the configuration of the given key from the application.
         /// </summary>
         /// <param name="key">The key of the configuration, which the server matches without regard to case. Give a setting made for a single cube the cube's name, as in <c>CALCCACHE Basic</c>.</param>
-        /// <exception cref="ArgumentException">The key is null, empty or whitespace, or has a control character.</exception>
+        /// <exception cref="ArgumentException">The key is null, empty, or has nothing but whitespace and control characters.</exception>
         /// <remarks>
         /// The server answers HTTP 400, rather than 404, for a configuration the application does not have, and this throws. For a setting
         /// that takes a cube's name, a key without it was answered with a value that was not configured, so give the key as
         /// <see cref="GetConfigurations"/> lists it.
         /// </remarks>
+        /// <returns>The configuration of the key.</returns>
         public IEssApplicationConfiguration GetConfiguration( string key );
 
         /// <summary>
@@ -371,12 +374,13 @@ namespace EssSharp
         /// </summary>
         /// <param name="key">The key of the configuration, which the server matches without regard to case. Give a setting made for a single cube the cube's name, as in <c>CALCCACHE Basic</c>.</param>
         /// <param name="cancellationToken" />
-        /// <exception cref="ArgumentException">The key is null, empty or whitespace, or has a control character.</exception>
+        /// <exception cref="ArgumentException">The key is null, empty, or has nothing but whitespace and control characters.</exception>
         /// <remarks>
         /// The server answers HTTP 400, rather than 404, for a configuration the application does not have, and this throws. For a setting
         /// that takes a cube's name, a key without it was answered with a value that was not configured, so give the key as
         /// <see cref="GetConfigurationsAsync"/> lists it.
         /// </remarks>
+        /// <returns>The configuration of the key.</returns>
         public Task<IEssApplicationConfiguration> GetConfigurationAsync( string key, CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -388,6 +392,7 @@ namespace EssSharp
         /// Whether an entry is configured is not told by the entry: the server marks every one as not configured. Ask for the configured
         /// settings to know which they are.
         /// </remarks>
+        /// <returns>The settings an application can have, each with its key, description, syntax and an example.</returns>
         public List<EssApplicationConfigurationKey> GetConfigurationKeys( string key = null, bool? configured = null );
 
         /// <summary>
@@ -400,6 +405,7 @@ namespace EssSharp
         /// Whether an entry is configured is not told by the entry: the server marks every one as not configured. Ask for the configured
         /// settings to know which they are.
         /// </remarks>
+        /// <returns>The settings an application can have, each with its key, description, syntax and an example.</returns>
         public Task<List<EssApplicationConfigurationKey>> GetConfigurationKeysAsync( string key = null, bool? configured = null, CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -485,6 +491,7 @@ namespace EssSharp
         /// <param name="name">The name of the variable. The server matches it without regard to case.</param>
         /// <exception cref="ArgumentException">The name is null, empty or whitespace.</exception>
         /// <remarks>The server answers HTTP 400, rather than 404, for a variable that does not exist, and this throws.</remarks>
+        /// <returns>The variable of the name, at the scope of the application.</returns>
         public IEssApplicationVariable GetVariable( string name );
 
         /// <summary>
@@ -494,6 +501,7 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentException">The name is null, empty or whitespace.</exception>
         /// <remarks>The server answers HTTP 400, rather than 404, for a variable that does not exist, and this throws.</remarks>
+        /// <returns>The variable of the name, at the scope of the application.</returns>
         public Task<IEssApplicationVariable> GetVariableAsync( string name, CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -537,10 +545,11 @@ namespace EssSharp
         /// Renames the application. The application then has the new name.
         /// </summary>
         /// <param name="newName">The new name of the application.</param>
-        /// <exception cref="ArgumentException">The new name is null, empty or whitespace, or has a control character.</exception>
+        /// <exception cref="ArgumentException">The new name is null, empty, or has nothing but whitespace and control characters.</exception>
         /// <remarks>
-        /// The server refuses a name that another application already uses, without regard to case. It drops the space, tab and line break
-        /// characters around a name, and the application takes the name without them. Renaming can change the status of the application's cubes, which cube objects already held do not
+        /// The server refuses a name that another application already uses, without regard to case. It drops the space, and every control
+        /// character before it in the ASCII table, from both ends of a name, and the application takes the name without them. It refuses a
+        /// control character inside a name. Renaming can change the status of the application's cubes, which cube objects already held do not
         /// see until they are read again.
         /// </remarks>
         public void Rename( string newName );
@@ -550,10 +559,11 @@ namespace EssSharp
         /// </summary>
         /// <param name="newName">The new name of the application.</param>
         /// <param name="cancellationToken" />
-        /// <exception cref="ArgumentException">The new name is null, empty or whitespace, or has a control character.</exception>
+        /// <exception cref="ArgumentException">The new name is null, empty, or has nothing but whitespace and control characters.</exception>
         /// <remarks>
-        /// The server refuses a name that another application already uses, without regard to case. It drops the space, tab and line break
-        /// characters around a name, and the application takes the name without them. Renaming can change the status of the application's cubes, which cube objects already held do not
+        /// The server refuses a name that another application already uses, without regard to case. It drops the space, and every control
+        /// character before it in the ASCII table, from both ends of a name, and the application takes the name without them. It refuses a
+        /// control character inside a name. Renaming can change the status of the application's cubes, which cube objects already held do not
         /// see until they are read again.
         /// </remarks>
         public Task RenameAsync( string newName, CancellationToken cancellationToken = default );

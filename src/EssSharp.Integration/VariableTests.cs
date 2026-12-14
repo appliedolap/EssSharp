@@ -12,7 +12,7 @@ namespace EssSharp.Integration
     /// <summary>
     /// Tests collection definition with <see cref="CollectionPriorityAttribute" /> for <see cref="TestCollectionOrderer" />
     /// </summary>
-    [CollectionDefinition(nameof(VariableTests), DisableParallelization = true), CollectionPriority(13)]
+    [CollectionDefinition(nameof(VariableTests), DisableParallelization = true), CollectionPriority(19)]
     public class VariableTestsCollection : ICollectionFixture<CollectionFixture> { }
 
     /// <summary>
@@ -59,6 +59,23 @@ namespace EssSharp.Integration
                 // The server holds the edited value, however it is asked for.
                 Assert.Equal(@"two", (await server.GetVariableAsync(ServerVariableName, TestContext.Current.CancellationToken)).Value);
                 Assert.Equal(@"two", Assert.Single(await server.GetVariablesAsync(TestContext.Current.CancellationToken), candidate => candidate.Name == ServerVariableName).Value);
+
+                // The server takes a value of 256 characters and refuses one of 257, which leaves the value as it was, and it takes a value
+                // of nothing but whitespace as it is given.
+                var longest = new string('a', 256);
+
+                await variable.EditAsync(longest, TestContext.Current.CancellationToken);
+
+                var refusal = await Assert.ThrowsAsync<Exception>(() => variable.EditAsync(longest + "a", TestContext.Current.CancellationToken));
+
+                Assert.StartsWith($@"Unable to edit the variable ""{ServerVariableName}"".", refusal.Message);
+                Assert.Equal(longest, variable.Value);
+                Assert.Equal(longest, (await server.GetVariableAsync(ServerVariableName, TestContext.Current.CancellationToken)).Value);
+
+                await variable.EditAsync("   ", TestContext.Current.CancellationToken);
+
+                Assert.Equal("   ", variable.Value);
+                Assert.Equal("   ", (await server.GetVariableAsync(ServerVariableName, TestContext.Current.CancellationToken)).Value);
 
                 // An empty value clears the variable, and the server then reports it as having none.
                 await variable.EditAsync(string.Empty, TestContext.Current.CancellationToken);

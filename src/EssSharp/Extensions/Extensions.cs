@@ -20,6 +20,22 @@ namespace EssSharp
 {
     internal static class Extensions
     {
+        /// <summary>
+        /// Returns the status that the given text names, which is <see cref="EssApplicationStatus.Unknown"/> if it names none. A number is
+        /// not a name, though it is the value of a status.
+        /// </summary>
+        /// <param name="status">The status the server gave, such as started or stopped.</param>
+        internal static EssApplicationStatus ToEssSharpStatus( this string status )
+        {
+            status = status?.Trim();
+
+            foreach ( var name in Enum.GetNames(typeof(EssApplicationStatus)) )
+                if ( string.Equals(name, status, StringComparison.OrdinalIgnoreCase) )
+                    return (EssApplicationStatus)Enum.Parse(typeof(EssApplicationStatus), name);
+
+            return EssApplicationStatus.Unknown;
+        }
+
         #region Migrations to EssSharp.Abstractions
 
         /// <summary>

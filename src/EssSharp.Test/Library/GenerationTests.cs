@@ -108,6 +108,10 @@ namespace EssSharp.Test.Library
             // The name is sent as it was given, for the server to decide on, and the object takes the name the server stored.
             Assert.Equal(" padded ", (string)JObject.Parse(Body(request))["name"]);
 
+            // The number is in the path, so it is not in the body, and the actual name is the server's to give.
+            Assert.Null(JObject.Parse(Body(request))["number"]);
+            Assert.Null(JObject.Parse(Body(request))["actualName"]);
+
             Assert.Same(target, edited);
             Assert.Equal("padded", target.Name);
             Assert.Equal(isLevel ? null : "padded", target.ActualName);
@@ -309,7 +313,7 @@ namespace EssSharp.Test.Library
 
             var dimension = await GetDimensionAsync(stub);
 
-            // A caller on a window's thread would never be given the thread back for anything awaited without ConfigureAwait(false).
+            // A caller on a window's thread would never be given the thread back for the first thing awaited without ConfigureAwait(false).
             await BlockedContext.RunAsync(() =>
             {
                 dimension.GetGeneration(2).Edit("Qtr");
