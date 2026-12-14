@@ -114,18 +114,44 @@ namespace EssSharp
             if ( string.IsNullOrWhiteSpace(newName) || string.Equals(Name, newName, StringComparison.OrdinalIgnoreCase) )
                 throw new ArgumentException("A new name different than the current name must be given in order to copy this script.", nameof(newName));
 
-            // Copy the original script.
-            if ( Clone() is not EssScript copiedScript )
-                throw new ArgumentException("Unable to clone the current script in order to copy it.");
+            // The copy is a script of the type of this one, so it is not a script of another type, which would be made all the same.
+            if ( this is not T )
+                throw new InvalidCastException($@"A {ScriptType} script cannot be copied as a {typeof(T).Name}.");
 
-            // Update the name of the copied script.
-            copiedScript.Name = newName;
+            try
+            {
+                // The server copies a calc script itself, as it holds it, so a calc script whose content in memory is that content, or that has
+                // none, is copied by the server. A content in memory that is not what the server last had is the content of the copy, so it is
+                // saved under the new name instead, as the other types of script are, which the server does not copy.
+                if ( ScriptType is EssScriptType.Calc && ( Content is null || string.Equals(Content, _savedContent, StringComparison.Ordinal) ) )
+                    return await CopyCalcScriptAsync(newName, cancellationToken).ConfigureAwait(false) as T;
 
-            // Save the copied script (with a different name), which creates a new script.
-            await copiedScript.SaveAsync(cancellationToken).ConfigureAwait(false);
+                // A script that was got without its content has none to save, so the content the server holds is read first.
+                if ( Content is null )
+                    await GetContentAsync(cancellationToken).ConfigureAwait(false);
 
-            // Return the copied script.
-            return copiedScript as T;
+                // Copy the original script.
+                if ( Clone() is not EssScript copiedScript )
+                    throw new ArgumentException("Unable to clone the current script in order to copy it.");
+
+                // Update the name of the copied script.
+                copiedScript.Name = newName;
+
+                // The server saves over a script of the same name without refusing, which would lose that script, so it is not saved over.
+                if ( await copiedScript.ExistsAsync(cancellationToken).ConfigureAwait(false) )
+                    throw new Exception($@"The cube already has a script of the same type named ""{newName}"".");
+
+                // Save the copied script (with a different name), which creates a new script.
+                await copiedScript.SaveAsync(cancellationToken).ConfigureAwait(false);
+
+                // Return the copied script.
+                return copiedScript as T;
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to copy {ScriptType} script ""{Name}"" to ""{newName}"". {e.Message}", e);
+            }
         }
 
         /// <inheritdoc />
@@ -443,6 +469,37 @@ namespace EssSharp
         #endregion
 
         #region Private Methods
+
+        /// <summary>
+        /// Copies this calc script at the server, which is the only type of script it copies, and returns the copy.
+        /// </summary>
+        /// <param name="newName">The name of the copy.</param>
+        /// <param name="cancellationToken" />
+        private async Task<EssScript> CopyCalcScriptAsync( string newName, CancellationToken cancellationToken )
+        {
+            var api = GetApi<ScriptsApi>();
+
+            var copied = await api.ScriptsCopyScriptAsync(Cube.Application.Name, Cube.Name, new ScriptCopy(from: Name, to: newName), 0, cancellationToken).ConfigureAwait(false);
+
+            if ( Clone() is not EssScript copy )
+                throw new ArgumentException("Unable to clone the current script in order to copy it.");
+
+            // The name, size and modified time are the server's to say. The name given is the copy's name if the server does not answer one,
+            // as it has copied the script when it answers at all. The copy holds the content this script holds, which is the content the
+            // server copied, or none.
+            if ( copied is null )
+            {
+                copy._script.Name = newName;
+            }
+            else
+            {
+                copied.Content = _script.Content;
+                copied.Name    = string.IsNullOrEmpty(copied.Name) ? newName : copied.Name;
+                copy._script   = copied;
+            }
+
+            return copy;
+        }
 
         /// <summary>
         /// Renames this calc script at the server, which is the only type of script it renames.

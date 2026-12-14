@@ -53,7 +53,25 @@ namespace EssSharp
         /// Copies this script and returns the copy.
         /// </summary>
         /// <param name="newName">The name of the copy.</param>
-        /// <remarks>Creates a copy of this <see cref="IEssScript"/> of the specific given type <typeparamref name="T"/>.</remarks>
+        /// <returns>The copy, as the type <typeparamref name="T"/>, with the name, size and modified time that the server answers, which a later
+        /// <see cref="Refresh"/> may report a little differently.</returns>
+        /// <exception cref="InvalidCastException">This script is not a <typeparamref name="T"/>, as when a calc script is copied as an MDX script. Nothing
+        /// is sent to the server, which would make the copy all the same.</exception>
+        /// <exception cref="ArgumentException"><paramref name="newName"/> is blank, or is the name of this script, whatever the case.</exception>
+        /// <exception cref="Exception">The server refuses the copy: it has no script of this name, it has one of the new name already, or it does not
+        /// take the new name. For the other types of script the library refuses a new name the cube has already, and the server refuses the save
+        /// of the copy.</exception>
+        /// <remarks>The server copies a calc script itself, and the copy has the content of the script and none of its permissions, and the script
+        /// keeps its content and its permissions. A calc script whose content in memory is what the server last gave it, or took from it, or that
+        /// has none in memory, is copied by the server, which matches the name of the script without regard to case, copies a script that is
+        /// locked, and refuses (HTTP 400) a new name that it has a script of already, whatever the case ("already exists"), and a new name with a
+        /// space ("File name contains a space character."), a control character ("File name contains character below ASCII 32.") or a dot, as in
+        /// the extension .csc ("File name contains an invalid special character."). One whose content in memory is not that, as when it was
+        /// changed, or that the cube does not have yet, is saved under the new name with the content in memory, so the copy has that content,
+        /// and the library refuses a new name that the cube has for a script of the type already, as the server saves a script over one of the
+        /// same name, whatever the case, without refusing, and that script would be lost. The server does not copy the other types of script,
+        /// as it looks for a calc script of the name. The library saves one under the new name, with the content that it has, which is read
+        /// first for a script that was got without its content, and it refuses a new name that the cube has already.</remarks>
         public T Copy<T>( string newName ) where T : class, IEssScript;
 
         /// <summary>
@@ -61,7 +79,25 @@ namespace EssSharp
         /// </summary>
         /// <param name="newName">The name of the copy.</param>
         /// <param name="cancellationToken" />
-        /// <remarks>Creates a copy of this <see cref="IEssScript"/> of the specific given type <typeparamref name="T"/>.</remarks>
+        /// <returns>The copy, as the type <typeparamref name="T"/>, with the name, size and modified time that the server answers, which a later
+        /// <see cref="Refresh"/> may report a little differently.</returns>
+        /// <exception cref="InvalidCastException">This script is not a <typeparamref name="T"/>, as when a calc script is copied as an MDX script. Nothing
+        /// is sent to the server, which would make the copy all the same.</exception>
+        /// <exception cref="ArgumentException"><paramref name="newName"/> is blank, or is the name of this script, whatever the case.</exception>
+        /// <exception cref="Exception">The server refuses the copy: it has no script of this name, it has one of the new name already, or it does not
+        /// take the new name. For the other types of script the library refuses a new name the cube has already, and the server refuses the save
+        /// of the copy.</exception>
+        /// <remarks>The server copies a calc script itself, and the copy has the content of the script and none of its permissions, and the script
+        /// keeps its content and its permissions. A calc script whose content in memory is what the server last gave it, or took from it, or that
+        /// has none in memory, is copied by the server, which matches the name of the script without regard to case, copies a script that is
+        /// locked, and refuses (HTTP 400) a new name that it has a script of already, whatever the case ("already exists"), and a new name with a
+        /// space ("File name contains a space character."), a control character ("File name contains character below ASCII 32.") or a dot, as in
+        /// the extension .csc ("File name contains an invalid special character."). One whose content in memory is not that, as when it was
+        /// changed, or that the cube does not have yet, is saved under the new name with the content in memory, so the copy has that content,
+        /// and the library refuses a new name that the cube has for a script of the type already, as the server saves a script over one of the
+        /// same name, whatever the case, without refusing, and that script would be lost. The server does not copy the other types of script,
+        /// as it looks for a calc script of the name. The library saves one under the new name, with the content that it has, which is read
+        /// first for a script that was got without its content, and it refuses a new name that the cube has already.</remarks>
         public Task<T> CopyAsync<T>( string newName, CancellationToken cancellationToken = default ) where T : class, IEssScript;
 
         /// <summary>
