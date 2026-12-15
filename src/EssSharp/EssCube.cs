@@ -287,6 +287,34 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public IEssFilter CreateFilter( string name, IEnumerable<EssFilterRow> rows ) => CreateFilterAsync(name, rows).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssFilter> CreateFilterAsync( string name, IEnumerable<EssFilterRow> rows, CancellationToken cancellationToken = default )
+        {
+            var body = FilterExtensions.ToFilterBean(name, rows, "make");
+
+            try
+            {
+                var api = GetApi<FiltersApi>();
+
+                if ( await api.FiltersCreateFilterAsync(_application.Name, Name, body, 0, cancellationToken).ConfigureAwait(false) is not { } filter )
+                    throw new Exception("Received an empty or invalid response.");
+
+                // The server trims the name, and answers the name it made the filter by.
+                if ( string.IsNullOrEmpty(filter.Name) )
+                    filter.Name = name.Trim();
+
+                return new EssFilter(filter, this);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create filter ""{name}"" in cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>An <see cref="IEssSmartList"/> object.</returns>
         public IEssSmartList CreateSmartList( string name, IEnumerable<EssSmartListEntry> entries, string missingName, string outOfRangeName ) =>
             CreateSmartListAsync(name, entries, missingName, outOfRangeName).GetAwaiter().GetResult();
@@ -827,6 +855,57 @@ namespace EssSharp
             catch ( Exception )
             {
                 throw;
+            }
+        }
+
+        /// <inheritdoc />
+        public IEssFilter GetFilter( string name ) => GetFilterAsync(name).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssFilter> GetFilterAsync( string name, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException("A name is required to get a filter.", nameof(name));
+
+            try
+            {
+                var api = GetApi<FiltersApi>();
+
+                if ( await api.FiltersGetFilterAsync(_application.Name, Name, name, 0, cancellationToken).ConfigureAwait(false) is not { } filter )
+                    throw new Exception("Received an empty or invalid response.");
+
+                if ( string.IsNullOrEmpty(filter.Name) )
+                    filter.Name = name;
+
+                return new EssFilter(filter, this);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get filter ""{name}"" of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<IEssFilter> GetFilters() => GetFiltersAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<IEssFilter>> GetFiltersAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<FiltersApi>();
+
+                var list = await api.FiltersListFiltersAsync(_application.Name, Name, 0, cancellationToken).ConfigureAwait(false);
+
+                return list?.Items?.Where(filter => filter is not null)
+                                   .Select(filter => new EssFilter(filter, this) as IEssFilter)
+                                   .ToList() ?? new List<IEssFilter>();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the filters of cube ""{Name}"". {e.Message}", e);
             }
         }
 
@@ -1596,6 +1675,27 @@ namespace EssSharp
 
         /// <inheritdoc />
         public Task StopAsync( CancellationToken cancellationToken = default ) => PerformOperationAsync(CubeAction.Stop, cancellationToken);
+
+        /// <inheritdoc />
+        public void ValidateFilter( string name, IEnumerable<EssFilterRow> rows ) => ValidateFilterAsync(name, rows).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task ValidateFilterAsync( string name, IEnumerable<EssFilterRow> rows, CancellationToken cancellationToken = default )
+        {
+            var body = FilterExtensions.ToFilterBean(name, rows, "check");
+
+            try
+            {
+                var api = GetApi<FiltersApi>();
+
+                await api.FiltersValidateFilterAsync(_application.Name, Name, body, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to validate filter ""{name}"" of cube ""{Name}"". {e.Message}", e);
+            }
+        }
 
         #endregion
 
