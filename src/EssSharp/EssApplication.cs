@@ -774,6 +774,94 @@ namespace EssSharp
             await essPermission.UpdatePermissionsAsync( newApplicationRole, isGroup, cancellationToken).ConfigureAwait(false);
 
         /// <inheritdoc />
+        public EssApplicationSecuritySettings GetSecuritySettings() => GetSecuritySettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssApplicationSecuritySettings> GetSecuritySettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<ApplicationSettingsAndStatisticsApi>();
+
+                if ( await api.ApplicationSettingsStatisticsGetSecuritySettingsAsync(applicationName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Security: { } security } )
+                    throw new Exception("The server returned no security settings.");
+
+                return security.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the security settings of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssApplicationSettings GetSettings() => GetSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssApplicationSettings> GetSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<ApplicationSettingsAndStatisticsApi>();
+
+                if ( await api.ApplicationSettingsStatisticsGetSettingsAsync(applicationName: Name, expand: "all", cancellationToken: cancellationToken).ConfigureAwait(false) is not { General: { } } settings )
+                    throw new Exception("The server returned no general settings.");
+
+                return settings.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the settings of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssApplicationStartupSettings GetStartupSettings() => GetStartupSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssApplicationStartupSettings> GetStartupSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<ApplicationSettingsAndStatisticsApi>();
+
+                if ( await api.ApplicationSettingsStatisticsGetStartupSettingsAsync(applicationName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Startup: { } startup } )
+                    throw new Exception("The server returned no startup settings.");
+
+                return startup.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the startup settings of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssApplicationStatistics GetStatistics() => GetStatisticsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssApplicationStatistics> GetStatisticsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<ApplicationSettingsAndStatisticsApi>();
+
+                if ( await api.ApplicationSettingsStatisticsGetStatisticsAsync(applicationName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } statistics )
+                    throw new Exception("The server returned no statistics.");
+
+                return statistics.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the statistics of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>An <see cref="EssApplicationVariable"/> object.</returns>
         public IEssApplicationVariable GetVariable( string name ) => GetVariableAsync(name).GetAwaiter().GetResult();
 

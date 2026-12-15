@@ -1272,6 +1272,292 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public EssCubeBufferSettings GetBufferSettings() => GetBufferSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeBufferSettings> GetBufferSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetBuffersSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Buffers: { } buffers } )
+                    throw new Exception("The server returned no buffer settings.");
+
+                return buffers.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the buffer settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeCacheSettings GetCacheSettings() => GetCacheSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeCacheSettings> GetCacheSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetCachesSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Caches: { } caches } )
+                    throw new Exception("The server returned no cache settings.");
+
+                return caches.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the cache settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeCalculationSettings GetCalculationSettings() => GetCalculationSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeCalculationSettings> GetCalculationSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetCalculationSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Calculation: { } calculation } )
+                    throw new Exception("The server returned no calculation settings.");
+
+                return calculation.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the calculation settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeCompressionInfo GetCompressionInfo( bool fetch = false ) => GetCompressionInfoAsync(fetch).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeCompressionInfo> GetCompressionInfoAsync( bool fetch = false, CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetCompressionInfoSettingsAsync(applicationName: Application.Name, databaseName: Name, fetch: fetch ? true : (bool?)null, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } info )
+                    throw new Exception("The server returned no compression information.");
+
+                return info.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the compression information of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<EssCubeCompressionSettings> GetCompressionSettings() => GetCompressionSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssCubeCompressionSettings>> GetCompressionSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetCompressSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Compression: { } compression } )
+                    throw new Exception("The server returned no compression settings.");
+
+                return compression.Where(entry => entry is not null).Select(entry => entry.ToEssSharp()).ToList();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the compression settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssOutlineAttributeSettings GetOutlineAttributeSettings() => GetOutlineAttributeSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssOutlineAttributeSettings> GetOutlineAttributeSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetOutlineAttributesSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Attributes: { } attributes } )
+                    throw new Exception("The server returned no outline attribute settings.");
+
+                return attributes.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the outline attribute settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<EssOutlineDateFormat> GetOutlineDateFormats() => GetOutlineDateFormatsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssOutlineDateFormat>> GetOutlineDateFormatsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } formats )
+                    throw new Exception("The server returned no outline date formats.");
+
+                return formats.Where(format => format is not null).Select(format => format.ToEssSharp()).ToList();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the outline date formats of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeRuntimeStatistics GetRuntimeStatistics() => GetRuntimeStatisticsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeRuntimeStatistics> GetRuntimeStatisticsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetRuntimeStatsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Runtime: { } runtime } )
+                    throw new Exception("The server returned no runtime statistics.");
+
+                return runtime.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the runtime statistics of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeSettings GetSettings() => GetSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeSettings> GetSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetSettingsAsync(applicationName: Application.Name, databaseName: Name, expand: "all", cancellationToken: cancellationToken).ConfigureAwait(false) is not { General: { } } settings )
+                    throw new Exception("The server returned no general settings.");
+
+                return settings.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeStartupSettings GetStartupSettings() => GetStartupSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeStartupSettings> GetStartupSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetStartupSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Startup: { } startup } )
+                    throw new Exception("The server returned no startup settings.");
+
+                return startup.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the startup settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeStatistics GetStatistics() => GetStatisticsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeStatistics> GetStatisticsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetStatisticsAsync(applicationName: Application.Name, databaseName: Name, expand: "all", cancellationToken: cancellationToken).ConfigureAwait(false) is not { General: { } } statistics )
+                    throw new Exception("The server returned no general statistics.");
+
+                return statistics.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the statistics of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeStorageStatistics GetStorageStatistics() => GetStorageStatisticsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeStorageStatistics> GetStorageStatisticsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetStorageStatsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Storage: { } storage } )
+                    throw new Exception("The server returned no storage statistics.");
+
+                return storage.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the storage statistics of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeTransactionSettings GetTransactionSettings() => GetTransactionSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeTransactionSettings> GetTransactionSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetTransSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Transactions: { } transactions } )
+                    throw new Exception("The server returned no transaction settings.");
+
+                return transactions.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the transaction settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns> An <see cref="IEssScript"/> object of type <typeparamref name="T"/>. </returns>
         public T GetScript<T>( string scriptName, bool getContent = false ) where T : class, IEssScript => GetScriptAsync<T>(scriptName, getContent).GetAwaiter().GetResult();
 

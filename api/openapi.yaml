@@ -11696,10 +11696,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BufferSettings"
+                $ref: "#/components/schemas/SettingsList"
             application/xml:
               schema:
-                $ref: "#/components/schemas/BufferSettings"
+                $ref: "#/components/schemas/SettingsList"
           description: <p><strong>OK</strong></p><p>Buffer settings retrieved successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to get the buffer
@@ -11735,10 +11735,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CacheSettings"
+                $ref: "#/components/schemas/SettingsList"
             application/xml:
               schema:
-                $ref: "#/components/schemas/CacheSettings"
+                $ref: "#/components/schemas/SettingsList"
           description: <p><strong>OK</strong></p><p>Cache settings returned successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to get the cache
@@ -11774,10 +11774,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CalculationSettings"
+                $ref: "#/components/schemas/SettingsList"
             application/xml:
               schema:
-                $ref: "#/components/schemas/CalculationSettings"
+                $ref: "#/components/schemas/SettingsList"
           description: <p><strong>OK</strong></p><p>Calculation settings retrieved
             successfully.</p>
         "400":
@@ -11814,10 +11814,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CompressionSettings"
+                $ref: "#/components/schemas/SettingsList"
             application/xml:
               schema:
-                $ref: "#/components/schemas/CompressionSettings"
+                $ref: "#/components/schemas/SettingsList"
           description: <p><strong>OK</strong></p><p>Compression settings retrieved
             successfully.</p>
         "400":
@@ -11871,10 +11871,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AttributeOutlineSettings"
+                $ref: "#/components/schemas/OutlineSettingsList"
             application/xml:
               schema:
-                $ref: "#/components/schemas/AttributeOutlineSettings"
+                $ref: "#/components/schemas/OutlineSettingsList"
           description: <p><strong>OK</strong></p><p>Attribute settings returned successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to get the attribute
@@ -12035,10 +12035,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/OutlineDateFormat"
+                items:
+                  $ref: "#/components/schemas/OutlineDateFormat"
+                type: array
             application/xml:
               schema:
-                $ref: "#/components/schemas/OutlineDateFormat"
+                items:
+                  $ref: "#/components/schemas/OutlineDateFormat"
+                type: array
           description: <p><strong>OK</strong></p><p>Date formats retrieved successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to get the date
@@ -12074,10 +12078,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RuntimeStatistics"
+                $ref: "#/components/schemas/StatisticsList"
             application/xml:
               schema:
-                $ref: "#/components/schemas/RuntimeStatistics"
+                $ref: "#/components/schemas/StatisticsList"
           description: <p><strong>OK</strong></p><p>Database runtime statistics returned
             successfully.</p>
         "400":
@@ -12230,10 +12234,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StartupSettings"
+                $ref: "#/components/schemas/SettingsList"
             application/xml:
               schema:
-                $ref: "#/components/schemas/StartupSettings"
+                $ref: "#/components/schemas/SettingsList"
           description: <p><strong>OK</strong></p><p>Startup settings returned successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong><p>Failed to return the startup
@@ -12326,10 +12330,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StorageStatistics"
+                $ref: "#/components/schemas/StatisticsList"
             application/xml:
               schema:
-                $ref: "#/components/schemas/StorageStatistics"
+                $ref: "#/components/schemas/StatisticsList"
           description: <p><strong>OK</strong></p><p>Database storage statistics returned
             successfully.</p>
         "400":
@@ -12366,10 +12370,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TransactionSettings"
+                $ref: "#/components/schemas/SettingsList"
             application/xml:
               schema:
-                $ref: "#/components/schemas/TransactionSettings"
+                $ref: "#/components/schemas/SettingsList"
           description: <p><strong>OK</strong></p><p>Transaction settings returned
             successfully.</p>
         "400":
@@ -12449,10 +12453,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AppSecuritySettings"
+                $ref: "#/components/schemas/AppSettingsList"
             application/xml:
               schema:
-                $ref: "#/components/schemas/AppSecuritySettings"
+                $ref: "#/components/schemas/AppSettingsList"
           description: <p><strong>OK</strong></p><p>Security settings returned successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to get the security
@@ -12572,10 +12576,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AppStartupSettings"
+                $ref: "#/components/schemas/AppSettingsList"
             application/xml:
               schema:
-                $ref: "#/components/schemas/AppStartupSettings"
+                $ref: "#/components/schemas/AppSettingsList"
           description: <p><strong>OK</strong></p><p>Startup settings retrieved successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to get the startup
@@ -28957,14 +28961,14 @@ components:
         name: buffers
     CacheSettings:
       example:
-        indexCacheSetting: 0
-        dataCacheSetting: 5
-        indexPageCurrentValue: 9
-        indexPageSetting: 7
-        dataFileCacheCurrentValue: 5
-        indexCacheCurrentValue: 6
-        dataFileCacheSetting: 1
-        dataCacheCurrentValue: 2
+        indexCacheSetting: 7
+        dataCacheSetting: 4
+        indexPageCurrentValue: 1
+        indexPageSetting: 1
+        dataFileCacheCurrentValue: 2
+        indexCacheCurrentValue: 9
+        dataFileCacheSetting: 3
+        dataCacheCurrentValue: 7
         cacheMemoryLocking: true
       properties:
         cacheMemoryLocking:
@@ -29013,12 +29017,12 @@ components:
         name: calculation
     CompressionSettings:
       example:
-        level0MB: 5.962133916683182
+        level0MB: 2.3021358869347655
         isCompression: true
-        storedLevel0Members: 0.8008281904610115
-        averageBundleFill: 6.027456183070403
+        storedLevel0Members: 1.4658129805029452
+        averageBundleFill: 5.962133916683182
         dimensionName: dimensionName
-        averageValueLength: 1.4658129805029452
+        averageValueLength: 5.637376656633329
       properties:
         dimensionName:
           type: string
@@ -29173,23 +29177,23 @@ components:
         name: dateformats
     RuntimeStatistics:
       example:
-        pageWritesSinceLastStartup: 5.637376656633329
-        numberOfIndexPageReads: 1.2315135367772556
-        numberOfDataBlockReads: 1.4894159098541704
-        numberOfDataBlockWrites: 6.84685269835264
-        pageReadsSinceLastStartup: 5.962133916683182
-        currentCacheSizeLimit: 1.4658129805029452
-        pageSize: 2.3021358869347655
-        currentCacheSize: 6.027456183070403
-        temporaryDiskSpaceAllocated: 3.616076749251911
-        cacheHitRatio: 0.8008281904610115
-        numberOfIndexPageWrites: 1.0246457001441578
-        diskSpaceAllocatedForData: 7.061401241503109
-        temporaryDiskSpaceUsed: 2.027123023002322
-        hitRatioOnIndexCache: 4.145608029883936
-        hitRatioOnDataFileCache: 7.457744773683766
-        diskSpaceUsedByData: 9.301444243932576
-        hitRatioOnDataCache: 7.386281948385884
+        pageWritesSinceLastStartup: 6.778324963048013
+        numberOfIndexPageReads: 7.058770351582356
+        numberOfDataBlockReads: 0.10263654006109402
+        numberOfDataBlockWrites: 4.652396432933246
+        pageReadsSinceLastStartup: 2.8841621266687802
+        currentCacheSizeLimit: 1.284659006116532
+        pageSize: 6.878052220127876
+        currentCacheSize: 6.965117697638846
+        temporaryDiskSpaceAllocated: 3.353193347011243
+        cacheHitRatio: 3.5571952270680973
+        numberOfIndexPageWrites: 6.519180951018382
+        diskSpaceAllocatedForData: 5.944895607614016
+        temporaryDiskSpaceUsed: 3.0937452626664474
+        hitRatioOnIndexCache: 7.143538047012306
+        hitRatioOnDataFileCache: 8.969578798196912
+        diskSpaceUsedByData: 6.704019297950036
+        hitRatioOnDataCache: 0.8851374739011653
       properties:
         cacheHitRatio:
           format: double
@@ -29265,14 +29269,14 @@ components:
           description: description
           queryTracking: true
         caches:
-          indexCacheSetting: 0
-          dataCacheSetting: 5
-          indexPageCurrentValue: 9
-          indexPageSetting: 7
-          dataFileCacheCurrentValue: 5
-          indexCacheCurrentValue: 6
-          dataFileCacheSetting: 1
-          dataCacheCurrentValue: 2
+          indexCacheSetting: 7
+          dataCacheSetting: 4
+          indexPageCurrentValue: 1
+          indexPageSetting: 1
+          dataFileCacheCurrentValue: 2
+          indexCacheCurrentValue: 9
+          dataFileCacheSetting: 3
+          dataCacheCurrentValue: 7
           cacheMemoryLocking: true
         buffers:
           dataRetrievalBufferSize: 0
@@ -29290,24 +29294,24 @@ components:
           href: href
           type: type
         compression:
-        - level0MB: 5.962133916683182
+        - level0MB: 2.3021358869347655
           isCompression: true
-          storedLevel0Members: 0.8008281904610115
-          averageBundleFill: 6.027456183070403
+          storedLevel0Members: 1.4658129805029452
+          averageBundleFill: 5.962133916683182
           dimensionName: dimensionName
-          averageValueLength: 1.4658129805029452
-        - level0MB: 5.962133916683182
+          averageValueLength: 5.637376656633329
+        - level0MB: 2.3021358869347655
           isCompression: true
-          storedLevel0Members: 0.8008281904610115
-          averageBundleFill: 6.027456183070403
+          storedLevel0Members: 1.4658129805029452
+          averageBundleFill: 5.962133916683182
           dimensionName: dimensionName
-          averageValueLength: 1.4658129805029452
+          averageValueLength: 5.637376656633329
         transactions:
-          commitRows: 1
+          commitRows: 7
           commitBlocks: 6
           concurrencyPreImageAccess: true
           committedAccess: true
-          concurrencyWaitSeconds: 0
+          concurrencyWaitSeconds: 1
       properties:
         general:
           $ref: "#/components/schemas/GeneralSettings"
@@ -29346,11 +29350,11 @@ components:
         name: startup
     TransactionSettings:
       example:
-        commitRows: 1
+        commitRows: 7
         commitBlocks: 6
         concurrencyPreImageAccess: true
         committedAccess: true
-        concurrencyWaitSeconds: 0
+        concurrencyWaitSeconds: 1
       properties:
         committedAccess:
           type: boolean
@@ -29413,23 +29417,23 @@ components:
           numberOfConnections: 6
           databaseStartTime: 0
         runtime:
-          pageWritesSinceLastStartup: 5.637376656633329
-          numberOfIndexPageReads: 1.2315135367772556
-          numberOfDataBlockReads: 1.4894159098541704
-          numberOfDataBlockWrites: 6.84685269835264
-          pageReadsSinceLastStartup: 5.962133916683182
-          currentCacheSizeLimit: 1.4658129805029452
-          pageSize: 2.3021358869347655
-          currentCacheSize: 6.027456183070403
-          temporaryDiskSpaceAllocated: 3.616076749251911
-          cacheHitRatio: 0.8008281904610115
-          numberOfIndexPageWrites: 1.0246457001441578
-          diskSpaceAllocatedForData: 7.061401241503109
-          temporaryDiskSpaceUsed: 2.027123023002322
-          hitRatioOnIndexCache: 4.145608029883936
-          hitRatioOnDataFileCache: 7.457744773683766
-          diskSpaceUsedByData: 9.301444243932576
-          hitRatioOnDataCache: 7.386281948385884
+          pageWritesSinceLastStartup: 6.778324963048013
+          numberOfIndexPageReads: 7.058770351582356
+          numberOfDataBlockReads: 0.10263654006109402
+          numberOfDataBlockWrites: 4.652396432933246
+          pageReadsSinceLastStartup: 2.8841621266687802
+          currentCacheSizeLimit: 1.284659006116532
+          pageSize: 6.878052220127876
+          currentCacheSize: 6.965117697638846
+          temporaryDiskSpaceAllocated: 3.353193347011243
+          cacheHitRatio: 3.5571952270680973
+          numberOfIndexPageWrites: 6.519180951018382
+          diskSpaceAllocatedForData: 5.944895607614016
+          temporaryDiskSpaceUsed: 3.0937452626664474
+          hitRatioOnIndexCache: 7.143538047012306
+          hitRatioOnDataFileCache: 8.969578798196912
+          diskSpaceUsedByData: 6.704019297950036
+          hitRatioOnDataCache: 0.8851374739011653
         links:
         - method: method
           rel: rel

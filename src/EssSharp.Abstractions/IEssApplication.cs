@@ -486,6 +486,72 @@ namespace EssSharp
         public Task<IEssApplicationPermission> UpdatePermissionsAsync( IEssApplicationPermission essPermission, EssApplicationRole newApplicationRole, bool isGroup = false, CancellationToken cancellationToken = default );
         
         /// <summary>
+        /// Gets what the application allows its users to do.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no security settings.</exception>
+        /// <returns>What the application allows its users to do.</returns>
+        public EssApplicationSecuritySettings GetSecuritySettings();
+
+        /// <summary>
+        /// Asynchronously gets what the application allows its users to do.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no security settings.</exception>
+        /// <returns>What the application allows its users to do.</returns>
+        public Task<EssApplicationSecuritySettings> GetSecuritySettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the settings of the application.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no general settings.</exception>
+        /// <remarks>
+        /// Asks the server for every group of settings at once. The server answers for an application that is stopped.
+        /// </remarks>
+        /// <returns>The general, startup and security settings of the application.</returns>
+        public EssApplicationSettings GetSettings();
+
+        /// <summary>
+        /// Asynchronously gets the settings of the application.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no general settings.</exception>
+        /// <remarks>
+        /// Asks the server for every group of settings at once. The server answers for an application that is stopped.
+        /// </remarks>
+        /// <returns>The general, startup and security settings of the application.</returns>
+        public Task<EssApplicationSettings> GetSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets how the application is started.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no startup settings.</exception>
+        /// <returns>How the application is started.</returns>
+        public EssApplicationStartupSettings GetStartupSettings();
+
+        /// <summary>
+        /// Asynchronously gets how the application is started.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no startup settings.</exception>
+        /// <returns>How the application is started.</returns>
+        public Task<EssApplicationStartupSettings> GetStartupSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the statistics of the application.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no statistics.</exception>
+        /// <returns>The statistics of the application.</returns>
+        public EssApplicationStatistics GetStatistics();
+
+        /// <summary>
+        /// Asynchronously gets the statistics of the application.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no statistics.</exception>
+        /// <returns>The statistics of the application.</returns>
+        public Task<EssApplicationStatistics> GetStatisticsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Gets the application-scoped variable of the given name. A variable of one of the application's cubes is not found here.
         /// </summary>
         /// <param name="name">The name of the variable. The server matches it without regard to case.</param>

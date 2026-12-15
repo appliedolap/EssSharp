@@ -124,7 +124,7 @@ void (empty response body)
 
 <a id="databasesettingsstatisticsgetbufferssettings"></a>
 # **DatabaseSettingsStatisticsGetBuffersSettings**
-> BufferSettings DatabaseSettingsStatisticsGetBuffersSettings (string applicationName, string databaseName)
+> SettingsList DatabaseSettingsStatisticsGetBuffersSettings (string applicationName, string databaseName)
 
 Get Buffer Settings
 
@@ -159,7 +159,7 @@ namespace Example
             try
             {
                 // Get Buffer Settings
-                BufferSettings result = apiInstance.DatabaseSettingsStatisticsGetBuffersSettings(applicationName, databaseName);
+                SettingsList result = apiInstance.DatabaseSettingsStatisticsGetBuffersSettings(applicationName, databaseName);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -180,7 +180,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Buffer Settings
-    ApiResponse<BufferSettings> response = apiInstance.DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfo(applicationName, databaseName);
+    ApiResponse<SettingsList> response = apiInstance.DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfo(applicationName, databaseName);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -202,7 +202,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**BufferSettings**](BufferSettings.md)
+[**SettingsList**](SettingsList.md)
 
 ### Authorization
 
@@ -225,7 +225,7 @@ catch (ApiException e)
 
 <a id="databasesettingsstatisticsgetcachessettings"></a>
 # **DatabaseSettingsStatisticsGetCachesSettings**
-> CacheSettings DatabaseSettingsStatisticsGetCachesSettings (string applicationName, string databaseName)
+> SettingsList DatabaseSettingsStatisticsGetCachesSettings (string applicationName, string databaseName)
 
 Get Cache Settings
 
@@ -260,7 +260,7 @@ namespace Example
             try
             {
                 // Get Cache Settings
-                CacheSettings result = apiInstance.DatabaseSettingsStatisticsGetCachesSettings(applicationName, databaseName);
+                SettingsList result = apiInstance.DatabaseSettingsStatisticsGetCachesSettings(applicationName, databaseName);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -281,7 +281,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Cache Settings
-    ApiResponse<CacheSettings> response = apiInstance.DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfo(applicationName, databaseName);
+    ApiResponse<SettingsList> response = apiInstance.DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfo(applicationName, databaseName);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -303,7 +303,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**CacheSettings**](CacheSettings.md)
+[**SettingsList**](SettingsList.md)
 
 ### Authorization
 
@@ -326,7 +326,7 @@ catch (ApiException e)
 
 <a id="databasesettingsstatisticsgetcalculationsettings"></a>
 # **DatabaseSettingsStatisticsGetCalculationSettings**
-> CalculationSettings DatabaseSettingsStatisticsGetCalculationSettings (string applicationName, string databaseName)
+> SettingsList DatabaseSettingsStatisticsGetCalculationSettings (string applicationName, string databaseName)
 
 Get Calculation Settings
 
@@ -361,7 +361,7 @@ namespace Example
             try
             {
                 // Get Calculation Settings
-                CalculationSettings result = apiInstance.DatabaseSettingsStatisticsGetCalculationSettings(applicationName, databaseName);
+                SettingsList result = apiInstance.DatabaseSettingsStatisticsGetCalculationSettings(applicationName, databaseName);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -382,7 +382,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Calculation Settings
-    ApiResponse<CalculationSettings> response = apiInstance.DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfo(applicationName, databaseName);
+    ApiResponse<SettingsList> response = apiInstance.DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfo(applicationName, databaseName);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -404,7 +404,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**CalculationSettings**](CalculationSettings.md)
+[**SettingsList**](SettingsList.md)
 
 ### Authorization
 
@@ -427,7 +427,7 @@ catch (ApiException e)
 
 <a id="databasesettingsstatisticsgetcompresssettings"></a>
 # **DatabaseSettingsStatisticsGetCompressSettings**
-> CompressionSettings DatabaseSettingsStatisticsGetCompressSettings (string applicationName, string databaseName)
+> SettingsList DatabaseSettingsStatisticsGetCompressSettings (string applicationName, string databaseName)
 
 Get Compression Settings
 
@@ -462,7 +462,7 @@ namespace Example
             try
             {
                 // Get Compression Settings
-                CompressionSettings result = apiInstance.DatabaseSettingsStatisticsGetCompressSettings(applicationName, databaseName);
+                SettingsList result = apiInstance.DatabaseSettingsStatisticsGetCompressSettings(applicationName, databaseName);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -483,7 +483,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Compression Settings
-    ApiResponse<CompressionSettings> response = apiInstance.DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfo(applicationName, databaseName);
+    ApiResponse<SettingsList> response = apiInstance.DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfo(applicationName, databaseName);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -505,7 +505,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**CompressionSettings**](CompressionSettings.md)
+[**SettingsList**](SettingsList.md)
 
 ### Authorization
 
@@ -631,7 +631,7 @@ catch (ApiException e)
 
 <a id="databasesettingsstatisticsgetoutlineattributessettings"></a>
 # **DatabaseSettingsStatisticsGetOutlineAttributesSettings**
-> AttributeOutlineSettings DatabaseSettingsStatisticsGetOutlineAttributesSettings (string applicationName, string databaseName, string connectionName = null, string applicationNameForConnection = null)
+> OutlineSettingsList DatabaseSettingsStatisticsGetOutlineAttributesSettings (string applicationName, string databaseName, string connectionName = null, string applicationNameForConnection = null)
 
 Get Attribute Settings
 
@@ -668,7 +668,7 @@ namespace Example
             try
             {
                 // Get Attribute Settings
-                AttributeOutlineSettings result = apiInstance.DatabaseSettingsStatisticsGetOutlineAttributesSettings(applicationName, databaseName, connectionName, applicationNameForConnection);
+                OutlineSettingsList result = apiInstance.DatabaseSettingsStatisticsGetOutlineAttributesSettings(applicationName, databaseName, connectionName, applicationNameForConnection);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -689,7 +689,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Attribute Settings
-    ApiResponse<AttributeOutlineSettings> response = apiInstance.DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfo(applicationName, databaseName, connectionName, applicationNameForConnection);
+    ApiResponse<OutlineSettingsList> response = apiInstance.DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfo(applicationName, databaseName, connectionName, applicationNameForConnection);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -713,7 +713,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**AttributeOutlineSettings**](AttributeOutlineSettings.md)
+[**OutlineSettingsList**](OutlineSettingsList.md)
 
 ### Authorization
 
@@ -843,7 +843,7 @@ catch (ApiException e)
 
 <a id="databasesettingsstatisticsgetoutlinesettingsdateformats"></a>
 # **DatabaseSettingsStatisticsGetOutlineSettingsDateFormats**
-> OutlineDateFormat DatabaseSettingsStatisticsGetOutlineSettingsDateFormats (string applicationName, string databaseName)
+> List&lt;OutlineDateFormat&gt; DatabaseSettingsStatisticsGetOutlineSettingsDateFormats (string applicationName, string databaseName)
 
 Get Date Formats
 
@@ -878,7 +878,7 @@ namespace Example
             try
             {
                 // Get Date Formats
-                OutlineDateFormat result = apiInstance.DatabaseSettingsStatisticsGetOutlineSettingsDateFormats(applicationName, databaseName);
+                List<OutlineDateFormat> result = apiInstance.DatabaseSettingsStatisticsGetOutlineSettingsDateFormats(applicationName, databaseName);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -899,7 +899,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Date Formats
-    ApiResponse<OutlineDateFormat> response = apiInstance.DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfo(applicationName, databaseName);
+    ApiResponse<List<OutlineDateFormat>> response = apiInstance.DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfo(applicationName, databaseName);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -921,7 +921,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**OutlineDateFormat**](OutlineDateFormat.md)
+[**List&lt;OutlineDateFormat&gt;**](OutlineDateFormat.md)
 
 ### Authorization
 
@@ -944,7 +944,7 @@ catch (ApiException e)
 
 <a id="databasesettingsstatisticsgetruntimestats"></a>
 # **DatabaseSettingsStatisticsGetRuntimeStats**
-> RuntimeStatistics DatabaseSettingsStatisticsGetRuntimeStats (string applicationName, string databaseName)
+> StatisticsList DatabaseSettingsStatisticsGetRuntimeStats (string applicationName, string databaseName)
 
 Get Runtime Statistics
 
@@ -979,7 +979,7 @@ namespace Example
             try
             {
                 // Get Runtime Statistics
-                RuntimeStatistics result = apiInstance.DatabaseSettingsStatisticsGetRuntimeStats(applicationName, databaseName);
+                StatisticsList result = apiInstance.DatabaseSettingsStatisticsGetRuntimeStats(applicationName, databaseName);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -1000,7 +1000,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Runtime Statistics
-    ApiResponse<RuntimeStatistics> response = apiInstance.DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfo(applicationName, databaseName);
+    ApiResponse<StatisticsList> response = apiInstance.DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfo(applicationName, databaseName);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -1022,7 +1022,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**RuntimeStatistics**](RuntimeStatistics.md)
+[**StatisticsList**](StatisticsList.md)
 
 ### Authorization
 
@@ -1148,7 +1148,7 @@ catch (ApiException e)
 
 <a id="databasesettingsstatisticsgetstartupsettings"></a>
 # **DatabaseSettingsStatisticsGetStartupSettings**
-> StartupSettings DatabaseSettingsStatisticsGetStartupSettings (string applicationName, string databaseName)
+> SettingsList DatabaseSettingsStatisticsGetStartupSettings (string applicationName, string databaseName)
 
 Get Startup Settings
 
@@ -1183,7 +1183,7 @@ namespace Example
             try
             {
                 // Get Startup Settings
-                StartupSettings result = apiInstance.DatabaseSettingsStatisticsGetStartupSettings(applicationName, databaseName);
+                SettingsList result = apiInstance.DatabaseSettingsStatisticsGetStartupSettings(applicationName, databaseName);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -1204,7 +1204,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Startup Settings
-    ApiResponse<StartupSettings> response = apiInstance.DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfo(applicationName, databaseName);
+    ApiResponse<SettingsList> response = apiInstance.DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfo(applicationName, databaseName);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -1226,7 +1226,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**StartupSettings**](StartupSettings.md)
+[**SettingsList**](SettingsList.md)
 
 ### Authorization
 
@@ -1352,7 +1352,7 @@ catch (ApiException e)
 
 <a id="databasesettingsstatisticsgetstoragestats"></a>
 # **DatabaseSettingsStatisticsGetStorageStats**
-> StorageStatistics DatabaseSettingsStatisticsGetStorageStats (string applicationName, string databaseName)
+> StatisticsList DatabaseSettingsStatisticsGetStorageStats (string applicationName, string databaseName)
 
 Get Storage Statistics
 
@@ -1387,7 +1387,7 @@ namespace Example
             try
             {
                 // Get Storage Statistics
-                StorageStatistics result = apiInstance.DatabaseSettingsStatisticsGetStorageStats(applicationName, databaseName);
+                StatisticsList result = apiInstance.DatabaseSettingsStatisticsGetStorageStats(applicationName, databaseName);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -1408,7 +1408,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Storage Statistics
-    ApiResponse<StorageStatistics> response = apiInstance.DatabaseSettingsStatisticsGetStorageStatsWithHttpInfo(applicationName, databaseName);
+    ApiResponse<StatisticsList> response = apiInstance.DatabaseSettingsStatisticsGetStorageStatsWithHttpInfo(applicationName, databaseName);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -1430,7 +1430,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**StorageStatistics**](StorageStatistics.md)
+[**StatisticsList**](StatisticsList.md)
 
 ### Authorization
 
@@ -1453,7 +1453,7 @@ catch (ApiException e)
 
 <a id="databasesettingsstatisticsgettranssettings"></a>
 # **DatabaseSettingsStatisticsGetTransSettings**
-> TransactionSettings DatabaseSettingsStatisticsGetTransSettings (string applicationName, string databaseName)
+> SettingsList DatabaseSettingsStatisticsGetTransSettings (string applicationName, string databaseName)
 
 Get Transaction Settings
 
@@ -1488,7 +1488,7 @@ namespace Example
             try
             {
                 // Get Transaction Settings
-                TransactionSettings result = apiInstance.DatabaseSettingsStatisticsGetTransSettings(applicationName, databaseName);
+                SettingsList result = apiInstance.DatabaseSettingsStatisticsGetTransSettings(applicationName, databaseName);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -1509,7 +1509,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Transaction Settings
-    ApiResponse<TransactionSettings> response = apiInstance.DatabaseSettingsStatisticsGetTransSettingsWithHttpInfo(applicationName, databaseName);
+    ApiResponse<SettingsList> response = apiInstance.DatabaseSettingsStatisticsGetTransSettingsWithHttpInfo(applicationName, databaseName);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -1531,7 +1531,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**TransactionSettings**](TransactionSettings.md)
+[**SettingsList**](SettingsList.md)
 
 ### Authorization
 

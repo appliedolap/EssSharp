@@ -159,6 +159,23 @@ tag_untagged_operations({
 | set_response_schema("/applications/{applicationName}/databases/{databaseName}/dtreports/list"; "post"; "200"; {"type": "array", "items": {"type": "string"}})
 | set_response_schema("/applications/{applicationName}/databases/{databaseName}/grid/layout"; "post"; "200"; schema_ref("GridLayout"))
 | set_response_schema("/applications/{applicationName}/databases/{databaseName}/scripts/{scriptName}/content"; "get"; "200"; schema_ref("ScriptContent"))
+
+# The document gives each settings and statistics section the model of the section, such as StartupSettings, but the
+# server answers with the section inside an object named for it, such as {"startup": {...}}, which left every property
+# of the model at its default. The list models declare those objects. The outline date formats are a list.
+| set_response_schema("/applications/{applicationName}/databases/{databaseName}/settings/buffers"; "get"; "200"; schema_ref("SettingsList"))
+| set_response_schema("/applications/{applicationName}/databases/{databaseName}/settings/caches"; "get"; "200"; schema_ref("SettingsList"))
+| set_response_schema("/applications/{applicationName}/databases/{databaseName}/settings/calculation"; "get"; "200"; schema_ref("SettingsList"))
+| set_response_schema("/applications/{applicationName}/databases/{databaseName}/settings/compression"; "get"; "200"; schema_ref("SettingsList"))
+| set_response_schema("/applications/{applicationName}/databases/{databaseName}/settings/outline/attributes"; "get"; "200"; schema_ref("OutlineSettingsList"))
+| set_response_schema("/applications/{applicationName}/databases/{databaseName}/settings/outline/dateformats"; "get"; "200"; {"type": "array", "items": schema_ref("OutlineDateFormat")})
+| set_response_schema("/applications/{applicationName}/databases/{databaseName}/settings/startup"; "get"; "200"; schema_ref("SettingsList"))
+| set_response_schema("/applications/{applicationName}/databases/{databaseName}/settings/transactions"; "get"; "200"; schema_ref("SettingsList"))
+| set_response_schema("/applications/{applicationName}/databases/{databaseName}/statistics/runtime"; "get"; "200"; schema_ref("StatisticsList"))
+| set_response_schema("/applications/{applicationName}/databases/{databaseName}/statistics/storage"; "get"; "200"; schema_ref("StatisticsList"))
+| set_response_schema("/applications/{applicationName}/settings/security"; "get"; "200"; schema_ref("AppSettingsList"))
+| set_response_schema("/applications/{applicationName}/settings/startup"; "get"; "200"; schema_ref("AppSettingsList"))
+
 | set_response_schema("/files"; "get"; "200"; schema_ref("FileCollectionResponse"))
 | set_response_schema("/files/{path}"; "get"; "200"; schema_ref("FileCollectionResponse"))
 | set_response_schema("/groups/{id}/members/users"; "post"; "200"; schema_ref("Users"))
