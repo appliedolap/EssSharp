@@ -57,7 +57,7 @@ namespace EssSharp
         public IEssServer Server => _server;
 
         /// <inheritdoc />
-        public EssApplicationStatus Status => Enum.TryParse(_application.Status, true, out EssApplicationStatus status) ? status : EssApplicationStatus.Unknown;
+        public EssApplicationStatus Status => _application.Status.ToEssSharpStatus();
 
         #endregion
 
@@ -344,12 +344,12 @@ namespace EssSharp
             {
                 var api = GetApi<ApplicationsApi>();
 
-                await api.ApplicationsDeleteDatabaseAsync(applicationName: Name, databaseName: cubeName, cancellationToken: cancellationToken);
+                await api.ApplicationsDeleteDatabaseAsync(applicationName: Name, databaseName: cubeName, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
-                throw new Exception($"Unable to delete cube {cubeName}.", e);
+                throw new Exception($@"Unable to delete cube ""{cubeName}"". {e.Message}", e);
             }
         }
 
@@ -691,6 +691,32 @@ namespace EssSharp
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to get variables for application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void Rename( string newName ) => RenameAsync(newName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task RenameAsync( string newName, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(newName) )
+                throw new ArgumentException($"A new name is required to rename an {nameof(EssApplication)}.", nameof(newName));
+
+            // The name the server has for the application is the name the application takes, so the name is as the server will have it.
+            newName = newName.ToServerName(nameof(newName));
+
+            try
+            {
+                await GetApi<ApplicationsApi>().ApplicationsRenameApplicationAsync(new CopyRenameBean(from: Name, to: newName), 0, cancellationToken).ConfigureAwait(false);
+
+                // The server has renamed the application, so this application is the one of the new name. Its cubes name it through this object.
+                _application.Name = newName;
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to rename application ""{Name}"" to ""{newName}"". {e.Message}", e);
             }
         }
 

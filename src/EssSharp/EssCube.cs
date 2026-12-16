@@ -60,6 +60,9 @@ namespace EssSharp
         /// <inheritdoc />
         public List<IEssDimension> Dimensions { get; set; } = new List<IEssDimension>();
 
+        /// <inheritdoc />
+        public EssApplicationStatus Status => _cube.Status.ToEssSharpStatus();
+
         #endregion
 
         #region IEssCube Methods
@@ -232,6 +235,29 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public void Copy( string copyName, string applicationName = null ) => CopyAsync(copyName, applicationName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task CopyAsync( string copyName, string applicationName = null, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(copyName) )
+                throw new ArgumentException($"A name is required to copy an {nameof(EssCube)}.", nameof(copyName));
+
+            try
+            {
+                // The cube is named as the application in the path knows it. The destination is this cube's application unless another is given.
+                var body = new CubeCopy(from: Name, to: new To(database: copyName, application: string.IsNullOrWhiteSpace(applicationName) ? _application.Name : applicationName));
+
+                await GetApi<ApplicationsApi>().ApplicationsCopyDatabaseAsync(_application.Name, body, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to copy cube ""{Name}"" to ""{copyName}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>an <see cref="IEssCubeVariable"/> object.</returns>
         public IEssCubeVariable CreateCubeVariable( string name, string value ) => CreateCubeVariableAsync(name, value).GetAwaiter().GetResult();
 
@@ -393,6 +419,12 @@ namespace EssSharp
                 throw new Exception($@"Unable to create {scriptType} script ""{name}"". {e.Message}", e);
             }
         }
+
+        /// <inheritdoc />
+        public void Delete() => DeleteAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public Task DeleteAsync( CancellationToken cancellationToken = default ) => _application.DeleteCubeAsync(Name, cancellationToken);
 
         /// <inheritdoc />
         /// <returns>What the server reported of the batch.</returns>
@@ -1524,6 +1556,47 @@ namespace EssSharp
                 throw new Exception($@"Unable to load data to cube ""{Name}"". {e.Message}", e);
             }
         }
+
+        /// <inheritdoc />
+        public void Rename( string newName ) => RenameAsync(newName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task RenameAsync( string newName, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(newName) )
+                throw new ArgumentException($"A new name is required to rename an {nameof(EssCube)}.", nameof(newName));
+
+            // The name the server has for the cube is the name the cube takes, so the name is as the server will have it.
+            newName = newName.ToServerName(nameof(newName));
+
+            try
+            {
+                await GetApi<ApplicationsApi>().ApplicationsRenameDatabaseAsync(_application.Name, new CopyRenameBean(from: Name, to: newName), 0, cancellationToken).ConfigureAwait(false);
+
+                // The server has renamed the cube, so this cube is the one of the new name. The server also stops a cube it renames.
+                _cube.Name = newName;
+
+                await RefreshStatusAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to rename cube ""{Name}"" to ""{newName}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void Start() => StartAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public Task StartAsync( CancellationToken cancellationToken = default ) => PerformOperationAsync(CubeAction.Start, cancellationToken);
+
+        /// <inheritdoc />
+        public void Stop() => StopAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public Task StopAsync( CancellationToken cancellationToken = default ) => PerformOperationAsync(CubeAction.Stop, cancellationToken);
+
         #endregion
 
         #region Internal Methods
@@ -1593,6 +1666,56 @@ namespace EssSharp
         #endregion
 
         #region Private Methods
+
+        /// <summary />
+        private enum CubeAction { Start, Stop }
+
+        /// <summary>
+        /// Starts or stops the cube, which the server does before it answers, and then reads the status the server has left it in.
+        /// </summary>
+        /// <param name="action">The operation to perform.</param>
+        /// <param name="cancellationToken" />
+        private async Task PerformOperationAsync( CubeAction action, CancellationToken cancellationToken )
+        {
+            try
+            {
+                await GetApi<ApplicationsApi>().ApplicationsPerformDbOperationAsync(_application.Name, Name, action.ToString(), 0, cancellationToken).ConfigureAwait(false);
+
+                await RefreshStatusAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to {action.ToString().ToLowerInvariant()} cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <summary>
+        /// Reads the status of the cube from the server. The server does more to a cube's status than the operation that was asked of
+        /// it (it stops a cube it renames), so what the operation was is not taken for what the status is. An operation that has
+        /// succeeded does not fail because its status could not be read: the status is then not known. A caller who cancels the read is
+        /// told so, and the status is not known then either, since it is not what it was before the operation.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        private async Task RefreshStatusAsync( CancellationToken cancellationToken )
+        {
+            try
+            {
+                var cube = await GetApi<ApplicationsApi>().ApplicationsGetCubeAsync(_application.Name, Name, 0, cancellationToken).ConfigureAwait(false);
+
+                _cube.Status = cube?.Status;
+            }
+            catch ( OperationCanceledException )
+            {
+                _cube.Status = null;
+
+                throw;
+            }
+            catch ( Exception )
+            {
+                _cube.Status = null;
+            }
+        }
 
         /// <summary>
         /// Returns whether a request failed because the server refused it as a bad request.

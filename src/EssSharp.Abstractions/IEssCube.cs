@@ -26,6 +26,13 @@ namespace EssSharp
         public List<IEssDimension> Dimensions { get; set; }
 
         /// <summary>
+        /// Returns the status of the cube as it was last read from the server. <see cref="Start"/>, <see cref="Stop"/> and
+        /// <see cref="Rename(string)"/> read it again. The server can change it in ways this cannot see, such as another caller starting or
+        /// stopping the cube or its application, or a copy of the cube, which starts out stopped.
+        /// </summary>
+        public EssApplicationStatus Status { get; }
+
+        /// <summary>
         /// Adds members to the cube's outline.
         /// </summary>
         /// <param name="members">The members to add, in order. A member can be the parent of one that follows it. None are added when there are none.</param>
@@ -104,6 +111,25 @@ namespace EssSharp
         public Task ClearAiQueryConversationAsync( string profileName, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Copies the cube to a new cube.
+        /// </summary>
+        /// <param name="copyName">The name of the new cube.</param>
+        /// <param name="applicationName">The name of the application to copy the cube to. Null, empty or whitespace copies it to the cube's own application.</param>
+        /// <exception cref="System.ArgumentException">The name of the new cube is null, empty or whitespace.</exception>
+        /// <remarks>The server refuses to copy a cube of an aggregate storage application, a name the destination application already uses, and an application that does not exist. The server may start a copy by itself a little after it is made, so a copy that is read at once may be stopped or started.</remarks>
+        public void Copy( string copyName, string applicationName = null );
+
+        /// <summary>
+        /// Asynchronously copies the cube to a new cube.
+        /// </summary>
+        /// <param name="copyName">The name of the new cube.</param>
+        /// <param name="applicationName">The name of the application to copy the cube to. Null, empty or whitespace copies it to the cube's own application.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="System.ArgumentException">The name of the new cube is null, empty or whitespace.</exception>
+        /// <remarks>The server refuses to copy a cube of an aggregate storage application, a name the destination application already uses, and an application that does not exist. The server may start a copy by itself a little after it is made, so a copy that is read at once may be stopped or started.</remarks>
+        public Task CopyAsync( string copyName, string applicationName = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Create a cube variable.
         /// </summary>
         /// <param name="name">Name of cube variable.</param>
@@ -170,6 +196,17 @@ namespace EssSharp
         /// <param name="cancellationToken"></param>
         /// <remarks>Creates an <see cref="IEssScript"/> of the specific type <typeparamref name="T"/>.</remarks>
         public Task<T> CreateScriptAsync<T>( string name, string content = null, bool saveToCube = true, CancellationToken cancellationToken = default ) where T : class, IEssScript;
+
+        /// <summary>
+        /// Deletes the cube from its application.
+        /// </summary>
+        public void Delete();
+
+        /// <summary>
+        /// Asynchronously deletes the cube from its application.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task DeleteAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Deletes members, and their descendants, from the cube's outline.
@@ -813,6 +850,54 @@ namespace EssSharp
         /// <param name="cancellationToken"></param>
         public Task<IEssJob> LoadDataToCubeAsync( EssJobLoadDataOptions options, CancellationToken cancellationToken = default );
 
+        /// <summary>
+        /// Renames the cube. The cube then has the new name.
+        /// </summary>
+        /// <param name="newName">The new name of the cube.</param>
+        /// <exception cref="System.ArgumentException">The new name is null, empty, or has nothing but whitespace and control characters.</exception>
+        /// <remarks>
+        /// The server refuses a name that the application already uses for a cube, without regard to case, and a name with a space inside it.
+        /// It drops the space, and every control character before it in the ASCII table, from both ends of a name, and the cube takes the name without them. It refuses a control character inside a name. The server stops a cube it renames, and starts the cube's
+        /// application if that was stopped, so the cube reads its <see cref="Status"/> again; an application object already held does not see an
+        /// application started in this way until it is read again.
+        /// </remarks>
+        public void Rename( string newName );
+
+        /// <summary>
+        /// Asynchronously renames the cube. The cube then has the new name.
+        /// </summary>
+        /// <param name="newName">The new name of the cube.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="System.ArgumentException">The new name is null, empty, or has nothing but whitespace and control characters.</exception>
+        /// <remarks>
+        /// The server refuses a name that the application already uses for a cube, without regard to case, and a name with a space inside it.
+        /// It drops the space, and every control character before it in the ASCII table, from both ends of a name, and the cube takes the name without them. It refuses a control character inside a name. The server stops a cube it renames, and starts the cube's
+        /// application if that was stopped, so the cube reads its <see cref="Status"/> again; an application object already held does not see an
+        /// application started in this way until it is read again.
+        /// </remarks>
+        public Task RenameAsync( string newName, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Starts the cube. This starts the cube's application too, if it is stopped, which an application object already held does not see until it is read again.
+        /// </summary>
+        public void Start();
+
+        /// <summary>
+        /// Asynchronously starts the cube. This starts the cube's application too, if it is stopped, which an application object already held does not see until it is read again.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task StartAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Stops the cube.
+        /// </summary>
+        public void Stop();
+
+        /// <summary>
+        /// Asynchronously stops the cube.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task StopAsync( CancellationToken cancellationToken = default );
     }
 
     /// <summary>
