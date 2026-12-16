@@ -1421,8 +1421,8 @@ namespace EssSharp
         /// <para>
         /// A key is the path of a setting as the server names it in its answer, such as <c>/general/dateFormat</c> or
         /// <c>/attributes/calcSumMember</c>, as for <see cref="UpdateSettings(IEnumerable{KeyValuePair{string, object}})"/>, which has more about how
-        /// the server takes an update. It is for the settings of the outline's general and attribute groups, and has limited capacity: the batch
-        /// outline edit does more.
+        /// the server takes an update. It is for the settings of the outline's general and attribute groups, and changes only the ones listed below:
+        /// a change to the members of the outline is for the batch outline edit.
         /// </para>
         /// <list type="bullet">
         /// <item>It changes <c>/general/caseSensitiveMembers</c>, <c>/general/dateFormat</c>, which has to be the name of one of the
@@ -1437,6 +1437,9 @@ namespace EssSharp
         /// <item>An update of the server writes <c>caseSensitiveMembers</c>, and for a block storage cube <c>autoConfigure</c>, back as off unless it sets
         /// them on, whatever they were and whatever else it changes. This reads their values, and sends them with the changes that do not set them, so that
         /// an update changes only what it names. That is a request more, and they are the values at the time of the read.</item>
+        /// <item>A user who holds only the role <c>db_access</c> is answered as if the update had been made, and it is not made: the server does not refuse it,
+        /// so nothing says that it was not. Get the settings again to know what the outline has.</item>
+        /// <item>An update of the outline of a stopped aggregate storage cube is made, and starts the cube.</item>
         /// </list>
         /// </remarks>
         public void UpdateOutlineSettings( IEnumerable<KeyValuePair<string, object>> changes );
@@ -1453,8 +1456,8 @@ namespace EssSharp
         /// <para>
         /// A key is the path of a setting as the server names it in its answer, such as <c>/general/dateFormat</c> or
         /// <c>/attributes/calcSumMember</c>, as for <see cref="UpdateSettings(IEnumerable{KeyValuePair{string, object}})"/>, which has more about how
-        /// the server takes an update. It is for the settings of the outline's general and attribute groups, and has limited capacity: the batch
-        /// outline edit does more.
+        /// the server takes an update. It is for the settings of the outline's general and attribute groups, and changes only the ones listed below:
+        /// a change to the members of the outline is for the batch outline edit.
         /// </para>
         /// <list type="bullet">
         /// <item>It changes <c>/general/caseSensitiveMembers</c>, <c>/general/dateFormat</c>, which has to be the name of one of the
@@ -1469,6 +1472,9 @@ namespace EssSharp
         /// <item>An update of the server writes <c>caseSensitiveMembers</c>, and for a block storage cube <c>autoConfigure</c>, back as off unless it sets
         /// them on, whatever they were and whatever else it changes. This reads their values, and sends them with the changes that do not set them, so that
         /// an update changes only what it names. That is a request more, and they are the values at the time of the read.</item>
+        /// <item>A user who holds only the role <c>db_access</c> is answered as if the update had been made, and it is not made: the server does not refuse it,
+        /// so nothing says that it was not. Get the settings again to know what the outline has.</item>
+        /// <item>An update of the outline of a stopped aggregate storage cube is made, and starts the cube.</item>
         /// </list>
         /// </remarks>
         public Task UpdateOutlineSettingsAsync( IEnumerable<KeyValuePair<string, object>> changes, CancellationToken cancellationToken = default );

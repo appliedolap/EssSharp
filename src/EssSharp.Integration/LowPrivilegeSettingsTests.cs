@@ -110,6 +110,13 @@ namespace EssSharp.Integration
             // What the user holds is what the server holds, which the refusals did not change.
             Assert.NotEqual("Reader", (await cube.GetSettingsAsync(Token)).General.Description);
             Assert.NotEqual("Reader", (await application.GetSettingsAsync(Token)).General.Description);
+
+            // An update of the outline is not refused: the server answers it as if it had been made, and does not make it, so nothing but a read tells.
+            Assert.False((await cube.GetOutlineSettingsAsync(Token)).CaseSensitiveMembers);
+
+            await cube.UpdateOutlineSettingsAsync(new[] { new KeyValuePair<string, object>("/general/caseSensitiveMembers", true) }, Token);
+
+            Assert.False((await cube.GetOutlineSettingsAsync(Token)).CaseSensitiveMembers);
         }
 
         /// <summary>

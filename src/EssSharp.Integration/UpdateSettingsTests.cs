@@ -170,10 +170,16 @@ namespace EssSharp.Integration
                 Assert.Equal("Number", (await cube.GetOutlineAttributeSettingsAsync(ct)).CalcCountMember);
 
                 // A date format is the name of one of the cube's, which the server changes to, and it keeps the format it had for another.
+                // The library does not give the format, so it is read through the generated API.
                 var format = (await cube.GetOutlineDateFormatsAsync(ct)).First(candidate => candidate.Format != "yyyy-mm-dd").Format;
 
                 await cube.UpdateOutlineSettingsAsync(new[] { Change("/general/dateFormat", format) }, ct);
+
+                Assert.Equal(format, await GetDateFormatAsync(cube));
+
                 await cube.UpdateOutlineSettingsAsync(new[] { Change("/general/dateFormat", "not a format") }, ct);
+
+                Assert.Equal(format, await GetDateFormatAsync(cube));
 
                 // A setting of the outline that cannot be changed is refused with the server's message.
                 var outlineType = await Assert.ThrowsAsync<Exception>(() => cube.UpdateOutlineSettingsAsync(new[] { Change("/general/outlineType", "ASO") }, ct));
@@ -400,6 +406,27 @@ namespace EssSharp.Integration
         /// <param name="path">The path of the setting.</param>
         /// <param name="value">The new value.</param>
         private static KeyValuePair<string, object> Change( string path, object value ) => new KeyValuePair<string, object>(path, value);
+
+        /// <summary>
+        /// Reads the date format that the outline of a cube writes dates in, which the library does not give, through the generated API.
+        /// </summary>
+        /// <param name="cube">The cube.</param>
+        private async Task<string> GetDateFormatAsync( IEssCube cube )
+        {
+            var connection    = GetEssConnection();
+            var configuration = new EssSharp.Client.Configuration()
+            {
+                BasePath    = $"{connection.Server?.TrimEnd('/')}/rest/v1",
+                Username    = connection.Username,
+                Password    = connection.Password,
+                AccessToken = connection.AccessToken is { Length: > 0 } accessToken ? accessToken : null
+            };
+
+            var client   = new EssSharp.Client.ApiClient(configuration.BasePath);
+            var settings = await new EssSharp.Api.DatabaseSettingsAndStatisticsApi(client, client, configuration).DatabaseSettingsStatisticsGetOutlineSettingsAsync(applicationName: cube.Application.Name, databaseName: cube.Name, cancellationToken: TestContext.Current.CancellationToken);
+
+            return settings.General.DateFormat;
+        }
 
         /// <summary>
         /// Creates the application that holds a copy of Sample.Basic, and returns the copy.

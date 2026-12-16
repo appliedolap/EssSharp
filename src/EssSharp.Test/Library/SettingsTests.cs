@@ -487,6 +487,46 @@ namespace EssSharp.Test.Library
 
             Assert.StartsWith("EssApplicationSettings { General = EssApplicationGeneralSettings { ", applicationSettings);
             Assert.Contains(", Security = EssApplicationSecuritySettings { ", applicationSettings);
+
+            // Each of them names every one of its values, and so does each result that it holds, down to the last.
+            foreach ( var result in new object[]
+            {
+                compression,
+                await block.GetSettingsAsync(ct),
+                await aggregate.GetSettingsAsync(ct),
+                await block.GetStatisticsAsync(ct),
+                await block.GetRuntimeStatisticsAsync(ct),
+                await aggregate.GetStorageStatisticsAsync(ct),
+                await aggregate.GetCompressionInfoAsync(cancellationToken: ct),
+                new EssOutlineSettings(true, false),
+                new EssOutlineAttributeSettings("Suffix", "_", "Ancestor", "True", "False", "Date", "Tops", "Attribute Calculations", "Sum", "Count", "Min", "Max", "Avg"),
+                await application.GetSettingsAsync(ct)
+            } )
+            {
+                AssertNamesEachValue(result);
+            }
+        }
+
+        /// <summary>
+        /// Asserts that the text of a result names each of its properties, and that so does the text of each result that it holds.
+        /// </summary>
+        /// <param name="result">The result.</param>
+        private static void AssertNamesEachValue( object result )
+        {
+            var text = result.ToString();
+
+            foreach ( var property in result.GetType().GetProperties() )
+            {
+                Assert.Contains($"{property.Name} = ", text);
+
+                var value = property.GetValue(result);
+
+                foreach ( var held in value is System.Collections.IEnumerable items && value is not string ? items.Cast<object>() : new[] { value } )
+                {
+                    if ( held is not null && held.GetType().Namespace == "EssSharp" && !held.GetType().IsEnum )
+                        AssertNamesEachValue(held);
+                }
+            }
         }
 
         #endregion

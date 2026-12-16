@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 
 using EssSharp.Integration.Setup;
@@ -20,7 +21,7 @@ namespace EssSharp.Integration
     /// storage cube each have the groups of their own type and are refused the others, a cube whose application is stopped still
     /// answers, and an application answers its own. The tests work on a copy of Sample.Basic and on applications they create themselves,
     /// under names no other test uses, and delete all of them at the end (and at the start, should a failed run have left them), so
-    /// no cube the server holds is changed. They only read the aggregate storage cube ASOSamp.Basic, if the server has it.
+    /// no cube the server holds is changed. They only read the aggregate storage cube ASOSamp.Basic, which the server must have.
     /// </summary>
     [Collection(nameof(SettingsAndStatisticsTests)), Trait("type", "execute")]
     public class SettingsAndStatisticsTests : IntegrationTestBase
@@ -225,26 +226,23 @@ namespace EssSharp.Integration
                 Assert.NotNull(statistics.Runtime);
 
                 // A cube that holds data lists its dimensions, each with its levels and the bits it takes in a key.
-                if ( (await server.GetApplicationsAsync(ct)).Any(candidate => candidate.Name == @"ASOSamp") )
-                {
-                    var sample  = await server.GetApplicationAsync(@"ASOSamp", ct).GetCubeAsync(@"Basic", ct);
-                    var storage = await sample.GetStorageStatisticsAsync(ct);
+                var sample  = await server.GetApplicationAsync(@"ASOSamp", ct).GetCubeAsync(@"Basic", ct);
+                var storage = await sample.GetStorageStatisticsAsync(ct);
 
-                    Assert.NotEmpty(storage.Dimensions);
-                    Assert.All(storage.Dimensions, dimension => { Assert.False(string.IsNullOrEmpty(dimension.Name)); Assert.True(int.TryParse(dimension.Levels, out var levels) && levels > 0); Assert.True(dimension.Bits > 0); });
-                    Assert.True(storage.NumberOfInputLevelCells > 0);
-                    Assert.True(storage.MaxKeyLengthBits > 0);
+                Assert.NotEmpty(storage.Dimensions);
+                Assert.All(storage.Dimensions, dimension => { Assert.False(string.IsNullOrEmpty(dimension.Name)); Assert.True(int.TryParse(dimension.Levels, out var levels) && levels > 0); Assert.True(dimension.Bits > 0); });
+                Assert.True(storage.NumberOfInputLevelCells > 0);
+                Assert.True(storage.MaxKeyLengthBits > 0);
 
-                    // The values that belong to a block storage cube are zero for an aggregate storage cube.
-                    Assert.Equal(new double[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, new double[] { storage.NumberOfExistingBlocks, storage.BlockSize, storage.PotentialNumberOfBlocks, storage.ExistingLevelZeroBlocks, storage.ExistingUpperLevelBlocks,
-                                                                                                  storage.BlockDensity, storage.PercentageOfMaximumBlocksExisting, storage.CompressionRatio, storage.AverageClusteringRatio, storage.PageFileSize, storage.IndexFileSize });
+                // The values that belong to a block storage cube are zero for an aggregate storage cube.
+                Assert.Equal(new double[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, new double[] { storage.NumberOfExistingBlocks, storage.BlockSize, storage.PotentialNumberOfBlocks, storage.ExistingLevelZeroBlocks, storage.ExistingUpperLevelBlocks,
+                                                                                              storage.BlockDensity, storage.PercentageOfMaximumBlocksExisting, storage.CompressionRatio, storage.AverageClusteringRatio, storage.PageFileSize, storage.IndexFileSize });
 
-                    // The compression information that the server has computed is read, and the job that computes it is not started here.
-                    var computed = await sample.GetCompressionInfoAsync(cancellationToken: ct);
+                // The compression information that the server has computed is read, and the job that computes it is not started here.
+                var computed = await sample.GetCompressionInfoAsync(cancellationToken: ct);
 
-                    Assert.Null(computed.Message);
-                    Assert.All(computed.Dimensions, dimension => Assert.False(string.IsNullOrEmpty(dimension.DimensionName)));
-                }
+                Assert.Null(computed.Message);
+                Assert.All(computed.Dimensions, dimension => Assert.False(string.IsNullOrEmpty(dimension.DimensionName)));
             }
             finally
             {
@@ -337,10 +335,10 @@ namespace EssSharp.Integration
         {
             foreach ( var name in new[] { BlockApplication, AggregateApplication, PlainApplication } )
             {
-                var existing = (await server.GetApplicationsAsync(TestContext.Current.CancellationToken)).FirstOrDefault(candidate => candidate.Name == name);
+                var existing = (await server.GetApplicationsAsync(CancellationToken.None)).FirstOrDefault(candidate => candidate.Name == name);
 
                 if ( existing != null )
-                    await existing.DeleteAsync(TestContext.Current.CancellationToken);
+                    await existing.DeleteAsync(CancellationToken.None);
             }
         }
 
