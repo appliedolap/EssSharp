@@ -116,9 +116,10 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="overwrite">&lt;p&gt;Overwrite if file exists?&lt;/p&gt;</param>
         /// <param name="append">&lt;p&gt;Append to an existing file?&lt;/p&gt;</param>
+        /// <param name="body">An empty object.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>CreateFilePartUploadResponse</returns>
-        CreateFilePartUploadResponse FilesCreateUpload(string path, bool overwrite, bool append, int operationIndex = 0);
+        CreateFilePartUploadResponse FilesCreateUpload(string path, bool overwrite, bool append, Object body, int operationIndex = 0);
 
         /// <summary>
         /// Create Multipart File Upload
@@ -130,9 +131,10 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="overwrite">&lt;p&gt;Overwrite if file exists?&lt;/p&gt;</param>
         /// <param name="append">&lt;p&gt;Append to an existing file?&lt;/p&gt;</param>
+        /// <param name="body">An empty object.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of CreateFilePartUploadResponse</returns>
-        ApiResponse<CreateFilePartUploadResponse> FilesCreateUploadWithHttpInfo(string path, bool overwrite, bool append, int operationIndex = 0);
+        ApiResponse<CreateFilePartUploadResponse> FilesCreateUploadWithHttpInfo(string path, bool overwrite, bool append, Object body, int operationIndex = 0);
         /// <summary>
         /// Delete File or Folder
         /// </summary>
@@ -191,8 +193,8 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Zip file path details.&lt;/p&gt;</param>
         /// <param name="overwrite">&lt;p&gt;Overwrite existing file. Not applicable for folder.&lt;/p&gt; (optional, default to false)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void FilesExtractJob(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0);
+        /// <returns>ExtractJobResponse</returns>
+        ExtractJobResponse FilesExtractJob(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0);
 
         /// <summary>
         /// Extract Zip File Using a Job
@@ -204,8 +206,8 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Zip file path details.&lt;/p&gt;</param>
         /// <param name="overwrite">&lt;p&gt;Overwrite existing file. Not applicable for folder.&lt;/p&gt; (optional, default to false)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> FilesExtractJobWithHttpInfo(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0);
+        /// <returns>ApiResponse of ExtractJobResponse</returns>
+        ApiResponse<ExtractJobResponse> FilesExtractJobWithHttpInfo(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0);
         /// <summary>
         /// Get database names from LCM zip file
         /// </summary>
@@ -215,8 +217,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="zipFileName">Zip file path</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>string</returns>
-        string FilesGetDatabasesFromLCMZip(string zipFileName, int operationIndex = 0);
+        /// <returns>List&lt;string&gt;</returns>
+        List<string> FilesGetDatabasesFromLCMZip(string zipFileName, int operationIndex = 0);
 
         /// <summary>
         /// Get database names from LCM zip file
@@ -227,8 +229,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="zipFileName">Zip file path</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of string</returns>
-        ApiResponse<string> FilesGetDatabasesFromLCMZipWithHttpInfo(string zipFileName, int operationIndex = 0);
+        /// <returns>ApiResponse of List&lt;string&gt;</returns>
+        ApiResponse<List<string>> FilesGetDatabasesFromLCMZipWithHttpInfo(string zipFileName, int operationIndex = 0);
         /// <summary>
         /// Get Shared Path
         /// </summary>
@@ -399,9 +401,10 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="partNum">&lt;p&gt;Part number for partial file upload.&lt;/p&gt;</param>
         /// <param name="uploadId">&lt;p&gt;Upload ID of partial file upload initiation.&lt;/p&gt;</param>
+        /// <param name="stream">The bytes of the part to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>UploadFilePartResponse</returns>
-        UploadFilePartResponse FilesUploadPart(string path, int partNum, string uploadId, int operationIndex = 0);
+        UploadFilePartResponse FilesUploadPart(string path, int partNum, string uploadId, System.IO.Stream stream, int operationIndex = 0);
 
         /// <summary>
         /// Upload File Part
@@ -413,17 +416,18 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="partNum">&lt;p&gt;Part number for partial file upload.&lt;/p&gt;</param>
         /// <param name="uploadId">&lt;p&gt;Upload ID of partial file upload initiation.&lt;/p&gt;</param>
+        /// <param name="stream">The bytes of the part to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of UploadFilePartResponse</returns>
-        ApiResponse<UploadFilePartResponse> FilesUploadPartWithHttpInfo(string path, int partNum, string uploadId, int operationIndex = 0);
+        ApiResponse<UploadFilePartResponse> FilesUploadPartWithHttpInfo(string path, int partNum, string uploadId, System.IO.Stream stream, int operationIndex = 0);
         /// <summary>
         /// 
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="path"> (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void GetObjectStoreURI(string path = default, int operationIndex = 0);
+        /// <returns>string</returns>
+        string GetObjectStoreURI(string path = default, int operationIndex = 0);
 
         /// <summary>
         /// 
@@ -434,16 +438,16 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="path"> (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> GetObjectStoreURIWithHttpInfo(string path = default, int operationIndex = 0);
+        /// <returns>ApiResponse of string</returns>
+        ApiResponse<string> GetObjectStoreURIWithHttpInfo(string path = default, int operationIndex = 0);
         /// <summary>
         /// 
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt; (optional, default to &quot;&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void GetUploadConfig(string path = default, int operationIndex = 0);
+        /// <returns>UploadConfiguration</returns>
+        UploadConfiguration GetUploadConfig(string path = default, int operationIndex = 0);
 
         /// <summary>
         /// 
@@ -454,8 +458,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt; (optional, default to &quot;&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> GetUploadConfigWithHttpInfo(string path = default, int operationIndex = 0);
+        /// <returns>ApiResponse of UploadConfiguration</returns>
+        ApiResponse<UploadConfiguration> GetUploadConfigWithHttpInfo(string path = default, int operationIndex = 0);
         #endregion Synchronous Operations
     }
 
@@ -560,10 +564,11 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="overwrite">&lt;p&gt;Overwrite if file exists?&lt;/p&gt;</param>
         /// <param name="append">&lt;p&gt;Append to an existing file?&lt;/p&gt;</param>
+        /// <param name="body">An empty object.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of CreateFilePartUploadResponse</returns>
-        System.Threading.Tasks.Task<CreateFilePartUploadResponse> FilesCreateUploadAsync(string path, bool overwrite, bool append, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CreateFilePartUploadResponse> FilesCreateUploadAsync(string path, bool overwrite, bool append, Object body, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Create Multipart File Upload
@@ -575,10 +580,11 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="overwrite">&lt;p&gt;Overwrite if file exists?&lt;/p&gt;</param>
         /// <param name="append">&lt;p&gt;Append to an existing file?&lt;/p&gt;</param>
+        /// <param name="body">An empty object.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse (CreateFilePartUploadResponse)</returns>
-        System.Threading.Tasks.Task<ApiResponse<CreateFilePartUploadResponse>> FilesCreateUploadWithHttpInfoAsync(string path, bool overwrite, bool append, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<ApiResponse<CreateFilePartUploadResponse>> FilesCreateUploadWithHttpInfoAsync(string path, bool overwrite, bool append, Object body, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Delete File or Folder
         /// </summary>
@@ -642,8 +648,8 @@ namespace EssSharp.Api
         /// <param name="overwrite">&lt;p&gt;Overwrite existing file. Not applicable for folder.&lt;/p&gt; (optional, default to false)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task FilesExtractJobAsync(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ExtractJobResponse</returns>
+        System.Threading.Tasks.Task<ExtractJobResponse> FilesExtractJobAsync(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Extract Zip File Using a Job
@@ -656,8 +662,8 @@ namespace EssSharp.Api
         /// <param name="overwrite">&lt;p&gt;Overwrite existing file. Not applicable for folder.&lt;/p&gt; (optional, default to false)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> FilesExtractJobWithHttpInfoAsync(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (ExtractJobResponse)</returns>
+        System.Threading.Tasks.Task<ApiResponse<ExtractJobResponse>> FilesExtractJobWithHttpInfoAsync(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get database names from LCM zip file
         /// </summary>
@@ -668,8 +674,8 @@ namespace EssSharp.Api
         /// <param name="zipFileName">Zip file path</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of string</returns>
-        System.Threading.Tasks.Task<string> FilesGetDatabasesFromLCMZipAsync(string zipFileName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of List&lt;string&gt;</returns>
+        System.Threading.Tasks.Task<List<string>> FilesGetDatabasesFromLCMZipAsync(string zipFileName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get database names from LCM zip file
@@ -681,8 +687,8 @@ namespace EssSharp.Api
         /// <param name="zipFileName">Zip file path</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (string)</returns>
-        System.Threading.Tasks.Task<ApiResponse<string>> FilesGetDatabasesFromLCMZipWithHttpInfoAsync(string zipFileName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (List&lt;string&gt;)</returns>
+        System.Threading.Tasks.Task<ApiResponse<List<string>>> FilesGetDatabasesFromLCMZipWithHttpInfoAsync(string zipFileName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get Shared Path
         /// </summary>
@@ -865,10 +871,11 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="partNum">&lt;p&gt;Part number for partial file upload.&lt;/p&gt;</param>
         /// <param name="uploadId">&lt;p&gt;Upload ID of partial file upload initiation.&lt;/p&gt;</param>
+        /// <param name="stream">The bytes of the part to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of UploadFilePartResponse</returns>
-        System.Threading.Tasks.Task<UploadFilePartResponse> FilesUploadPartAsync(string path, int partNum, string uploadId, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<UploadFilePartResponse> FilesUploadPartAsync(string path, int partNum, string uploadId, System.IO.Stream stream, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Upload File Part
@@ -880,10 +887,11 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="partNum">&lt;p&gt;Part number for partial file upload.&lt;/p&gt;</param>
         /// <param name="uploadId">&lt;p&gt;Upload ID of partial file upload initiation.&lt;/p&gt;</param>
+        /// <param name="stream">The bytes of the part to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse (UploadFilePartResponse)</returns>
-        System.Threading.Tasks.Task<ApiResponse<UploadFilePartResponse>> FilesUploadPartWithHttpInfoAsync(string path, int partNum, string uploadId, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<ApiResponse<UploadFilePartResponse>> FilesUploadPartWithHttpInfoAsync(string path, int partNum, string uploadId, System.IO.Stream stream, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// 
         /// </summary>
@@ -894,8 +902,8 @@ namespace EssSharp.Api
         /// <param name="path"> (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task GetObjectStoreURIAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of string</returns>
+        System.Threading.Tasks.Task<string> GetObjectStoreURIAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 
@@ -907,8 +915,8 @@ namespace EssSharp.Api
         /// <param name="path"> (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> GetObjectStoreURIWithHttpInfoAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (string)</returns>
+        System.Threading.Tasks.Task<ApiResponse<string>> GetObjectStoreURIWithHttpInfoAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// 
         /// </summary>
@@ -919,8 +927,8 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt; (optional, default to &quot;&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task GetUploadConfigAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of UploadConfiguration</returns>
+        System.Threading.Tasks.Task<UploadConfiguration> GetUploadConfigAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 
@@ -932,8 +940,8 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt; (optional, default to &quot;&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> GetUploadConfigWithHttpInfoAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (UploadConfiguration)</returns>
+        System.Threading.Tasks.Task<ApiResponse<UploadConfiguration>> GetUploadConfigWithHttpInfoAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         #endregion Asynchronous Operations
     }
 
@@ -1694,11 +1702,12 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="overwrite">&lt;p&gt;Overwrite if file exists?&lt;/p&gt;</param>
         /// <param name="append">&lt;p&gt;Append to an existing file?&lt;/p&gt;</param>
+        /// <param name="body">An empty object.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>CreateFilePartUploadResponse</returns>
-        public CreateFilePartUploadResponse FilesCreateUpload(string path, bool overwrite, bool append, int operationIndex = 0)
+        public CreateFilePartUploadResponse FilesCreateUpload(string path, bool overwrite, bool append, Object body, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<CreateFilePartUploadResponse> localVarResponse = FilesCreateUploadWithHttpInfo(path, overwrite, append);
+            EssSharp.Client.ApiResponse<CreateFilePartUploadResponse> localVarResponse = FilesCreateUploadWithHttpInfo(path, overwrite, append, body);
             return localVarResponse.Data;
         }
 
@@ -1709,9 +1718,10 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="overwrite">&lt;p&gt;Overwrite if file exists?&lt;/p&gt;</param>
         /// <param name="append">&lt;p&gt;Append to an existing file?&lt;/p&gt;</param>
+        /// <param name="body">An empty object.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of CreateFilePartUploadResponse</returns>
-        public EssSharp.Client.ApiResponse<CreateFilePartUploadResponse> FilesCreateUploadWithHttpInfo(string path, bool overwrite, bool append, int operationIndex = 0)
+        public EssSharp.Client.ApiResponse<CreateFilePartUploadResponse> FilesCreateUploadWithHttpInfo(string path, bool overwrite, bool append, Object body, int operationIndex = 0)
         {
             // verify the required parameter 'path' is set
             if (path == null)
@@ -1719,9 +1729,16 @@ namespace EssSharp.Api
                 throw new EssSharp.Client.ApiException(400, "Missing required parameter 'path' when calling FilesApi->FilesCreateUpload");
             }
 
+            // verify the required parameter 'body' is set
+            if (body == null)
+            {
+                throw new EssSharp.Client.ApiException(400, "Missing required parameter 'body' when calling FilesApi->FilesCreateUpload");
+            }
+
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
             string[] _contentTypes = new string[] {
+                "application/json"
             };
 
             // to determine the Accept header
@@ -1746,6 +1763,7 @@ namespace EssSharp.Api
             localVarRequestOptions.PathParameters.Add("path", EssSharp.Client.ClientUtils.ParameterToString(path)); // path parameter
             localVarRequestOptions.QueryParameters.Add(EssSharp.Client.ClientUtils.ParameterToMultiMap("", "overwrite", overwrite));
             localVarRequestOptions.HeaderParameters.Add("append", EssSharp.Client.ClientUtils.ParameterToString(append)); // header parameter
+            localVarRequestOptions.Data = body;
 
             localVarRequestOptions.Operation = "FilesApi.FilesCreateUpload";
             localVarRequestOptions.OperationIndex = operationIndex;
@@ -1794,12 +1812,13 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="overwrite">&lt;p&gt;Overwrite if file exists?&lt;/p&gt;</param>
         /// <param name="append">&lt;p&gt;Append to an existing file?&lt;/p&gt;</param>
+        /// <param name="body">An empty object.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of CreateFilePartUploadResponse</returns>
-        public async System.Threading.Tasks.Task<CreateFilePartUploadResponse> FilesCreateUploadAsync(string path, bool overwrite, bool append, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<CreateFilePartUploadResponse> FilesCreateUploadAsync(string path, bool overwrite, bool append, Object body, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<CreateFilePartUploadResponse> localVarResponse = await FilesCreateUploadWithHttpInfoAsync(path, overwrite, append, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<CreateFilePartUploadResponse> localVarResponse = await FilesCreateUploadWithHttpInfoAsync(path, overwrite, append, body, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -1810,10 +1829,11 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="overwrite">&lt;p&gt;Overwrite if file exists?&lt;/p&gt;</param>
         /// <param name="append">&lt;p&gt;Append to an existing file?&lt;/p&gt;</param>
+        /// <param name="body">An empty object.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse (CreateFilePartUploadResponse)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<CreateFilePartUploadResponse>> FilesCreateUploadWithHttpInfoAsync(string path, bool overwrite, bool append, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<CreateFilePartUploadResponse>> FilesCreateUploadWithHttpInfoAsync(string path, bool overwrite, bool append, Object body, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'path' is set
             if (path == null)
@@ -1821,10 +1841,17 @@ namespace EssSharp.Api
                 throw new EssSharp.Client.ApiException(400, "Missing required parameter 'path' when calling FilesApi->FilesCreateUpload");
             }
 
+            // verify the required parameter 'body' is set
+            if (body == null)
+            {
+                throw new EssSharp.Client.ApiException(400, "Missing required parameter 'body' when calling FilesApi->FilesCreateUpload");
+            }
+
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
             string[] _contentTypes = new string[] {
+                "application/json"
             };
 
             // to determine the Accept header
@@ -1848,6 +1875,7 @@ namespace EssSharp.Api
             localVarRequestOptions.PathParameters.Add("path", EssSharp.Client.ClientUtils.ParameterToString(path)); // path parameter
             localVarRequestOptions.QueryParameters.Add(EssSharp.Client.ClientUtils.ParameterToMultiMap("", "overwrite", overwrite));
             localVarRequestOptions.HeaderParameters.Add("append", EssSharp.Client.ClientUtils.ParameterToString(append)); // header parameter
+            localVarRequestOptions.Data = body;
 
             localVarRequestOptions.Operation = "FilesApi.FilesCreateUpload";
             localVarRequestOptions.OperationIndex = operationIndex;
@@ -2283,10 +2311,11 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Zip file path details.&lt;/p&gt;</param>
         /// <param name="overwrite">&lt;p&gt;Overwrite existing file. Not applicable for folder.&lt;/p&gt; (optional, default to false)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void FilesExtractJob(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0)
+        /// <returns>ExtractJobResponse</returns>
+        public ExtractJobResponse FilesExtractJob(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0)
         {
-            FilesExtractJobWithHttpInfo(body, overwrite);
+            EssSharp.Client.ApiResponse<ExtractJobResponse> localVarResponse = FilesExtractJobWithHttpInfo(body, overwrite);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -2296,8 +2325,8 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Zip file path details.&lt;/p&gt;</param>
         /// <param name="overwrite">&lt;p&gt;Overwrite existing file. Not applicable for folder.&lt;/p&gt; (optional, default to false)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> FilesExtractJobWithHttpInfo(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0)
+        /// <returns>ApiResponse of ExtractJobResponse</returns>
+        public EssSharp.Client.ApiResponse<ExtractJobResponse> FilesExtractJobWithHttpInfo(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0)
         {
             // verify the required parameter 'body' is set
             if (body == null)
@@ -2314,6 +2343,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/json"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -2362,7 +2392,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Post<Object>("/files/actions/extractJob", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Post<ExtractJobResponse>("/files/actions/extractJob", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("FilesExtractJob", localVarResponse);
@@ -2383,10 +2413,11 @@ namespace EssSharp.Api
         /// <param name="overwrite">&lt;p&gt;Overwrite existing file. Not applicable for folder.&lt;/p&gt; (optional, default to false)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task FilesExtractJobAsync(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ExtractJobResponse</returns>
+        public async System.Threading.Tasks.Task<ExtractJobResponse> FilesExtractJobAsync(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await FilesExtractJobWithHttpInfoAsync(body, overwrite, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<ExtractJobResponse> localVarResponse = await FilesExtractJobWithHttpInfoAsync(body, overwrite, operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -2397,8 +2428,8 @@ namespace EssSharp.Api
         /// <param name="overwrite">&lt;p&gt;Overwrite existing file. Not applicable for folder.&lt;/p&gt; (optional, default to false)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> FilesExtractJobWithHttpInfoAsync(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (ExtractJobResponse)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<ExtractJobResponse>> FilesExtractJobWithHttpInfoAsync(ZipFileDetails body, bool? overwrite = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'body' is set
             if (body == null)
@@ -2416,6 +2447,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/json"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -2463,7 +2495,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.PostAsync<Object>("/files/actions/extractJob", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.PostAsync<ExtractJobResponse>("/files/actions/extractJob", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -2483,10 +2515,10 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="zipFileName">Zip file path</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>string</returns>
-        public string FilesGetDatabasesFromLCMZip(string zipFileName, int operationIndex = 0)
+        /// <returns>List&lt;string&gt;</returns>
+        public List<string> FilesGetDatabasesFromLCMZip(string zipFileName, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<string> localVarResponse = FilesGetDatabasesFromLCMZipWithHttpInfo(zipFileName);
+            EssSharp.Client.ApiResponse<List<string>> localVarResponse = FilesGetDatabasesFromLCMZipWithHttpInfo(zipFileName);
             return localVarResponse.Data;
         }
 
@@ -2496,8 +2528,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="zipFileName">Zip file path</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of string</returns>
-        public EssSharp.Client.ApiResponse<string> FilesGetDatabasesFromLCMZipWithHttpInfo(string zipFileName, int operationIndex = 0)
+        /// <returns>ApiResponse of List&lt;string&gt;</returns>
+        public EssSharp.Client.ApiResponse<List<string>> FilesGetDatabasesFromLCMZipWithHttpInfo(string zipFileName, int operationIndex = 0)
         {
             // verify the required parameter 'zipFileName' is set
             if (zipFileName == null)
@@ -2558,7 +2590,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<string>("/files/getDatabasesFromLCMZip", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<List<string>>("/files/getDatabasesFromLCMZip", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("FilesGetDatabasesFromLCMZip", localVarResponse);
@@ -2578,10 +2610,10 @@ namespace EssSharp.Api
         /// <param name="zipFileName">Zip file path</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of string</returns>
-        public async System.Threading.Tasks.Task<string> FilesGetDatabasesFromLCMZipAsync(string zipFileName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of List&lt;string&gt;</returns>
+        public async System.Threading.Tasks.Task<List<string>> FilesGetDatabasesFromLCMZipAsync(string zipFileName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<string> localVarResponse = await FilesGetDatabasesFromLCMZipWithHttpInfoAsync(zipFileName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<List<string>> localVarResponse = await FilesGetDatabasesFromLCMZipWithHttpInfoAsync(zipFileName, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -2592,8 +2624,8 @@ namespace EssSharp.Api
         /// <param name="zipFileName">Zip file path</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (string)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<string>> FilesGetDatabasesFromLCMZipWithHttpInfoAsync(string zipFileName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (List&lt;string&gt;)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<List<string>>> FilesGetDatabasesFromLCMZipWithHttpInfoAsync(string zipFileName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'zipFileName' is set
             if (zipFileName == null)
@@ -2654,7 +2686,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<string>("/files/getDatabasesFromLCMZip", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<List<string>>("/files/getDatabasesFromLCMZip", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -3949,11 +3981,12 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="partNum">&lt;p&gt;Part number for partial file upload.&lt;/p&gt;</param>
         /// <param name="uploadId">&lt;p&gt;Upload ID of partial file upload initiation.&lt;/p&gt;</param>
+        /// <param name="stream">The bytes of the part to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>UploadFilePartResponse</returns>
-        public UploadFilePartResponse FilesUploadPart(string path, int partNum, string uploadId, int operationIndex = 0)
+        public UploadFilePartResponse FilesUploadPart(string path, int partNum, string uploadId, System.IO.Stream stream, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<UploadFilePartResponse> localVarResponse = FilesUploadPartWithHttpInfo(path, partNum, uploadId);
+            EssSharp.Client.ApiResponse<UploadFilePartResponse> localVarResponse = FilesUploadPartWithHttpInfo(path, partNum, uploadId, stream);
             return localVarResponse.Data;
         }
 
@@ -3964,9 +3997,10 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="partNum">&lt;p&gt;Part number for partial file upload.&lt;/p&gt;</param>
         /// <param name="uploadId">&lt;p&gt;Upload ID of partial file upload initiation.&lt;/p&gt;</param>
+        /// <param name="stream">The bytes of the part to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of UploadFilePartResponse</returns>
-        public EssSharp.Client.ApiResponse<UploadFilePartResponse> FilesUploadPartWithHttpInfo(string path, int partNum, string uploadId, int operationIndex = 0)
+        public EssSharp.Client.ApiResponse<UploadFilePartResponse> FilesUploadPartWithHttpInfo(string path, int partNum, string uploadId, System.IO.Stream stream, int operationIndex = 0)
         {
             // verify the required parameter 'path' is set
             if (path == null)
@@ -3980,9 +4014,16 @@ namespace EssSharp.Api
                 throw new EssSharp.Client.ApiException(400, "Missing required parameter 'uploadId' when calling FilesApi->FilesUploadPart");
             }
 
+            // verify the required parameter 'stream' is set
+            if (stream == null)
+            {
+                throw new EssSharp.Client.ApiException(400, "Missing required parameter 'stream' when calling FilesApi->FilesUploadPart");
+            }
+
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
             string[] _contentTypes = new string[] {
+                "application/octet-stream"
             };
 
             // to determine the Accept header
@@ -4007,6 +4048,7 @@ namespace EssSharp.Api
             localVarRequestOptions.PathParameters.Add("path", EssSharp.Client.ClientUtils.ParameterToString(path)); // path parameter
             localVarRequestOptions.QueryParameters.Add(EssSharp.Client.ClientUtils.ParameterToMultiMap("", "partNum", partNum));
             localVarRequestOptions.QueryParameters.Add(EssSharp.Client.ClientUtils.ParameterToMultiMap("", "uploadId", uploadId));
+            localVarRequestOptions.Data = stream;
 
             localVarRequestOptions.Operation = "FilesApi.FilesUploadPart";
             localVarRequestOptions.OperationIndex = operationIndex;
@@ -4055,12 +4097,13 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="partNum">&lt;p&gt;Part number for partial file upload.&lt;/p&gt;</param>
         /// <param name="uploadId">&lt;p&gt;Upload ID of partial file upload initiation.&lt;/p&gt;</param>
+        /// <param name="stream">The bytes of the part to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of UploadFilePartResponse</returns>
-        public async System.Threading.Tasks.Task<UploadFilePartResponse> FilesUploadPartAsync(string path, int partNum, string uploadId, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<UploadFilePartResponse> FilesUploadPartAsync(string path, int partNum, string uploadId, System.IO.Stream stream, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<UploadFilePartResponse> localVarResponse = await FilesUploadPartWithHttpInfoAsync(path, partNum, uploadId, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<UploadFilePartResponse> localVarResponse = await FilesUploadPartWithHttpInfoAsync(path, partNum, uploadId, stream, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -4071,10 +4114,11 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt;</param>
         /// <param name="partNum">&lt;p&gt;Part number for partial file upload.&lt;/p&gt;</param>
         /// <param name="uploadId">&lt;p&gt;Upload ID of partial file upload initiation.&lt;/p&gt;</param>
+        /// <param name="stream">The bytes of the part to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse (UploadFilePartResponse)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<UploadFilePartResponse>> FilesUploadPartWithHttpInfoAsync(string path, int partNum, string uploadId, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<UploadFilePartResponse>> FilesUploadPartWithHttpInfoAsync(string path, int partNum, string uploadId, System.IO.Stream stream, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'path' is set
             if (path == null)
@@ -4088,10 +4132,17 @@ namespace EssSharp.Api
                 throw new EssSharp.Client.ApiException(400, "Missing required parameter 'uploadId' when calling FilesApi->FilesUploadPart");
             }
 
+            // verify the required parameter 'stream' is set
+            if (stream == null)
+            {
+                throw new EssSharp.Client.ApiException(400, "Missing required parameter 'stream' when calling FilesApi->FilesUploadPart");
+            }
+
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
             string[] _contentTypes = new string[] {
+                "application/octet-stream"
             };
 
             // to determine the Accept header
@@ -4115,6 +4166,7 @@ namespace EssSharp.Api
             localVarRequestOptions.PathParameters.Add("path", EssSharp.Client.ClientUtils.ParameterToString(path)); // path parameter
             localVarRequestOptions.QueryParameters.Add(EssSharp.Client.ClientUtils.ParameterToMultiMap("", "partNum", partNum));
             localVarRequestOptions.QueryParameters.Add(EssSharp.Client.ClientUtils.ParameterToMultiMap("", "uploadId", uploadId));
+            localVarRequestOptions.Data = stream;
 
             localVarRequestOptions.Operation = "FilesApi.FilesUploadPart";
             localVarRequestOptions.OperationIndex = operationIndex;
@@ -4163,10 +4215,11 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="path"> (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void GetObjectStoreURI(string path = default, int operationIndex = 0)
+        /// <returns>string</returns>
+        public string GetObjectStoreURI(string path = default, int operationIndex = 0)
         {
-            GetObjectStoreURIWithHttpInfo(path);
+            EssSharp.Client.ApiResponse<string> localVarResponse = GetObjectStoreURIWithHttpInfo(path);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -4175,8 +4228,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="path"> (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> GetObjectStoreURIWithHttpInfo(string path = default, int operationIndex = 0)
+        /// <returns>ApiResponse of string</returns>
+        public EssSharp.Client.ApiResponse<string> GetObjectStoreURIWithHttpInfo(string path = default, int operationIndex = 0)
         {
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
@@ -4234,7 +4287,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Object>("/files/getobjectstoreuri", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<string>("/files/getobjectstoreuri", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("GetObjectStoreURI", localVarResponse);
@@ -4254,10 +4307,11 @@ namespace EssSharp.Api
         /// <param name="path"> (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task GetObjectStoreURIAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of string</returns>
+        public async System.Threading.Tasks.Task<string> GetObjectStoreURIAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await GetObjectStoreURIWithHttpInfoAsync(path, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<string> localVarResponse = await GetObjectStoreURIWithHttpInfoAsync(path, operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -4267,8 +4321,8 @@ namespace EssSharp.Api
         /// <param name="path"> (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> GetObjectStoreURIWithHttpInfoAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (string)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<string>> GetObjectStoreURIWithHttpInfoAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
@@ -4326,7 +4380,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/files/getobjectstoreuri", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<string>("/files/getobjectstoreuri", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -4346,10 +4400,11 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt; (optional, default to &quot;&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void GetUploadConfig(string path = default, int operationIndex = 0)
+        /// <returns>UploadConfiguration</returns>
+        public UploadConfiguration GetUploadConfig(string path = default, int operationIndex = 0)
         {
-            GetUploadConfigWithHttpInfo(path);
+            EssSharp.Client.ApiResponse<UploadConfiguration> localVarResponse = GetUploadConfigWithHttpInfo(path);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -4358,8 +4413,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt; (optional, default to &quot;&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> GetUploadConfigWithHttpInfo(string path = default, int operationIndex = 0)
+        /// <returns>ApiResponse of UploadConfiguration</returns>
+        public EssSharp.Client.ApiResponse<UploadConfiguration> GetUploadConfigWithHttpInfo(string path = default, int operationIndex = 0)
         {
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
@@ -4417,7 +4472,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Object>("/files/uploadconfig", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<UploadConfiguration>("/files/uploadconfig", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("GetUploadConfig", localVarResponse);
@@ -4437,10 +4492,11 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt; (optional, default to &quot;&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task GetUploadConfigAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of UploadConfiguration</returns>
+        public async System.Threading.Tasks.Task<UploadConfiguration> GetUploadConfigAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await GetUploadConfigWithHttpInfoAsync(path, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<UploadConfiguration> localVarResponse = await GetUploadConfigWithHttpInfoAsync(path, operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -4450,8 +4506,8 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt; (optional, default to &quot;&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> GetUploadConfigWithHttpInfoAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (UploadConfiguration)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<UploadConfiguration>> GetUploadConfigWithHttpInfoAsync(string path = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
@@ -4509,7 +4565,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/files/uploadconfig", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<UploadConfiguration>("/files/uploadconfig", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {

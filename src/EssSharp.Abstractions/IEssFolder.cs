@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
@@ -24,6 +25,37 @@ namespace EssSharp
         /// <param name="subfolderName" />
         /// <param name="cancellationToken" />
         public Task<IEssFolder> CreateSubfolderAsync( string subfolderName, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Starts the upload of a file in parts, which registers the file at the server and gives the upload that the parts are uploaded to and committed by.
+        /// </summary>
+        /// <param name="filename">The name of the file, which has no slash in it.</param>
+        /// <param name="overwrite">True to replace a file of that name, which the server deletes when the upload is created, not when it is committed; false to have the server refuse
+        /// the name of a file that the folder has.</param>
+        /// <returns>The upload. The file is not in the folder until the upload is committed, and the file that an overwriting upload replaces is not in it either: it stays
+        /// gone if the upload is aborted, or is never committed.</returns>
+        /// <exception cref="ArgumentException">The file name is blank or has a slash in it.</exception>
+        /// <exception cref="Exception">The server refused the request.</exception>
+        /// <remarks>The server refuses a name with a space in it, such as <c>sp ace.txt</c>, and one whose file type it does not support, such as <c>no_ext</c> and <c>x.TXT</c>.
+        /// The server can be asked to add the parts to a file that is there, but it makes the file of the parts alone and replaces the one that was there, so the
+        /// request is not made. Add to a file with <see cref="UploadFile(Stream, string, bool)"/>.</remarks>
+        public IEssFileUpload CreateUpload( string filename, bool overwrite = false );
+
+        /// <summary>
+        /// Asynchronously starts the upload of a file in parts, which registers the file at the server and gives the upload that the parts are uploaded to and committed by.
+        /// </summary>
+        /// <param name="filename">The name of the file, which has no slash in it.</param>
+        /// <param name="overwrite">True to replace a file of that name, which the server deletes when the upload is created, not when it is committed; false to have the server refuse
+        /// the name of a file that the folder has.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The upload. The file is not in the folder until the upload is committed, and the file that an overwriting upload replaces is not in it either: it stays
+        /// gone if the upload is aborted, or is never committed.</returns>
+        /// <exception cref="ArgumentException">The file name is blank or has a slash in it.</exception>
+        /// <exception cref="Exception">The server refused the request.</exception>
+        /// <remarks>The server refuses a name with a space in it, such as <c>sp ace.txt</c>, and one whose file type it does not support, such as <c>no_ext</c> and <c>x.TXT</c>.
+        /// The server can be asked to add the parts to a file that is there, but it makes the file of the parts alone and replaces the one that was there, so the
+        /// request is not made. Add to a file with <see cref="UploadFile(Stream, string, bool)"/>.</remarks>
+        public Task<IEssFileUpload> CreateUploadAsync( string filename, bool overwrite = false, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Gets the immediate file of this folder with the given <paramref name="filename" />.
@@ -76,6 +108,25 @@ namespace EssSharp
         /// <param name="nameFilter" />
         /// <param name="cancellationToken" />
         public Task<List<IEssFolder>> GetFoldersAsync( string nameFilter = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets what the server holds for a file that is uploaded to this folder: the size of the parts it asks for, and how many it takes, and how large a file it takes.
+        /// </summary>
+        /// <returns>The upload configuration.</returns>
+        /// <exception cref="Exception">The server refused the request.</exception>
+        /// <remarks>The server gives the largest file size of a folder that is there. For a folder that is not there it gives 0 for the size, and the rest of the
+        /// configuration all the same.</remarks>
+        public EssUploadConfiguration GetUploadConfiguration();
+
+        /// <summary>
+        /// Asynchronously gets what the server holds for a file that is uploaded to this folder: the size of the parts it asks for, and how many it takes, and how large a file it takes.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The upload configuration.</returns>
+        /// <exception cref="Exception">The server refused the request.</exception>
+        /// <remarks>The server gives the largest file size of a folder that is there. For a folder that is not there it gives 0 for the size, and the rest of the
+        /// configuration all the same.</remarks>
+        public Task<EssUploadConfiguration> GetUploadConfigurationAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Uploads a local file with the given <paramref name="path"/> to the server with the given <paramref name="filename"/>, 

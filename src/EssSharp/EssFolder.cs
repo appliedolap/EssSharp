@@ -124,6 +124,71 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        /// <returns>An <see cref="IEssFileUpload"/> object.</returns>
+        public IEssFileUpload CreateUpload( string filename, bool overwrite = false ) => CreateUploadAsync(filename, overwrite).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssFileUpload"/> object.</returns>
+        public async Task<IEssFileUpload> CreateUploadAsync( string filename, bool overwrite = false, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(filename) )
+                throw new ArgumentException("A file name is required to create an upload.", nameof(filename));
+
+            // A name with a slash is a path, which the server takes to be a folder inside this one, whose file this folder could not find after the upload.
+            if ( filename.IndexOf('/') >= 0 )
+                throw new ArgumentException($@"The file name ""{filename}"" has a slash in it. Upload the file to the folder that it is to be in.", nameof(filename));
+
+            try
+            {
+                var api = GetApi<FilesApi>();
+
+                // The server registers the file for a request of JSON that is empty, and for none other. It makes an upload that adds to a file that is there
+                // of the file of the parts alone, so no request to add is made.
+                if ( await api.FilesCreateUploadAsync($"{FullPath?.Trim('/')}/{filename}", overwrite, false, new object(), 0, cancellationToken).ConfigureAwait(false) is not { UploadId: { Length: > 0 } uploadId } )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return new EssFileUpload(this, filename, uploadId);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create the upload of file ""{filename}"" to folder ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssUploadConfiguration"/> object.</returns>
+        public EssUploadConfiguration GetUploadConfiguration() => GetUploadConfigurationAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssUploadConfiguration"/> object.</returns>
+        public async Task<EssUploadConfiguration> GetUploadConfigurationAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<FilesApi>();
+
+                if ( await api.GetUploadConfigAsync(FullPath, 0, cancellationToken).ConfigureAwait(false) is not { } configuration )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return new EssUploadConfiguration(
+                    configuration.UploadPartSizeInMB,
+                    configuration.MaxAllowedUploadPartSizeInGB,
+                    configuration.MaxNumAllowedParts,
+                    configuration.UploadeRetryCount,
+                    configuration.PurgePartsAfterDays,
+                    configuration.CleanUpPartsInterval,
+                    configuration.MinFileSize,
+                    configuration.MaxFileSize);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the upload configuration of folder ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>An <see cref="IEssFile"/> object.</returns>
         public IEssFile GetFile( string filename ) => GetFileAsync(filename)?.GetAwaiter().GetResult();
 
@@ -149,7 +214,7 @@ namespace EssSharp
 
         /// <inheritdoc />
         /// <returns>A list of <see cref="IEssFile"/> objects.</returns>
-        public List<IEssFile> GetFiles( string nameFilter = null ) => GetFilesAsync()?.GetAwaiter().GetResult();
+        public List<IEssFile> GetFiles( string nameFilter = null ) => GetFilesAsync(nameFilter)?.GetAwaiter().GetResult();
 
         /// <inheritdoc />
         /// <returns>A list of <see cref="IEssFile"/> objects.</returns>

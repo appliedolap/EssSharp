@@ -322,7 +322,7 @@ void (empty response body)
 
 <a id="filescreateupload"></a>
 # **FilesCreateUpload**
-> CreateFilePartUploadResponse FilesCreateUpload (string path, bool overwrite, bool append)
+> CreateFilePartUploadResponse FilesCreateUpload (string path, bool overwrite, bool append, Object body)
 
 Create Multipart File Upload
 
@@ -354,11 +354,12 @@ namespace Example
             var path = "path_example";  // string | <p>Catalog path of the folder to which you want to upload the file.</p>
             var overwrite = false;  // bool | <p>Overwrite if file exists?</p> (default to false)
             var append = false;  // bool | <p>Append to an existing file?</p> (default to false)
+            var body = null;  // Object | An empty object.
 
             try
             {
                 // Create Multipart File Upload
-                CreateFilePartUploadResponse result = apiInstance.FilesCreateUpload(path, overwrite, append);
+                CreateFilePartUploadResponse result = apiInstance.FilesCreateUpload(path, overwrite, append, body);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -379,7 +380,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Create Multipart File Upload
-    ApiResponse<CreateFilePartUploadResponse> response = apiInstance.FilesCreateUploadWithHttpInfo(path, overwrite, append);
+    ApiResponse<CreateFilePartUploadResponse> response = apiInstance.FilesCreateUploadWithHttpInfo(path, overwrite, append, body);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -399,6 +400,7 @@ catch (ApiException e)
 | **path** | **string** | &lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt; |  |
 | **overwrite** | **bool** | &lt;p&gt;Overwrite if file exists?&lt;/p&gt; | [default to false] |
 | **append** | **bool** | &lt;p&gt;Append to an existing file?&lt;/p&gt; | [default to false] |
+| **body** | **Object** | An empty object. |  |
 
 ### Return type
 
@@ -410,7 +412,7 @@ catch (ApiException e)
 
 ### HTTP request headers
 
- - **Content-Type**: Not defined
+ - **Content-Type**: application/json
  - **Accept**: application/json, application/xml
 
 
@@ -617,7 +619,7 @@ void (empty response body)
 
 <a id="filesextractjob"></a>
 # **FilesExtractJob**
-> void FilesExtractJob (ZipFileDetails body, bool? overwrite = null)
+> ExtractJobResponse FilesExtractJob (ZipFileDetails body, bool? overwrite = null)
 
 Extract Zip File Using a Job
 
@@ -652,7 +654,8 @@ namespace Example
             try
             {
                 // Extract Zip File Using a Job
-                apiInstance.FilesExtractJob(body, overwrite);
+                ExtractJobResponse result = apiInstance.FilesExtractJob(body, overwrite);
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -672,7 +675,10 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Extract Zip File Using a Job
-    apiInstance.FilesExtractJobWithHttpInfo(body, overwrite);
+    ApiResponse<ExtractJobResponse> response = apiInstance.FilesExtractJobWithHttpInfo(body, overwrite);
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -691,7 +697,7 @@ catch (ApiException e)
 
 ### Return type
 
-void (empty response body)
+[**ExtractJobResponse**](ExtractJobResponse.md)
 
 ### Authorization
 
@@ -700,7 +706,7 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: application/json, application/xml
- - **Accept**: Not defined
+ - **Accept**: application/json
 
 
 ### HTTP response details
@@ -714,7 +720,7 @@ void (empty response body)
 
 <a id="filesgetdatabasesfromlcmzip"></a>
 # **FilesGetDatabasesFromLCMZip**
-> string FilesGetDatabasesFromLCMZip (string zipFileName)
+> List&lt;string&gt; FilesGetDatabasesFromLCMZip (string zipFileName)
 
 Get database names from LCM zip file
 
@@ -748,7 +754,7 @@ namespace Example
             try
             {
                 // Get database names from LCM zip file
-                string result = apiInstance.FilesGetDatabasesFromLCMZip(zipFileName);
+                List<string> result = apiInstance.FilesGetDatabasesFromLCMZip(zipFileName);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -769,7 +775,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get database names from LCM zip file
-    ApiResponse<string> response = apiInstance.FilesGetDatabasesFromLCMZipWithHttpInfo(zipFileName);
+    ApiResponse<List<string>> response = apiInstance.FilesGetDatabasesFromLCMZipWithHttpInfo(zipFileName);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -790,7 +796,7 @@ catch (ApiException e)
 
 ### Return type
 
-**string**
+**List<string>**
 
 ### Authorization
 
@@ -1419,7 +1425,7 @@ catch (ApiException e)
 
 <a id="filesuploadpart"></a>
 # **FilesUploadPart**
-> UploadFilePartResponse FilesUploadPart (string path, int partNum, string uploadId)
+> UploadFilePartResponse FilesUploadPart (string path, int partNum, string uploadId, System.IO.Stream stream)
 
 Upload File Part
 
@@ -1451,11 +1457,12 @@ namespace Example
             var path = "path_example";  // string | <p>Catalog path of the folder to which you want to upload the file.</p>
             var partNum = 56;  // int | <p>Part number for partial file upload.</p>
             var uploadId = "uploadId_example";  // string | <p>Upload ID of partial file upload initiation.</p>
+            var stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes("/path/to/file.txt"));  // System.IO.Stream | The bytes of the part to upload.
 
             try
             {
                 // Upload File Part
-                UploadFilePartResponse result = apiInstance.FilesUploadPart(path, partNum, uploadId);
+                UploadFilePartResponse result = apiInstance.FilesUploadPart(path, partNum, uploadId, stream);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -1476,7 +1483,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Upload File Part
-    ApiResponse<UploadFilePartResponse> response = apiInstance.FilesUploadPartWithHttpInfo(path, partNum, uploadId);
+    ApiResponse<UploadFilePartResponse> response = apiInstance.FilesUploadPartWithHttpInfo(path, partNum, uploadId, stream);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -1496,6 +1503,7 @@ catch (ApiException e)
 | **path** | **string** | &lt;p&gt;Catalog path of the folder to which you want to upload the file.&lt;/p&gt; |  |
 | **partNum** | **int** | &lt;p&gt;Part number for partial file upload.&lt;/p&gt; |  |
 | **uploadId** | **string** | &lt;p&gt;Upload ID of partial file upload initiation.&lt;/p&gt; |  |
+| **stream** | **System.IO.Stream****System.IO.Stream** | The bytes of the part to upload. |  |
 
 ### Return type
 
@@ -1507,7 +1515,7 @@ catch (ApiException e)
 
 ### HTTP request headers
 
- - **Content-Type**: Not defined
+ - **Content-Type**: application/octet-stream
  - **Accept**: application/json, application/xml
 
 
@@ -1522,7 +1530,7 @@ catch (ApiException e)
 
 <a id="getobjectstoreuri"></a>
 # **GetObjectStoreURI**
-> void GetObjectStoreURI (string path = null)
+> string GetObjectStoreURI (string path = null)
 
 
 
@@ -1553,7 +1561,8 @@ namespace Example
 
             try
             {
-                apiInstance.GetObjectStoreURI(path);
+                string result = apiInstance.GetObjectStoreURI(path);
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -1572,7 +1581,10 @@ This returns an ApiResponse object which contains the response data, status code
 ```csharp
 try
 {
-    apiInstance.GetObjectStoreURIWithHttpInfo(path);
+    ApiResponse<string> response = apiInstance.GetObjectStoreURIWithHttpInfo(path);
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -1590,7 +1602,7 @@ catch (ApiException e)
 
 ### Return type
 
-void (empty response body)
+**string**
 
 ### Authorization
 
@@ -1611,7 +1623,7 @@ void (empty response body)
 
 <a id="getuploadconfig"></a>
 # **GetUploadConfig**
-> void GetUploadConfig (string path = null)
+> UploadConfiguration GetUploadConfig (string path = null)
 
 
 
@@ -1642,7 +1654,8 @@ namespace Example
 
             try
             {
-                apiInstance.GetUploadConfig(path);
+                UploadConfiguration result = apiInstance.GetUploadConfig(path);
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -1661,7 +1674,10 @@ This returns an ApiResponse object which contains the response data, status code
 ```csharp
 try
 {
-    apiInstance.GetUploadConfigWithHttpInfo(path);
+    ApiResponse<UploadConfiguration> response = apiInstance.GetUploadConfigWithHttpInfo(path);
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -1679,7 +1695,7 @@ catch (ApiException e)
 
 ### Return type
 
-void (empty response body)
+[**UploadConfiguration**](UploadConfiguration.md)
 
 ### Authorization
 

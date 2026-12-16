@@ -78,6 +78,10 @@ namespace EssSharp
 
         /// <summary>Groovy Script</summary>
         [Description("Groovy Script")]
-        Groovy = 17
+        Groovy = 17,
+
+        /// <summary>Extract zip file</summary>
+        [Description("Extract zip file")]
+        ExtractZip = 18
     }
 }

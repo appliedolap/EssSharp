@@ -193,6 +193,26 @@ namespace EssSharp
 
         #endregion
 
+        #region Internal Methods
+
+        /// <summary>
+        /// Waits for a job that the server started on its own account, such as the extraction of a zip file, and gives the job as the server has it when it has finished.
+        /// </summary>
+        /// <param name="server">The server.</param>
+        /// <param name="jobId">The ID of the job.</param>
+        /// <param name="cancellationToken" />
+        internal static async Task<EssJob> WaitForStartedJobAsync( EssServer server, long jobId, CancellationToken cancellationToken = default )
+        {
+            var waiting = new EssJob(new JobRecordBean { JobID = jobId }, server);
+
+            if ( await waiting.WaitForJobAsync(null, jobId, cancellationToken).ConfigureAwait(false) is not { } jobInfo )
+                throw new Exception("Failed to retrieve job information.");
+
+            return new EssJob(jobInfo, server);
+        }
+
+        #endregion
+
         #region Private Methods
 
         private async Task<JobRecordBean> WaitForJobAsync( JobsApi jobsApi, long jobId, CancellationToken cancellationToken = default )

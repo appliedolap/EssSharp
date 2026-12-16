@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.IO;
 using System.Threading.Tasks;
@@ -214,6 +215,68 @@ namespace EssSharp
             catch (Exception)
             {
                 throw;
+            }
+        }
+
+        /// <inheritdoc/>
+        public virtual IEssJob ExtractJob( bool overwrite = false ) => ExtractJobAsync(overwrite).GetAwaiter().GetResult();
+
+        /// <inheritdoc/>
+        public virtual async Task<IEssJob> ExtractJobAsync( bool overwrite = false, CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<FilesApi>();
+
+                if ( await api.FilesExtractJobAsync(new ZipFileDetails(FullPath), overwrite, 0, cancellationToken).ConfigureAwait(false) is not { JobID: > 0 } started )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return await EssJob.WaitForStartedJobAsync(_server, started.JobID, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to extract the zip file ""{Name}"" as a job. {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc/>
+        public virtual List<string> GetLcmDatabaseNames() => GetLcmDatabaseNamesAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc/>
+        public virtual async Task<List<string>> GetLcmDatabaseNamesAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<FilesApi>();
+
+                return await api.FilesGetDatabasesFromLCMZipAsync(FullPath, 0, cancellationToken).ConfigureAwait(false) ?? new List<string>();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the names of the databases of the LCM zip file ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc/>
+        public virtual string GetObjectStoreUri() => GetObjectStoreUriAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc/>
+        public virtual async Task<string> GetObjectStoreUriAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<FilesApi>();
+
+                // An answer with nothing in it reads as an empty string, which is no URI.
+                return await api.GetObjectStoreURIAsync(FullPath, 0, cancellationToken).ConfigureAwait(false) is { Length: > 0 } uri ? uri :
+                    throw new Exception("Received an empty or invalid response.");
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the object store URI of ""{Name}"". {e.Message}", e);
             }
         }
 
