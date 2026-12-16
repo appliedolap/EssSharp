@@ -5,7 +5,7 @@ namespace EssSharp
 {
     /// <summary>
     /// Describes a datasource, to make one or to change one. The server takes the whole of it, so a datasource that is changed
-    /// keeps nothing that the options leave out.
+    /// keeps nothing of what these options carry that they leave out. They do not carry all that a datasource has (see <see cref="IEssDatasource.Update(EssDatasourceOptions)"/>).
     /// </summary>
     public class EssDatasourceOptions
     {

@@ -74,8 +74,9 @@ namespace EssSharp
         /// Returns the columns of the datasource.
         /// </summary>
         /// <remarks>The datasources that <see cref="IEssServer.GetDatasources"/> and <see cref="IEssApplication.GetDatasources"/> give carry only what the server lists for a
-        /// datasource, which is its name, connection, type and query parameters. Its other properties, such as this one, are empty until it is read with
-        /// <see cref="IEssServer.GetDatasource(string)"/> or <see cref="IEssApplication.GetDatasource(string)"/>.</remarks>
+        /// datasource, which is its name, connection and type. Its other properties, such as this one, are empty until it is read with
+        /// <see cref="IEssServer.GetDatasource(string)"/> or <see cref="IEssApplication.GetDatasource(string)"/>. That includes the parameters of its query, which the server lists
+        /// as none for a datasource that has some.</remarks>
         public List<EssDatasourceColumn> Columns { get; }
 
         /// <summary>
@@ -124,22 +125,23 @@ namespace EssSharp
         /// <summary>
         /// Changes the datasource to what the options describe, and updates the properties of this object to what the server answers.
         /// </summary>
-        /// <param name="options">The options of the datasource. They stand for the whole datasource, so a property that they leave out is cleared, and they may leave out
-        /// the name or give the name of this datasource.</param>
+        /// <param name="options">The options of the datasource. They stand for the whole datasource, so a property of <see cref="EssDatasourceOptions"/> that they leave out is
+        /// cleared, and they may leave out the name or give the name of this datasource.</param>
         /// <exception cref="ArgumentNullException">The options are null.</exception>
         /// <exception cref="ArgumentException">The options give another name than that of this datasource, name no connection, or have a type that is <see cref="EssDatasourceType.UNKNOWN"/> or not one of
         /// <see cref="EssDatasourceType"/>, or a column or a parameter that is null, has no name, or has a type that is not one of <see cref="EssDatasourceColumnType"/>.</exception>
         /// <exception cref="Exception">The server refused the request.</exception>
         /// <remarks>The server ignores the name of the options, so it never renames a datasource. It replaces the whole of the datasource, refuses one that names no connection
         /// or a connection that is not there, and refuses a datasource that has no columns. For a datasource that is not there any longer, because another request deleted it,
-        /// the server makes it again.</remarks>
+        /// the server makes it again. The options carry only some of what a datasource has: not the widths of its columns or its headers, and not whether it skips hidden rows or
+        /// ignores records with errors. The server keeps the last two of a datasource of files for no request, so nothing is lost of those, but the others were not probed.</remarks>
         public void Update( EssDatasourceOptions options );
 
         /// <summary>
         /// Asynchronously changes the datasource to what the options describe, and updates the properties of this object to what the server answers.
         /// </summary>
-        /// <param name="options">The options of the datasource. They stand for the whole datasource, so a property that they leave out is cleared, and they may leave out
-        /// the name or give the name of this datasource.</param>
+        /// <param name="options">The options of the datasource. They stand for the whole datasource, so a property of <see cref="EssDatasourceOptions"/> that they leave out is
+        /// cleared, and they may leave out the name or give the name of this datasource.</param>
         /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
         /// <exception cref="ArgumentNullException">The options are null.</exception>
         /// <exception cref="ArgumentException">The options give another name than that of this datasource, name no connection, or have a type that is <see cref="EssDatasourceType.UNKNOWN"/> or not one of
@@ -147,7 +149,8 @@ namespace EssSharp
         /// <exception cref="Exception">The server refused the request.</exception>
         /// <remarks>The server ignores the name of the options, so it never renames a datasource. It replaces the whole of the datasource, refuses one that names no connection
         /// or a connection that is not there, and refuses a datasource that has no columns. For a datasource that is not there any longer, because another request deleted it,
-        /// the server makes it again.</remarks>
+        /// the server makes it again. The options carry only some of what a datasource has: not the widths of its columns or its headers, and not whether it skips hidden rows or
+        /// ignores records with errors. The server keeps the last two of a datasource of files for no request, so nothing is lost of those, but the others were not probed.</remarks>
         public Task UpdateAsync( EssDatasourceOptions options, CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -156,7 +159,7 @@ namespace EssSharp
         /// <param name="queryInfo">The query, which names the datasource or datasources it reads, as <c>SELECT STATE FROM datasource</c> does. Its delimiter and its parameters are not sent.</param>
         /// <param name="includeHeaders">True to have the first record be the names of the columns.</param>
         /// <param name="metadataOnly">True to have no record but the names of the columns.</param>
-        /// <returns>A <see cref="Stream"/> of the text that the server answers.</returns>
+        /// <returns>A <see cref="Stream"/> of the text that the server answers, which is read in full before the stream is given, so all of the records are held in memory.</returns>
         /// <exception cref="ArgumentNullException">The query information is null.</exception>
         /// <exception cref="ArgumentException">The query is blank.</exception>
         /// <exception cref="Exception">The server refused the request, or answered that it failed to run the query.</exception>
@@ -173,7 +176,7 @@ namespace EssSharp
         /// <param name="includeHeaders">True to have the first record be the names of the columns.</param>
         /// <param name="metadataOnly">True to have no record but the names of the columns.</param>
         /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-        /// <returns>A <see cref="Stream"/> of the text that the server answers.</returns>
+        /// <returns>A <see cref="Stream"/> of the text that the server answers, which is read in full before the stream is given, so all of the records are held in memory.</returns>
         /// <exception cref="ArgumentNullException">The query information is null.</exception>
         /// <exception cref="ArgumentException">The query is blank.</exception>
         /// <exception cref="Exception">The server refused the request, or answered that it failed to run the query.</exception>

@@ -4,7 +4,8 @@ namespace EssSharp
 {
     /// <summary>
     /// Describes a connection, to make one, to test one that is not made yet, or to change one. The server takes the whole of it, so a
-    /// connection that is changed keeps nothing that the options leave out.
+    /// connection that is changed keeps nothing of what these options carry that they leave out. They do not carry all that a connection has
+    /// (see <see cref="IEssDatasourceConnection.Update(EssDatasourceConnectionOptions)"/>).
     /// </summary>
     public class EssDatasourceConnectionOptions
     {

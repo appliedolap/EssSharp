@@ -381,6 +381,88 @@ namespace EssSharp.Test.Library
             Assert.Single(stub.Requests, request => RequestLine(request).StartsWith("GET " + _appRoot));
         }
 
+        [Fact(DisplayName = "DatasourceTests - GetDatasourcesAsync_OfTheServer_GetsEveryPage_UntilTheServerHasNoMore")]
+        public async Task GetDatasourcesAsync_OfTheServer_GetsEveryPage_UntilTheServerHasNoMore()
+        {
+            using var stub = Stub(refuse: line =>
+            {
+                if ( !line.StartsWith("GET " + _datasources + "?") )
+                    return null;
+
+                return line.Contains("offset=0")
+                    ? (HttpStatusCode.OK, @"{""items"":[{""name"":""One"",""connection"":""Conn"",""type"":""DB""},{""name"":""Two"",""connection"":""Conn"",""type"":""DB""}],""offset"":0,""limit"":2,""count"":2,""totalResults"":3,""hasMore"":true}")
+                    : (HttpStatusCode.OK, @"{""items"":[{""name"":""Three"",""connection"":""Conn"",""type"":""DB""}],""offset"":2,""limit"":2,""count"":1,""totalResults"":3,""hasMore"":false}");
+            });
+
+            var datasources = await GetServer(stub).GetDatasourcesAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal(new[] { "One", "Two", "Three" }, datasources.Select(datasource => datasource.Name));
+
+            var lines = stub.Requests.Select(RequestLine).Where(line => line.StartsWith("GET " + _datasources)).ToList();
+
+            Assert.Equal(2, lines.Count);
+            Assert.Contains("offset=0", lines[0]);
+            Assert.Contains("offset=2", lines[1]);
+        }
+
+        [Fact(DisplayName = "DatasourceTests - GetDatasourcesAsync_OfTheServer_StopsWhenAPageIsEmpty_ThoughTheServerSaysThereIsMore")]
+        public async Task GetDatasourcesAsync_OfTheServer_StopsWhenAPageIsEmpty_ThoughTheServerSaysThereIsMore()
+        {
+            using var stub = Stub(refuse: line => line.StartsWith("GET " + _datasources + "?") ? (HttpStatusCode.OK, @"{""items"":[],""offset"":0,""limit"":50,""count"":0,""totalResults"":9,""hasMore"":true}") : null);
+
+            Assert.Empty(await GetServer(stub).GetDatasourcesAsync(TestContext.Current.CancellationToken));
+            Assert.Single(stub.Requests, request => RequestLine(request).StartsWith("GET " + _datasources));
+        }
+
+        [Fact(DisplayName = "DatasourceTests - GetDatasourcesAsync_OfTheServer_WhenTheServerRefuses_NamesTheServer")]
+        public async Task GetDatasourcesAsync_OfTheServer_WhenTheServerRefuses_NamesTheServer()
+        {
+            using var stub = Stub(refuse: line => line.StartsWith("GET " + _datasources + "?") ? (HttpStatusCode.BadRequest, @"{""errorMessage"":""Not for you."",""errorCode"":1}") : null);
+
+            var exception = await Assert.ThrowsAsync<Exception>(() => GetServer(stub).GetDatasourcesAsync(TestContext.Current.CancellationToken));
+
+            Assert.StartsWith("Unable to get the datasources of server", exception.Message);
+            Assert.Contains("Not for you.", exception.Message);
+        }
+
+        [Theory(DisplayName = "DatasourceTests - GetDatasourceAsync_OfAnApplication_GivenABlankName_Throws_AndAsksTheServerNothing"), InlineData(null), InlineData(""), InlineData("  ")]
+        public async Task GetDatasourceAsync_OfAnApplication_GivenABlankName_Throws_AndAsksTheServerNothing( string name )
+        {
+            using var stub = Stub();
+
+            var application = await GetApplicationAsync(stub);
+
+            stub.Requests.Clear();
+
+            var exception = await Assert.ThrowsAsync<ArgumentException>(() => application.GetDatasourceAsync(name, TestContext.Current.CancellationToken));
+
+            Assert.Equal("datasourceName", exception.ParamName);
+            Assert.Empty(stub.Requests);
+        }
+
+        [Theory(DisplayName = "DatasourceTests - CreateDatasourceAsync_WhenTheServerMadeTheDatasourceButItCannotBeRead_SaysItWasMade_AndNotThatItFailed"), InlineData(false), InlineData(true)]
+        public async Task CreateDatasourceAsync_WhenTheServerMadeTheDatasourceButItCannotBeRead_SaysItWasMade_AndNotThatItFailed( bool application )
+        {
+            using var stub = Stub(refuse: line => line.StartsWith("GET " + (application ? _appRoot : _datasources) + "/") ? (HttpStatusCode.BadRequest, @"{""errorMessage"":""No datasource exists with name 'Made'."",""errorCode"":1}") : null);
+
+            var ct = TestContext.Current.CancellationToken;
+
+            var exception = await Assert.ThrowsAsync<Exception>(async () =>
+            {
+                if ( application )
+                    await (await GetApplicationAsync(stub)).CreateDatasourceAsync(DbOptions("Made"), ct);
+                else
+                    await GetServer(stub).CreateDatasourceAsync(DbOptions("Made"), ct);
+            });
+
+            // The server has the datasource, so a caller who read "Unable to create" would try again and be refused for the name.
+            Assert.StartsWith(@"The datasource ""Made"" ", exception.Message);
+            Assert.Contains("was made, but it cannot be read.", exception.Message);
+            Assert.Contains("No datasource exists with name 'Made'.", exception.Message);
+            Assert.DoesNotContain("Unable to create", exception.Message);
+            Assert.Single(stub.Requests, request => request.StartsWith("POST "));
+        }
+
         [Fact(DisplayName = "DatasourceTests - GetDatasources_IsTheSyncCounterOfGetDatasourcesAsync_AndGetDatasource_OfGetDatasourceAsync")]
         public async Task GetDatasources_IsTheSyncCounterOfGetDatasourcesAsync_AndGetDatasource_OfGetDatasourceAsync()
         {

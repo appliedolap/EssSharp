@@ -78,7 +78,7 @@ namespace EssSharp
         public EssDatasourceColumnType Type { get; set; } = EssDatasourceColumnType.STRING;
 
         /// <summary>
-        /// Gets or sets the position of the column in the source, from 1. The server gives -1 to a column that was made without one.
+        /// Gets or sets the position of the column in the source, from 1. A column that is made without one has -1, which the library sends and the server keeps.
         /// </summary>
         public int Index { get; set; } = -1;
 

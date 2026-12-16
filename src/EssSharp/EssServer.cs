@@ -402,14 +402,22 @@ namespace EssSharp
             try
             {
                 await GetApi<GlobalConnectionsApi>().GlobalConnectionsCreateConnectionAsync(body, 0, cancellationToken).ConfigureAwait(false);
-
-                // The server answers nothing, and keeps the name trimmed.
-                return await GetConnectionAsync(body.Name.Trim(), cancellationToken).ConfigureAwait(false);
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to create connection ""{body.Name}"" on server ""{Name}"". {e.Message}", e);
+            }
+
+            // The server answers nothing, and keeps the name trimmed. What is made stays made if it cannot be read, which the message says, so that a caller does not try again.
+            try
+            {
+                return await GetConnectionAsync(body.Name.Trim(), cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"The connection ""{body.Name}"" on server ""{Name}"" was made, but it cannot be read. {e.Message}", e);
             }
         }
 
@@ -424,14 +432,22 @@ namespace EssSharp
             try
             {
                 await GetApi<GlobalDatasourcesApi>().GlobalDatasourcesCreateDatasourceAsync(body, 0, cancellationToken).ConfigureAwait(false);
-
-                // The server answers nothing, and keeps the name trimmed.
-                return await GetDatasourceAsync(body.Name.Trim(), cancellationToken).ConfigureAwait(false);
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to create datasource ""{body.Name}"" on server ""{Name}"". {e.Message}", e);
+            }
+
+            // The server answers nothing, and keeps the name trimmed. What is made stays made if it cannot be read, which the message says, so that a caller does not try again.
+            try
+            {
+                return await GetDatasourceAsync(body.Name.Trim(), cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"The datasource ""{body.Name}"" on server ""{Name}"" was made, but it cannot be read. {e.Message}", e);
             }
         }
 
@@ -793,15 +809,32 @@ namespace EssSharp
         {
             try
             {
-                var api = GetApi<GlobalDatasourcesApi>();
-                var dataSource = await api.GlobalDatasourcesGetDatasourcesAsync(null, null, 0, cancellationToken).ConfigureAwait(false);
+                var api         = GetApi<GlobalDatasourcesApi>();
+                var datasources = new List<IEssDatasource>();
+                var offset      = 0;
 
-                return dataSource?.ToEssSharpList(this) ?? new List<IEssDatasource>();
+                // The server lists fifty at a time.
+                while ( true )
+                {
+                    if ( await api.GlobalDatasourcesGetDatasourcesAsync(offset, null, 0, cancellationToken).ConfigureAwait(false) is not { } page )
+                        return datasources;
+
+                    datasources.AddRange(page.ToEssSharpList(this));
+
+                    if ( !page.HasMore || page.Items is not { Count: > 0 } )
+                        return datasources;
+
+                    offset += page.Items.Count;
+
+                    // A server that says there is more after the last one it has would have this ask for ever.
+                    if ( page.TotalResults > 0 && offset >= page.TotalResults )
+                        return datasources;
+                }
             }
             catch ( OperationCanceledException ) { throw; }
-            catch 
+            catch ( Exception e )
             {
-                throw;
+                throw new Exception($@"Unable to get the datasources of server ""{Name}"". {e.Message}", e);
             }
         }
 

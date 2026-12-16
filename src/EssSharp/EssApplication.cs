@@ -542,14 +542,22 @@ namespace EssSharp
             try
             {
                 await GetApi<ApplicationConnectionsApi>().ApplicationConnectionsCreateConnectionAsync(Name, body, 0, cancellationToken).ConfigureAwait(false);
-
-                // The server answers nothing, and keeps the name trimmed.
-                return await GetConnectionAsync(body.Name.Trim(), cancellationToken).ConfigureAwait(false);
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to create connection ""{body.Name}"" of application ""{Name}"". {e.Message}", e);
+            }
+
+            // The server answers nothing, and keeps the name trimmed. What is made stays made if it cannot be read, which the message says, so that a caller does not try again.
+            try
+            {
+                return await GetConnectionAsync(body.Name.Trim(), cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"The connection ""{body.Name}"" of application ""{Name}"" was made, but it cannot be read. {e.Message}", e);
             }
         }
 
@@ -564,14 +572,22 @@ namespace EssSharp
             try
             {
                 await GetApi<ApplicationDatasourcesApi>().ApplicationDatasourcesCreateDatasourceAsync(Name, body, 0, cancellationToken).ConfigureAwait(false);
-
-                // The server answers nothing, and keeps the name trimmed.
-                return await GetDatasourceAsync(body.Name.Trim(), cancellationToken).ConfigureAwait(false);
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to create datasource ""{body.Name}"" of application ""{Name}"". {e.Message}", e);
+            }
+
+            // The server answers nothing, and keeps the name trimmed. What is made stays made if it cannot be read, which the message says, so that a caller does not try again.
+            try
+            {
+                return await GetDatasourceAsync(body.Name.Trim(), cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"The datasource ""{body.Name}"" of application ""{Name}"" was made, but it cannot be read. {e.Message}", e);
             }
         }
 
@@ -655,6 +671,9 @@ namespace EssSharp
         /// <returns>An <see cref="EssApplicationDatasource"/> object.</returns>
         public async Task<IEssApplicationDatasource> GetDatasourceAsync( string datasourceName, CancellationToken cancellationToken = default )
         {
+            if ( string.IsNullOrWhiteSpace(datasourceName) )
+                throw new ArgumentException($"A datasource name is required to get an {nameof(EssApplicationDatasource)}.", nameof(datasourceName));
+
             try
             {
                 if ( await GetApi<ApplicationDatasourcesApi>().ApplicationDatasourcesGetDatasourceDetailsAsync(Name, datasourceName, 0, cancellationToken).ConfigureAwait(false) is not { } datasource )

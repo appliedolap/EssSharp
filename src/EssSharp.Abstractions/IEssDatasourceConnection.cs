@@ -163,26 +163,32 @@ namespace EssSharp
         /// <summary>
         /// Changes the connection to what the options describe, and updates the properties of this object to what the server answers.
         /// </summary>
-        /// <param name="options">The options of the connection. They stand for the whole connection, so a property that they leave out is cleared, and they may leave
-        /// out the name or give the name of this connection.</param>
+        /// <param name="options">The options of the connection. They stand for the whole connection, so a property of <see cref="EssDatasourceConnectionOptions"/> that they leave
+        /// out is cleared, and they may leave out the name or give the name of this connection.</param>
         /// <exception cref="ArgumentNullException">The options are null.</exception>
         /// <exception cref="ArgumentException">The options give another name than that of this connection, or a type that is <see cref="EssDatasourceConnectionType.UNKNOWN"/> or not one of its enumeration, or a subtype that is not one of its enumeration.</exception>
         /// <exception cref="Exception">The server refused the request.</exception>
         /// <remarks>The server ignores the name of the options, so it never renames a connection. It replaces the whole of the connection. For a connection that is not there
-        /// any longer, because another request deleted it, the server makes it again.</remarks>
+        /// any longer, because another request deleted it, the server makes it again. The options carry only some of what a connection has. A connection to files keeps no
+        /// timeout of a transfer, region, URL or other property that the options leave out, for the server never keeps them for such a connection, so nothing is lost of those. The
+        /// connections of the AI that the server makes have properties that the options cannot give (the credentials of their chat and vector models, the models, the region and the
+        /// like), which were not probed, so do not change one with the options.</remarks>
         public void Update( EssDatasourceConnectionOptions options );
 
         /// <summary>
         /// Asynchronously changes the connection to what the options describe, and updates the properties of this object to what the server answers.
         /// </summary>
-        /// <param name="options">The options of the connection. They stand for the whole connection, so a property that they leave out is cleared, and they may leave
-        /// out the name or give the name of this connection.</param>
+        /// <param name="options">The options of the connection. They stand for the whole connection, so a property of <see cref="EssDatasourceConnectionOptions"/> that they leave
+        /// out is cleared, and they may leave out the name or give the name of this connection.</param>
         /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
         /// <exception cref="ArgumentNullException">The options are null.</exception>
         /// <exception cref="ArgumentException">The options give another name than that of this connection, or a type that is <see cref="EssDatasourceConnectionType.UNKNOWN"/> or not one of its enumeration, or a subtype that is not one of its enumeration.</exception>
         /// <exception cref="Exception">The server refused the request.</exception>
         /// <remarks>The server ignores the name of the options, so it never renames a connection. It replaces the whole of the connection. For a connection that is not there
-        /// any longer, because another request deleted it, the server makes it again.</remarks>
+        /// any longer, because another request deleted it, the server makes it again. The options carry only some of what a connection has. A connection to files keeps no
+        /// timeout of a transfer, region, URL or other property that the options leave out, for the server never keeps them for such a connection, so nothing is lost of those. The
+        /// connections of the AI that the server makes have properties that the options cannot give (the credentials of their chat and vector models, the models, the region and the
+        /// like), which were not probed, so do not change one with the options.</remarks>
         public Task UpdateAsync( EssDatasourceConnectionOptions options, CancellationToken cancellationToken = default );
 
         /// <summary>

@@ -181,6 +181,29 @@ namespace EssSharp.Test.Library
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => server.TestConnectionAsync(FileOptions("Cancelled"), false, source.Token));
         }
 
+        [Theory(DisplayName = "ConnectionTests - CreateConnectionAsync_WhenTheServerMadeTheConnectionButItCannotBeRead_SaysItWasMade_AndNotThatItFailed"), InlineData(false), InlineData(true)]
+        public async Task CreateConnectionAsync_WhenTheServerMadeTheConnectionButItCannotBeRead_SaysItWasMade_AndNotThatItFailed( bool application )
+        {
+            using var stub = Stub(refuse: line => line.StartsWith("GET " + (application ? _appRoot : _connections) + "/") ? (HttpStatusCode.BadRequest, @"{""errorMessage"":""No connection exists with name 'Made'."",""errorCode"":1}") : null);
+
+            var ct = TestContext.Current.CancellationToken;
+
+            var exception = await Assert.ThrowsAsync<Exception>(async () =>
+            {
+                if ( application )
+                    await (await GetApplicationAsync(stub)).CreateConnectionAsync(FileOptions("Made"), ct);
+                else
+                    await GetServer(stub).CreateConnectionAsync(FileOptions("Made"), ct);
+            });
+
+            // The server has the connection, so a caller who read "Unable to create" would try again and be refused for the name.
+            Assert.StartsWith(@"The connection ""Made"" ", exception.Message);
+            Assert.Contains("was made, but it cannot be read.", exception.Message);
+            Assert.Contains("No connection exists with name 'Made'.", exception.Message);
+            Assert.DoesNotContain("Unable to create", exception.Message);
+            Assert.Single(stub.Requests, request => request.StartsWith("POST "));
+        }
+
         [Fact(DisplayName = "ConnectionTests - CreateConnection_AndTestConnection_AreTheSyncCountersOfTheAsyncMembers")]
         public async Task CreateConnection_AndTestConnection_AreTheSyncCountersOfTheAsyncMembers()
         {

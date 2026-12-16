@@ -142,6 +142,7 @@ namespace EssSharp.Integration
                 var wallet = await file.UploadWalletAsync(new MemoryStream(new byte[] { 80, 75, 3, 4, 0, 255, 128, 7 }), Token);
 
                 Assert.Equal($"/system/wallets/{FileName}", wallet);
+                Assert.Equal(new[] { "wallet.zip" }, (await (await server.GetFolderAsync(wallet, Token)).GetFilesAsync(cancellationToken: Token)).Select(item => item.Name));
 
                 // Nothing depends on a connection that was made here, and the server answers no connection for one it does not have.
                 Assert.Empty(await file.GetDependentConnectionsAsync(Token));
@@ -219,6 +220,7 @@ namespace EssSharp.Integration
 
                 Assert.Equal(0, workbook.HeaderRow);
                 Assert.Equal("Data", workbook.Sheet);
+                Assert.Equal(1L, workbook.StartRow);
                 Assert.Equal(EssDatasourceType.EXCELFILE, workbook.DatasourceType);
 
                 // A datasource of a cube names the application and the cube it reads, over a connection to Essbase.
@@ -331,6 +333,14 @@ namespace EssSharp.Integration
                 Assert.Equal(new[] { ("state", EssDatasourceColumnType.STRING, "Ohio", true, 1, false, (string)null), ("month", EssDatasourceColumnType.LONG, null, false, 2, true, "CurMonth") },
                              parameterized.QueryParameters.OrderBy(parameter => parameter.Index).Select(parameter => (parameter.Name, parameter.Type, parameter.DefaultValue, parameter.Required, parameter.Index, parameter.UseSubVariable, parameter.SubVariableName)));
 
+                // The list of datasources has the name, the type and the connection of a datasource, and neither its columns nor the parameters of its query, which the server
+                // lists as none for a datasource that has some.
+                var listed = (await server.GetDatasourcesAsync(Token)).Single(candidate => candidate.Name == Prefix + "dbp");
+
+                Assert.Equal((EssDatasourceType.DB, SampleBasic), (listed.DatasourceType, listed.ConnectionName));
+                Assert.Empty(listed.Columns);
+                Assert.Empty(listed.QueryParameters);
+
                 await parameterized.DeleteAsync(Token);
 
                 // A query that names the datasource streams its records as comma separated values, with every value quoted, and the names of the columns first when they are asked for.
@@ -376,7 +386,7 @@ namespace EssSharp.Integration
 
             await RunAsync(server, async () =>
             {
-                var global      = await server.CreateConnectionAsync(new EssDatasourceConnectionOptions(FileName, EssDatasourceConnectionType.FILE) { Path = "/shared" }, Token);
+                await server.CreateConnectionAsync(new EssDatasourceConnectionOptions(FileName, EssDatasourceConnectionType.FILE) { Path = "/shared" }, Token);
                 var application = await server.CreateApplicationAsync(Application, "Placeholder", cancellationToken: Token);
 
                 Assert.Empty(await application.GetConnectionsAsync(Token));
@@ -389,7 +399,11 @@ namespace EssSharp.Integration
                 Assert.Same(application, connection.Application);
                 Assert.Equal(OnlyHere, onlyHere.Name);
                 Assert.Equal(("/gallery", "Of the application"), (connection.Path, connection.Description));
-                Assert.Equal(("/shared", string.Empty), (global.Path, global.Description ?? string.Empty));
+
+                // The connection of the server of that name is as it was made: the one of the application did not change it, as the server reads it.
+                var ofServer = await server.GetConnectionAsync(FileName, Token);
+
+                Assert.Equal(("/shared", string.Empty), (ofServer.Path, ofServer.Description ?? string.Empty));
                 Assert.Equal(new[] { FileName, OnlyHere }, (await application.GetConnectionsAsync(Token)).Select(candidate => candidate.Name).Order(StringComparer.Ordinal));
                 Assert.DoesNotContain(OnlyHere, await ConnectionNamesAsync(server));
 

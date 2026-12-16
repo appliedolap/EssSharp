@@ -158,8 +158,8 @@ namespace EssSharp
         /// <exception cref="ArgumentException">The name is blank, the type is <see cref="EssDatasourceConnectionType.UNKNOWN"/> or not one of its enumeration, or the subtype is not one of its enumeration.</exception>
         /// <exception cref="Exception">The server refused the request.</exception>
         /// <remarks>The server trims the name, and refuses one that has a dot, a slash, a question mark, a quote or a semicolon, or another connection's name. It connects
-        /// a connection to a database to make it, and refuses one that it cannot reach with the message of the database, but it does not connect the others. It keeps no
-        /// password in the connection that it gives back.</remarks>
+        /// a connection to a database to make it, and refuses one that it cannot reach with the message of the database, but it does not connect the others. The connection that the library
+        /// gives has no password to read.</remarks>
         public IEssDatasourceConnection CreateConnection( EssDatasourceConnectionOptions options );
 
         /// <summary>
@@ -172,8 +172,8 @@ namespace EssSharp
         /// <exception cref="ArgumentException">The name is blank, the type is <see cref="EssDatasourceConnectionType.UNKNOWN"/> or not one of its enumeration, or the subtype is not one of its enumeration.</exception>
         /// <exception cref="Exception">The server refused the request.</exception>
         /// <remarks>The server trims the name, and refuses one that has a dot, a slash, a question mark, a quote or a semicolon, or another connection's name. It connects
-        /// a connection to a database to make it, and refuses one that it cannot reach with the message of the database, but it does not connect the others. It keeps no
-        /// password in the connection that it gives back.</remarks>
+        /// a connection to a database to make it, and refuses one that it cannot reach with the message of the database, but it does not connect the others. The connection that the library
+        /// gives has no password to read.</remarks>
         public Task<IEssDatasourceConnection> CreateConnectionAsync( EssDatasourceConnectionOptions options, CancellationToken cancellationToken = default );
 
         /// <summary>
