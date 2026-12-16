@@ -618,6 +618,25 @@ namespace EssSharp
             Application.ExportCubeToWorkbookAsync(Name, options, cancellationToken);
 
         /// <inheritdoc />
+        public void ExportQueryTracking( string fileName ) => ExportQueryTrackingAsync(fileName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task ExportQueryTrackingAsync( string fileName, CancellationToken cancellationToken = default )
+        {
+            RequireQueryTrackingFileName(fileName);
+
+            try
+            {
+                await GetApi<DatabaseSettingsAndStatisticsApi>().DatabaseSettingsStatisticsExportQueryDataAsync(Application.Name, Name, new QueryTrackingInputs(fileName), 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to export the query tracking of cube ""{Name}"" to ""{fileName}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public EssAiQueryResult GenerateMdxFromNaturalLanguage( string query, string profileName, EssAiQueryOptions options = null ) =>
             GenerateMdxFromNaturalLanguageAsync(query, profileName, options).GetAwaiter().GetResult();
 
@@ -1745,6 +1764,25 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public void ImportQueryTracking( string fileName ) => ImportQueryTrackingAsync(fileName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task ImportQueryTrackingAsync( string fileName, CancellationToken cancellationToken = default )
+        {
+            RequireQueryTrackingFileName(fileName);
+
+            try
+            {
+                await GetApi<DatabaseSettingsAndStatisticsApi>().DatabaseSettingsStatisticsImportQueryDataAsync(Application.Name, Name, new QueryTrackingInputs(fileName), 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to import the query tracking of cube ""{Name}"" from ""{fileName}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>true if scenarios are enabled, else false</returns>
         public bool IsScenariosEnabled() => IsScenariosEnabledAsync().GetAwaiter().GetResult();
 
@@ -1872,6 +1910,27 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public void SetActiveAlias( string aliasTableName ) => SetActiveAliasAsync(aliasTableName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task SetActiveAliasAsync( string aliasTableName, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(aliasTableName) )
+                throw new ArgumentException("A name is required to set the active alias table of a cube.", nameof(aliasTableName));
+
+            try
+            {
+                // The server answers with nothing, though the document says it answers with the alias tables.
+                await GetApi<ApplicationsApi>().SetActiveAliasAsync(applicationName: Application.Name, databaseName: Name, aliasTableName: aliasTableName, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to set the active alias table of cube ""{Name}"" to ""{aliasTableName}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public void Start() => StartAsync().GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -1882,6 +1941,62 @@ namespace EssSharp
 
         /// <inheritdoc />
         public Task StopAsync( CancellationToken cancellationToken = default ) => PerformOperationAsync(CubeAction.Stop, cancellationToken);
+
+        /// <inheritdoc />
+        public void UpdateSettings( IEnumerable<KeyValuePair<string, object>> changes ) => UpdateSettingsAsync(changes).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task UpdateSettingsAsync( IEnumerable<KeyValuePair<string, object>> changes, CancellationToken cancellationToken = default )
+        {
+            var patch = changes.ToPatch();
+
+            try
+            {
+                await GetApi<DatabaseSettingsAndStatisticsApi>().DatabaseSettingsStatisticsUpdateSettingsAsync(Application.Name, Name, patch, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to update the settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void UpdateOutlineSettings( IEnumerable<KeyValuePair<string, object>> changes ) => UpdateOutlineSettingsAsync(changes).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task UpdateOutlineSettingsAsync( IEnumerable<KeyValuePair<string, object>> changes, CancellationToken cancellationToken = default )
+        {
+            var patch = changes.ToPatch();
+
+            try
+            {
+                var api   = GetApi<DatabaseSettingsAndStatisticsApi>();
+                var named = new HashSet<string>(patch.Select(element => element.Path), StringComparer.Ordinal);
+
+                // The server writes the outline's case sensitivity, and an outline of block storage's automatic configuration, back as off in
+                // every update that does not set them on, so the update gives the values the outline has for the ones it does not name.
+                if ( !named.Contains(CaseSensitiveMembersPath) || !named.Contains(AutoConfigurePath) )
+                {
+                    if ( await api.DatabaseSettingsStatisticsGetOutlineSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { General: { } general } )
+                        throw new Exception("The server returned no general outline settings.");
+
+                    if ( !named.Contains(CaseSensitiveMembersPath) )
+                        patch.Add(new PatchElement(op: ReplaceOperation, path: CaseSensitiveMembersPath, value: general.CaseSensitiveMembers));
+
+                    // The server refuses to change the automatic configuration of an aggregate storage outline, after it has made the other changes.
+                    if ( !named.Contains(AutoConfigurePath) && !string.Equals(general.OutlineType, AggregateStorageOutlineType, StringComparison.OrdinalIgnoreCase) )
+                        patch.Add(new PatchElement(op: ReplaceOperation, path: AutoConfigurePath, value: general.AutoConfigure));
+                }
+
+                await api.DatabaseSettingsStatisticsUpdateOutlineSettingsAsync(Application.Name, Name, patch, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to update the outline settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
 
         #endregion
 
@@ -1952,6 +2067,41 @@ namespace EssSharp
         #endregion
 
         #region Private Methods
+
+        /// <summary>
+        /// The path of the setting of an outline that configures a block storage outline by itself.
+        /// </summary>
+        private const string AutoConfigurePath = "/general/autoConfigure";
+
+        /// <summary>
+        /// The path of the setting of an outline that makes the names of its members case sensitive.
+        /// </summary>
+        private const string CaseSensitiveMembersPath = "/general/caseSensitiveMembers";
+
+        /// <summary>
+        /// What the server names the type of an aggregate storage outline, where a block storage outline is <c>NORMAL</c>.
+        /// </summary>
+        private const string AggregateStorageOutlineType = "ASO";
+
+        /// <summary>
+        /// The only operation of a JSON patch that the server does to settings.
+        /// </summary>
+        private const string ReplaceOperation = "replace";
+
+        /// <summary>
+        /// Refuses a name of a query tracking file that is empty or has a path in it. The server writes a file in the folder of the cube
+        /// for a name, and for <c>../name.txt</c> it wrote the file in the folder of the application.
+        /// </summary>
+        /// <param name="fileName">The name of the file.</param>
+        /// <exception cref="ArgumentException">The name is empty or blank, or has a path separator in it.</exception>
+        private static void RequireQueryTrackingFileName( string fileName )
+        {
+            if ( string.IsNullOrWhiteSpace(fileName) )
+                throw new ArgumentException("A file name is required for the query tracking of a cube.", nameof(fileName));
+
+            if ( fileName.IndexOfAny(new[] { '/', '\\' }) >= 0 )
+                throw new ArgumentException($@"The file name ""{fileName}"" has a path separator in it. The query tracking file is in the folder of the cube, so give its name and not a path.", nameof(fileName));
+        }
 
         /// <summary />
         private enum CubeAction { Start, Stop }

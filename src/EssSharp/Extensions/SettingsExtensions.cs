@@ -229,5 +229,40 @@ namespace EssSharp
         }
 
         #endregion
+
+        #region Updates
+
+        /// <summary>
+        /// Returns the patch that replaces the value of each setting, in the order given, with the operation that the server does to settings.
+        /// </summary>
+        /// <param name="changes">The path of each setting, and its new value.</param>
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="ArgumentException">There are no changes, a path is empty or blank, or a value is null.</exception>
+        internal static List<PatchElement> ToPatch( this IEnumerable<KeyValuePair<string, object>> changes )
+        {
+            if ( changes is null )
+                throw new ArgumentNullException(nameof(changes), "Changes are required to update settings.");
+
+            var patch = new List<PatchElement>();
+
+            foreach ( var change in changes )
+            {
+                if ( string.IsNullOrWhiteSpace(change.Key) )
+                    throw new ArgumentException("A path is required to change a setting.", nameof(changes));
+
+                // The server takes a change with no value for no change, and answers that it has made it.
+                if ( change.Value is null )
+                    throw new ArgumentException($@"A value is required to change the setting ""{change.Key}"", as the server would take a change with none for no change.", nameof(changes));
+
+                patch.Add(new PatchElement(op: "replace", path: change.Key, value: change.Value));
+            }
+
+            if ( patch.Count == 0 )
+                throw new ArgumentException("At least one change is required to update settings.", nameof(changes));
+
+            return patch;
+        }
+
+        #endregion
     }
 }

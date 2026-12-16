@@ -948,6 +948,25 @@ namespace EssSharp
         /// <inheritdoc />
         public Task StopAsync( CancellationToken cancellationToken = default ) => PerformOperationAsync(ApplicationAction.Stop, cancellationToken);
 
+        /// <inheritdoc />
+        public void UpdateSettings( IEnumerable<KeyValuePair<string, object>> changes ) => UpdateSettingsAsync(changes).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task UpdateSettingsAsync( IEnumerable<KeyValuePair<string, object>> changes, CancellationToken cancellationToken = default )
+        {
+            var patch = changes.ToPatch();
+
+            try
+            {
+                await GetApi<ApplicationSettingsAndStatisticsApi>().ApplicationSettingsStatisticsUpdateSettingsAsync(Name, patch, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to update the settings of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
         #endregion
 
         #region Private Methods

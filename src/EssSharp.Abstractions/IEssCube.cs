@@ -355,6 +355,49 @@ namespace EssSharp
         public Task<Stream> ExportCubeToWorkbookAsync( EssJobExportExcelOptions options = null, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Exports the query tracking data of an aggregate storage cube to a text file in the cube's folder on the server.
+        /// </summary>
+        /// <param name="fileName">The name of the file to write in the folder of the cube on the server. It is a name, not a path.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or blank, or has a path separator (<c>/</c> or <c>\</c>) in it.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or one that is not an aggregate storage cube or does not track queries. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// Essbase chooses the aggregate views to materialize from the queries it has tracked, and does not keep them when the cube is refreshed or
+        /// restarted. They can be exported before, and <see cref="ImportQueryTracking"/> imports them after.
+        /// <list type="bullet">
+        /// <item>Only an aggregate storage cube tracks queries. The server refuses a block storage cube with <c>MaxL requires an aggregate storage
+        /// application for this operation</c>, and a cube whose query tracking is off (see <see cref="EssCubeGeneralSettings.QueryTracking"/>) with
+        /// <c>Query tracking is not enabled or no queries were executed since the last reset of the tracking data</c>.</item>
+        /// <item>The server writes the file in the folder of the cube, and replaces a file of that name without saying so. A cube that has tracked no
+        /// query is exported to a file that has nothing in it, which <see cref="ImportQueryTracking"/> refuses.</item>
+        /// <item>The server takes a name with a path in it, and wrote a file in the folder of the application for the name <c>../name.txt</c>. A name
+        /// that has a path separator in it is refused here.</item>
+        /// </list>
+        /// </remarks>
+        public void ExportQueryTracking( string fileName );
+
+        /// <summary>
+        /// Asynchronously exports the query tracking data of an aggregate storage cube to a text file in the cube's folder on the server.
+        /// </summary>
+        /// <param name="fileName">The name of the file to write in the folder of the cube on the server. It is a name, not a path.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty or blank, or has a path separator (<c>/</c> or <c>\</c>) in it.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or one that is not an aggregate storage cube or does not track queries. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// Essbase chooses the aggregate views to materialize from the queries it has tracked, and does not keep them when the cube is refreshed or
+        /// restarted. They can be exported before, and <see cref="ImportQueryTracking"/> imports them after.
+        /// <list type="bullet">
+        /// <item>Only an aggregate storage cube tracks queries. The server refuses a block storage cube with <c>MaxL requires an aggregate storage
+        /// application for this operation</c>, and a cube whose query tracking is off (see <see cref="EssCubeGeneralSettings.QueryTracking"/>) with
+        /// <c>Query tracking is not enabled or no queries were executed since the last reset of the tracking data</c>.</item>
+        /// <item>The server writes the file in the folder of the cube, and replaces a file of that name without saying so. A cube that has tracked no
+        /// query is exported to a file that has nothing in it, which <see cref="ImportQueryTracking"/> refuses.</item>
+        /// <item>The server takes a name with a path in it, and wrote a file in the folder of the application for the name <c>../name.txt</c>. A name
+        /// that has a path separator in it is refused here.</item>
+        /// </list>
+        /// </remarks>
+        public Task ExportQueryTrackingAsync( string fileName, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Generates an MDX query from natural language.
         /// </summary>
         /// <param name="query">The natural-language query.</param>
@@ -1135,6 +1178,47 @@ namespace EssSharp
         public Task<List<IEssCubeVariable>> GetVariablesAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Imports the query tracking data of an aggregate storage cube from a text file in the cube's folder on the server.
+        /// </summary>
+        /// <param name="fileName">The name of the file in the folder of the cube on the server, such as one that <see cref="ExportQueryTracking"/> wrote. It is a name, not a path.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or blank, or has a path separator (<c>/</c> or <c>\</c>) in it.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or one that is not an aggregate storage cube or does not track queries. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// Essbase chooses the aggregate views to materialize from the queries it has tracked, and does not keep them when the cube is refreshed or
+        /// restarted. <see cref="ExportQueryTracking"/> exports them before, and this imports them after.
+        /// <list type="bullet">
+        /// <item>Only an aggregate storage cube tracks queries. The server refuses a block storage cube with <c>MaxL requires an aggregate storage
+        /// application for this operation</c>, and a cube whose query tracking is off (see <see cref="EssCubeGeneralSettings.QueryTracking"/>) with
+        /// <c>Query tracking is not enabled or no queries were executed since the last reset of the tracking data</c>.</item>
+        /// <item>The server reads the file from the folder of the cube. It refuses a file it does not find with <c>Failed to open file [...]: file not found</c>,
+        /// and a file with nothing in it, such as the export of a cube that had tracked no query, with <c>Query tracking file [...] is empty</c>.</item>
+        /// <item>A name with a path separator in it is refused here, as for <see cref="ExportQueryTracking"/>.</item>
+        /// </list>
+        /// </remarks>
+        public void ImportQueryTracking( string fileName );
+
+        /// <summary>
+        /// Asynchronously imports the query tracking data of an aggregate storage cube from a text file in the cube's folder on the server.
+        /// </summary>
+        /// <param name="fileName">The name of the file in the folder of the cube on the server, such as one that <see cref="ExportQueryTracking"/> wrote. It is a name, not a path.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty or blank, or has a path separator (<c>/</c> or <c>\</c>) in it.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or one that is not an aggregate storage cube or does not track queries. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// Essbase chooses the aggregate views to materialize from the queries it has tracked, and does not keep them when the cube is refreshed or
+        /// restarted. <see cref="ExportQueryTracking"/> exports them before, and this imports them after.
+        /// <list type="bullet">
+        /// <item>Only an aggregate storage cube tracks queries. The server refuses a block storage cube with <c>MaxL requires an aggregate storage
+        /// application for this operation</c>, and a cube whose query tracking is off (see <see cref="EssCubeGeneralSettings.QueryTracking"/>) with
+        /// <c>Query tracking is not enabled or no queries were executed since the last reset of the tracking data</c>.</item>
+        /// <item>The server reads the file from the folder of the cube. It refuses a file it does not find with <c>Failed to open file [...]: file not found</c>,
+        /// and a file with nothing in it, such as the export of a cube that had tracked no query, with <c>Query tracking file [...] is empty</c>.</item>
+        /// <item>A name with a path separator in it is refused here, as for <see cref="ExportQueryTracking"/>.</item>
+        /// </list>
+        /// </remarks>
+        public Task ImportQueryTrackingAsync( string fileName, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Returns true if this cube has scenarios are enabled, else false
         /// </summary>
         public bool IsScenariosEnabled();
@@ -1156,6 +1240,31 @@ namespace EssSharp
         /// <param name="options">Options for loading data, includes data file, rule file, and whether to abort on error</param>
         /// <param name="cancellationToken"></param>
         public Task<IEssJob> LoadDataToCubeAsync( EssJobLoadDataOptions options, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Sets the active alias table of the cube.
+        /// </summary>
+        /// <param name="aliasTableName">The name of an alias table of the cube, such as one that <see cref="GetAliases"/> lists.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or blank.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or an alias table that the cube does not have (<c>Alias [Nope] does not exist for database [Basic]</c>). The message has the server's message in it.</exception>
+        /// <remarks>
+        /// The server compares the name without regard to case. It answers with nothing, and <see cref="GetActiveAlias"/> does not report the table that
+        /// was set: it answers as it did before.
+        /// </remarks>
+        public void SetActiveAlias( string aliasTableName );
+
+        /// <summary>
+        /// Asynchronously sets the active alias table of the cube.
+        /// </summary>
+        /// <param name="aliasTableName">The name of an alias table of the cube, such as one that <see cref="GetAliases"/> lists.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty or blank.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or an alias table that the cube does not have (<c>Alias [Nope] does not exist for database [Basic]</c>). The message has the server's message in it.</exception>
+        /// <remarks>
+        /// The server compares the name without regard to case. It answers with nothing, and <see cref="GetActiveAlias"/> does not report the table that
+        /// was set: it answers as it did before.
+        /// </remarks>
+        public Task SetActiveAliasAsync( string aliasTableName, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Renames the cube. The cube then has the new name.
@@ -1205,6 +1314,164 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task StopAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Changes settings of the cube, such as its description, its caches and whether it tracks queries.
+        /// </summary>
+        /// <param name="changes">The settings to change: the path of each setting, and its new value, which is a string, a number or a boolean.</param>
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="ArgumentException">There are no changes, a path is empty, or a value is null, which the server would take for no change.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or for a setting that cannot be changed. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// <para>
+        /// A key is the path of a setting as the server names it in its answer: a slash, the name of its group, a slash and the name of the
+        /// setting, such as <c>/general/description</c> or <c>/caches/indexCacheSetting</c>. Each change replaces the value of the setting. The
+        /// server does not do the other operations of a JSON patch (add, remove, test, move and copy).
+        /// </para>
+        /// <list type="bullet">
+        /// <item>It changes these settings of a block storage cube: <c>/general/description</c>, <c>/startup/allowUsersToStartDatabase</c>,
+        /// <c>/startup/startDatabaseWhenApplicationStarts</c>, <c>/calculation/aggregateMissingValues</c>, <c>/calculation/createBlocksOnEquations</c>,
+        /// <c>/calculation/twoPassCalculation</c>, <c>/buffers/dataRetrievalBufferSize</c>, <c>/buffers/dataRetrievalSortBufferSize</c>,
+        /// <c>/caches/indexCacheSetting</c>, <c>/caches/dataFileCacheSetting</c>, <c>/transactions/committedAccess</c>,
+        /// <c>/transactions/concurrencyWaitSeconds</c> and <c>/transactions/concurrencyPreImageAccess</c>, which it changes only while
+        /// <c>committedAccess</c> is on, and <c>/transactions/commitBlocks</c> and <c>/transactions/commitRows</c>, which it changes only while it is off.</item>
+        /// <item>It changes these of an aggregate storage cube: <c>/general/description</c>, <c>/general/queryTracking</c>,
+        /// <c>/buffers/dataRetrievalBufferSize</c> and <c>/buffers/dataRetrievalSortBufferSize</c>.</item>
+        /// <item>It refuses a path that is not one of those with <c>Following settings cannot be edited : /caches/indexPageSetting</c>, for a
+        /// setting that cannot be changed (such as the sizes a cache has in use, the index page size, and the query tracking of a block storage
+        /// cube) or that the cube does not have. A description of more than 80 characters is refused too.</item>
+        /// <item>It does not make the changes as one. It makes those it can and then refuses the rest, so an update that throws can have changed
+        /// some of its settings. An aggregate storage cube whose outline is empty refuses every update with <c>Database Outline Is Empty</c>, after it
+        /// has made it.</item>
+        /// <item>It does not refuse a value that it will not take. It answers as if it had made the change, and leaves the setting as it was: the
+        /// size of the data cache, memory locking of a cache, a retrieval buffer of 1000 or a sort buffer of 10000, the wait and pre-image access of
+        /// a cube that has no committed access, and the commit blocks and rows of one that has it, were kept as they were. Read the settings back
+        /// to see what was changed.</item>
+        /// <item>A wait of -1 seconds is stored as 2147483647, which is a wait with no end, and a wait of more than that is refused with no
+        /// message. Commit blocks or rows that are negative are refused with <c>implicit_commit must be between 0 and 4294967295 blocks/rows</c>.</item>
+        /// <item>A cache size below the smallest is stored as the smallest, which is 1048576 for the index cache and 33554432 for the data file
+        /// cache. A negative size is not refused either, and does harm: the server stored 0 for an index cache size of -1, and for the data
+        /// cache, and could not start the cube afterwards. Do not send a negative size.</item>
+        /// <item>Do not turn <c>/startup/allowUsersToStartDatabase</c> off. The server then refuses to load the cube for anyone, an
+        /// administrator included, with <c>Loading database X is not currently permitted</c>, so that the cube can no longer be read, started,
+        /// stopped or changed, not even to turn the setting on again, and restarting the application does not help. Deleting the cube is what
+        /// is left.</item>
+        /// <item>A stopped aggregate storage cube refuses the first update with <c>Client Commands are currently not being accepted</c>, and
+        /// is loaded by the server meanwhile, so that the update made again is made. Start the cube first.</item>
+        /// </list>
+        /// </remarks>
+        public void UpdateSettings( IEnumerable<KeyValuePair<string, object>> changes );
+
+        /// <summary>
+        /// Asynchronously changes settings of the cube, such as its description, its caches and whether it tracks queries.
+        /// </summary>
+        /// <param name="changes">The settings to change: the path of each setting, and its new value, which is a string, a number or a boolean.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="ArgumentException">There are no changes, a path is empty, or a value is null, which the server would take for no change.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or for a setting that cannot be changed. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// <para>
+        /// A key is the path of a setting as the server names it in its answer: a slash, the name of its group, a slash and the name of the
+        /// setting, such as <c>/general/description</c> or <c>/caches/indexCacheSetting</c>. Each change replaces the value of the setting. The
+        /// server does not do the other operations of a JSON patch (add, remove, test, move and copy).
+        /// </para>
+        /// <list type="bullet">
+        /// <item>It changes these settings of a block storage cube: <c>/general/description</c>, <c>/startup/allowUsersToStartDatabase</c>,
+        /// <c>/startup/startDatabaseWhenApplicationStarts</c>, <c>/calculation/aggregateMissingValues</c>, <c>/calculation/createBlocksOnEquations</c>,
+        /// <c>/calculation/twoPassCalculation</c>, <c>/buffers/dataRetrievalBufferSize</c>, <c>/buffers/dataRetrievalSortBufferSize</c>,
+        /// <c>/caches/indexCacheSetting</c>, <c>/caches/dataFileCacheSetting</c>, <c>/transactions/committedAccess</c>,
+        /// <c>/transactions/concurrencyWaitSeconds</c> and <c>/transactions/concurrencyPreImageAccess</c>, which it changes only while
+        /// <c>committedAccess</c> is on, and <c>/transactions/commitBlocks</c> and <c>/transactions/commitRows</c>, which it changes only while it is off.</item>
+        /// <item>It changes these of an aggregate storage cube: <c>/general/description</c>, <c>/general/queryTracking</c>,
+        /// <c>/buffers/dataRetrievalBufferSize</c> and <c>/buffers/dataRetrievalSortBufferSize</c>.</item>
+        /// <item>It refuses a path that is not one of those with <c>Following settings cannot be edited : /caches/indexPageSetting</c>, for a
+        /// setting that cannot be changed (such as the sizes a cache has in use, the index page size, and the query tracking of a block storage
+        /// cube) or that the cube does not have. A description of more than 80 characters is refused too.</item>
+        /// <item>It does not make the changes as one. It makes those it can and then refuses the rest, so an update that throws can have changed
+        /// some of its settings. An aggregate storage cube whose outline is empty refuses every update with <c>Database Outline Is Empty</c>, after it
+        /// has made it.</item>
+        /// <item>It does not refuse a value that it will not take. It answers as if it had made the change, and leaves the setting as it was: the
+        /// size of the data cache, memory locking of a cache, a retrieval buffer of 1000 or a sort buffer of 10000, the wait and pre-image access of
+        /// a cube that has no committed access, and the commit blocks and rows of one that has it, were kept as they were. Read the settings back
+        /// to see what was changed.</item>
+        /// <item>A wait of -1 seconds is stored as 2147483647, which is a wait with no end, and a wait of more than that is refused with no
+        /// message. Commit blocks or rows that are negative are refused with <c>implicit_commit must be between 0 and 4294967295 blocks/rows</c>.</item>
+        /// <item>A cache size below the smallest is stored as the smallest, which is 1048576 for the index cache and 33554432 for the data file
+        /// cache. A negative size is not refused either, and does harm: the server stored 0 for an index cache size of -1, and for the data
+        /// cache, and could not start the cube afterwards. Do not send a negative size.</item>
+        /// <item>Do not turn <c>/startup/allowUsersToStartDatabase</c> off. The server then refuses to load the cube for anyone, an
+        /// administrator included, with <c>Loading database X is not currently permitted</c>, so that the cube can no longer be read, started,
+        /// stopped or changed, not even to turn the setting on again, and restarting the application does not help. Deleting the cube is what
+        /// is left.</item>
+        /// <item>A stopped aggregate storage cube refuses the first update with <c>Client Commands are currently not being accepted</c>, and
+        /// is loaded by the server meanwhile, so that the update made again is made. Start the cube first.</item>
+        /// </list>
+        /// </remarks>
+        public Task UpdateSettingsAsync( IEnumerable<KeyValuePair<string, object>> changes, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Changes settings of the cube's outline, such as its date format and the names of its attribute calculations.
+        /// </summary>
+        /// <param name="changes">The settings to change: the path of each setting, and its new value, which is a string, a number or a boolean.</param>
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="ArgumentException">There are no changes, a path is empty, or a value is null, which the server would take for no change.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or for a setting that cannot be changed, or the outline settings cannot be read. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// <para>
+        /// A key is the path of a setting as the server names it in its answer, such as <c>/general/dateFormat</c> or
+        /// <c>/attributes/calcSumMember</c>, as for <see cref="UpdateSettings(IEnumerable{KeyValuePair{string, object}})"/>, which has more about how
+        /// the server takes an update. It is for the settings of the outline's general and attribute groups, and has limited capacity: the batch
+        /// outline edit does more.
+        /// </para>
+        /// <list type="bullet">
+        /// <item>It changes <c>/general/caseSensitiveMembers</c>, <c>/general/dateFormat</c>, which has to be the name of one of the
+        /// <see cref="GetOutlineDateFormatsAsync"/>, and <c>/attributes/calcDimensionName</c>, <c>/attributes/calcSumMember</c>,
+        /// <c>/attributes/calcCountMember</c>, <c>/attributes/calcMinimumMember</c>, <c>/attributes/calcMaximumMember</c>,
+        /// <c>/attributes/calcAverageMember</c> and <c>/attributes/prefixSuffixValue</c>. Of a block storage cube it also changes
+        /// <c>/general/autoConfigure</c>, which the server refuses for an aggregate storage cube.</item>
+        /// <item>It answers as if it had changed <c>/general/allowDuplicateMemberNames</c>, <c>/general/typeMeasuresEnabled</c> and
+        /// <c>/general/varyingAttributesEnabled</c>, and leaves them as they were, and it refuses <c>/general/outlineType</c> and
+        /// <c>/general/timeModified</c>. A date format that is not the name of one is left as it was. A prefix and suffix value that is not one
+        /// of the server's, such as <c>Grandparent</c>, is stored as <c>None</c>.</item>
+        /// <item>An update of the server writes <c>caseSensitiveMembers</c>, and for a block storage cube <c>autoConfigure</c>, back as off unless it sets
+        /// them on, whatever they were and whatever else it changes. This reads their values, and sends them with the changes that do not set them, so that
+        /// an update changes only what it names. That is a request more, and they are the values at the time of the read.</item>
+        /// </list>
+        /// </remarks>
+        public void UpdateOutlineSettings( IEnumerable<KeyValuePair<string, object>> changes );
+
+        /// <summary>
+        /// Asynchronously changes settings of the cube's outline, such as its date format and the names of its attribute calculations.
+        /// </summary>
+        /// <param name="changes">The settings to change: the path of each setting, and its new value, which is a string, a number or a boolean.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="ArgumentException">There are no changes, a path is empty, or a value is null, which the server would take for no change.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or for a setting that cannot be changed, or the outline settings cannot be read. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// <para>
+        /// A key is the path of a setting as the server names it in its answer, such as <c>/general/dateFormat</c> or
+        /// <c>/attributes/calcSumMember</c>, as for <see cref="UpdateSettings(IEnumerable{KeyValuePair{string, object}})"/>, which has more about how
+        /// the server takes an update. It is for the settings of the outline's general and attribute groups, and has limited capacity: the batch
+        /// outline edit does more.
+        /// </para>
+        /// <list type="bullet">
+        /// <item>It changes <c>/general/caseSensitiveMembers</c>, <c>/general/dateFormat</c>, which has to be the name of one of the
+        /// <see cref="GetOutlineDateFormatsAsync"/>, and <c>/attributes/calcDimensionName</c>, <c>/attributes/calcSumMember</c>,
+        /// <c>/attributes/calcCountMember</c>, <c>/attributes/calcMinimumMember</c>, <c>/attributes/calcMaximumMember</c>,
+        /// <c>/attributes/calcAverageMember</c> and <c>/attributes/prefixSuffixValue</c>. Of a block storage cube it also changes
+        /// <c>/general/autoConfigure</c>, which the server refuses for an aggregate storage cube.</item>
+        /// <item>It answers as if it had changed <c>/general/allowDuplicateMemberNames</c>, <c>/general/typeMeasuresEnabled</c> and
+        /// <c>/general/varyingAttributesEnabled</c>, and leaves them as they were, and it refuses <c>/general/outlineType</c> and
+        /// <c>/general/timeModified</c>. A date format that is not the name of one is left as it was. A prefix and suffix value that is not one
+        /// of the server's, such as <c>Grandparent</c>, is stored as <c>None</c>.</item>
+        /// <item>An update of the server writes <c>caseSensitiveMembers</c>, and for a block storage cube <c>autoConfigure</c>, back as off unless it sets
+        /// them on, whatever they were and whatever else it changes. This reads their values, and sends them with the changes that do not set them, so that
+        /// an update changes only what it names. That is a request more, and they are the values at the time of the read.</item>
+        /// </list>
+        /// </remarks>
+        public Task UpdateOutlineSettingsAsync( IEnumerable<KeyValuePair<string, object>> changes, CancellationToken cancellationToken = default );
     }
 
     /// <summary>

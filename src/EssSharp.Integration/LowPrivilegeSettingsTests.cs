@@ -11,12 +11,14 @@ using Xunit;
 namespace EssSharp.Integration
 {
     /// <summary>
-    /// What users who are not administrators can do with the settings and statistics of a cube and of an application. The server decides
-    /// what a user may do, so a member that the server allows must do what it does for an administrator. The test works on a copy of
-    /// Sample.Basic in an application it creates itself, with a user for the role db_access, and deletes the application and the user at
-    /// the end (and at the start, should a failed run have left them), so nothing the server holds is changed.
+    /// What users who are not administrators can and cannot do with the settings and statistics of a cube and of an application. The
+    /// server decides what a user may do, so a member that the server refuses must throw with the server's message and leave what it
+    /// holds as it was, and one that the server allows must do what it does for an administrator. The test works on a copy of
+    /// Sample.Basic in an application it creates itself, with a user for each of the roles db_access, db_manager and app_manager, and
+    /// deletes the application and the users at the end (and at the start, should a failed run have left them), so nothing the server
+    /// holds is changed.
     /// </summary>
-    [Collection(nameof(SettingsAndStatisticsTests)), Trait("type", "execute")]
+    [Collection(nameof(UpdateSettingsTests)), Trait("type", "execute")]
     public class LowPrivilegeSettingsTests : IntegrationTestBase
     {
         private readonly ITestOutputHelper _output;
@@ -29,16 +31,18 @@ namespace EssSharp.Integration
         private const string CopyName        = @"BasicCopy";
         private const string Password        = @"Passw0rd!2026";
 
-        private const string Reader = @"esssharp_lps_access";
+        private const string Reader      = @"esssharp_lps_access";
+        private const string CubeManager = @"esssharp_lps_dbmgr";
+        private const string AppManager  = @"esssharp_lps_appmgr";
 
-        private static readonly string[] Users = { Reader };
+        private static readonly string[] Users = { Reader, CubeManager, AppManager };
 
         private static readonly string[] RefusalWords = { "not permitted", "not authorized", "not allowed", "insufficient privilege", "sufficient access", "correct access", "not the database creator" };
 
         private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-        [Fact(DisplayName = @"LowPrivilegeSettingsTests - 01 - Essbase_UsersWhoAreNotAdministrators_ReadTheSettingsAndStatisticsOfTheCubeAndTheApplication"), Priority(01)]
-        public async Task Essbase_UsersWhoAreNotAdministrators_ReadTheSettingsAndStatisticsOfTheCubeAndTheApplication()
+        [Fact(DisplayName = @"LowPrivilegeSettingsTests - 01 - Essbase_UsersWhoAreNotAdministrators_AreRefusedChangingTheSettingsTheirRoleDoesNotAllow_AndAreAllowedWhatItDoes"), Priority(01)]
+        public async Task Essbase_UsersWhoAreNotAdministrators_AreRefusedChangingTheSettingsTheirRoleDoesNotAllow_AndAreAllowedWhatItDoes()
         {
             var admin = GetEssServer();
 
@@ -55,9 +59,13 @@ namespace EssSharp.Integration
                 foreach ( var id in Users )
                     await admin.CreateUserAsync(new EssUserCreationOptions(id, Password, EssServerRole.User), Token);
 
-                await cube.Application.CreatePermissionsAsync(Reader, EssApplicationRole.db_access, cancellationToken: Token);
+                await cube.Application.CreatePermissionsAsync(Reader,      EssApplicationRole.db_access, cancellationToken: Token);
+                await cube.Application.CreatePermissionsAsync(CubeManager, EssApplicationRole.db_manager, cancellationToken: Token);
+                await cube.Application.CreatePermissionsAsync(AppManager,  EssApplicationRole.app_manager, cancellationToken: Token);
 
                 await AssertReaderAsync(await SignedInAsync(Reader));
+                await AssertCubeManagerAsync(await SignedInAsync(CubeManager));
+                await AssertApplicationManagerAsync(await SignedInAsync(AppManager));
             }
             catch ( Exception exception )
             {
@@ -81,7 +89,8 @@ namespace EssSharp.Integration
         #region What each role is refused and allowed
 
         /// <summary>
-        /// A user who may read: the settings and statistics they read.
+        /// A user who may read: the settings and statistics they read, and the changes they are refused, with what the server holds left
+        /// as it was.
         /// </summary>
         /// <param name="server">The server, signed in as the user.</param>
         private async Task AssertReaderAsync( IEssServer server )
@@ -94,11 +103,56 @@ namespace EssSharp.Integration
             Assert.NotNull((await cube.GetStatisticsAsync(Token)).General);
             Assert.NotNull(await application.GetSecuritySettingsAsync(Token));
             Assert.NotNull(await application.GetStatisticsAsync(Token));
+
+            await RefusedAsync(Reader, "update the settings of the cube", () => cube.UpdateSettingsAsync(Describe("Reader"), Token));
+            await RefusedAsync(Reader, "update the settings of the application", () => application.UpdateSettingsAsync(Describe("Reader"), Token));
+
+            // What the user holds is what the server holds, which the refusals did not change.
+            Assert.NotEqual("Reader", (await cube.GetSettingsAsync(Token)).General.Description);
+            Assert.NotEqual("Reader", (await application.GetSettingsAsync(Token)).General.Description);
+        }
+
+        /// <summary>
+        /// A database manager: the settings of the cube are theirs, and the settings of the application are not.
+        /// </summary>
+        /// <param name="server">The server, signed in as the user.</param>
+        private async Task AssertCubeManagerAsync( IEssServer server )
+        {
+            var (application, cube) = await OpenAsync(server);
+
+            // The settings of the cube are theirs.
+            await cube.UpdateSettingsAsync(Describe("Cube manager"), Token);
+            Assert.Equal("Cube manager", (await cube.GetSettingsAsync(Token)).General.Description);
+
+            // The settings of the application are not.
+            await RefusedAsync(CubeManager, "update the settings of the application", () => application.UpdateSettingsAsync(Describe("Cube manager"), Token));
+
+            Assert.NotEqual("Cube manager", (await application.GetSettingsAsync(Token)).General.Description);
+        }
+
+        /// <summary>
+        /// An application manager: the settings of the application are theirs.
+        /// </summary>
+        /// <param name="server">The server, signed in as the user.</param>
+        private async Task AssertApplicationManagerAsync( IEssServer server )
+        {
+            var (application, cube) = await OpenAsync(server);
+
+            // The settings of the application are theirs.
+            await application.UpdateSettingsAsync(Describe("Application manager"), Token);
+            Assert.Equal("Application manager", (await application.GetSettingsAsync(Token)).General.Description);
         }
 
         #endregion
 
         #region Helpers
+
+        /// <summary>
+        /// Gives the change of the description of a cube or an application that the user makes.
+        /// </summary>
+        /// <param name="description">The description.</param>
+        private static IEnumerable<KeyValuePair<string, object>> Describe( string description ) =>
+            new[] { new KeyValuePair<string, object>("/general/description", description) };
 
         /// <summary>
         /// Asserts that the given action is refused by the server: the member throws, and its message has the server's refusal after it,
