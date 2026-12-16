@@ -219,7 +219,8 @@ namespace EssSharp.Integration
 
                 _output.WriteLine(configuration.ToString());
 
-                // The server says what size of part it asks for, and takes a part that is larger, and a part that has nothing in it, and keeps their order.
+                // The server says what size of part it asks for, and takes a part that is larger, a part that has nothing in it, and numbers that do not follow each
+                // other, and keeps their order.
                 var size  = (configuration.UploadPartSizeInMB + 1) * 1024 * 1024;
                 var bytes = new byte[size];
 
@@ -228,7 +229,10 @@ namespace EssSharp.Integration
                 var upload = await folder.CreateUploadAsync("large.txt", cancellationToken: Token);
 
                 await upload.UploadPartAsync(1, new MemoryStream(bytes), Token);
-                await upload.UploadPartAsync(2, new MemoryStream(new byte[] { 33 }), Token);
+                await upload.UploadPartAsync(5, new MemoryStream(), Token);
+                await upload.UploadPartAsync(40, new MemoryStream(new byte[] { 33 }), Token);
+
+                Assert.Equal(new[] { 1, 5, 40 }, upload.Parts.Select(part => part.Number));
 
                 var file = await upload.CommitAsync(Token);
 
@@ -313,7 +317,18 @@ namespace EssSharp.Integration
                     Assert.Contains("already exists", Assert.Throws<Exception>(() => blocked.ThrowIfFailed()).Message);
                 }
 
+                // The files are changed, so that what the extraction does to them is seen: the one that is not a job puts what the zip file holds in their place.
+                var changed = await folder.CreateUploadAsync("x1.txt", true, Token);
+
+                await changed.UploadPartAsync(1, Text("changed"), Token);
+                await changed.CommitAsync(Token);
+
+                Assert.Equal("changed", await ReadAsync(await (await folder.GetFileAsync("x1.txt", Token)).DownloadAsync(Token)));
+
                 await zip.ExtractAsync(true, Token);
+
+                Assert.Equal("one", await ReadAsync(await (await folder.GetFileAsync("x1.txt", Token)).DownloadAsync(Token)));
+                Assert.Equal("two", await ReadAsync(await (await folder.GetFileAsync("x2.txt", Token)).DownloadAsync(Token)));
 
                 // The server starts the job without looking at the file: a file that is not a zip file is the job's failure.
                 var text = await UploadAsync(folder, "notzip.zip", Encoding.ASCII.GetBytes("not a zip file"));

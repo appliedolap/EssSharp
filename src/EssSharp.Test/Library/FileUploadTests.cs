@@ -151,6 +151,31 @@ namespace EssSharp.Test.Library
             Assert.Equal("kept", Body(stub.Requests.Last()));
         }
 
+        [Fact(DisplayName = "FileUploadTests - UploadPartAsync_GivenAStreamWithNothingToRead_PutsAPartOfNoSize")]
+        public async Task UploadPartAsync_GivenAStreamWithNothingToRead_PutsAPartOfNoSize()
+        {
+            using var stub = Stub();
+
+            var upload = await StartAsync(stub);
+
+            // An empty stream, and a stream that a failed upload of the part read to its end, are a part of no size, which the server takes, so the part
+            // is sent as it is: the caller rewinds the stream, or gives the part a new one, before it uploads the part again.
+            var read = new MemoryStream(new byte[] { 1, 2, 3 });
+
+            read.Position = read.Length;
+
+            await upload.UploadPartAsync(1, new MemoryStream(), TestContext.Current.CancellationToken);
+            await upload.UploadPartAsync(2, read, TestContext.Current.CancellationToken);
+
+            foreach ( var request in stub.Requests.Where(line => line.StartsWith("PUT ")) )
+            {
+                Assert.Contains("Content-Type: application/octet-stream", request);
+                Assert.Equal(string.Empty, Body(request));
+            }
+
+            Assert.Equal(new[] { 1, 2 }, upload.Parts.Select(item => item.Number));
+        }
+
         [Fact(DisplayName = "FileUploadTests - UploadPart_IsTheSyncCounterOfUploadPartAsync")]
         public async Task UploadPart_IsTheSyncCounterOfUploadPartAsync()
         {
@@ -410,8 +435,8 @@ namespace EssSharp.Test.Library
                 Assert.Contains("shared%2FFolder%2Fbig.txt", RawRequestLine(request));
         }
 
-        [Fact(DisplayName = "FileUploadTests - CommitAsync_WhenTheFileIsNotInTheFolderAfterwards_Throws")]
-        public async Task CommitAsync_WhenTheFileIsNotInTheFolderAfterwards_Throws()
+        [Fact(DisplayName = "FileUploadTests - CommitAsync_WhenTheFileIsNotInTheFolderAfterwards_Throws_AndSaysThatTheUploadWasCommitted")]
+        public async Task CommitAsync_WhenTheFileIsNotInTheFolderAfterwards_Throws_AndSaysThatTheUploadWasCommitted()
         {
             var committed = false;
 
@@ -426,7 +451,49 @@ namespace EssSharp.Test.Library
             var upload    = await StartAsync(stub);
             var exception = await Assert.ThrowsAsync<Exception>(() => upload.CommitAsync(TestContext.Current.CancellationToken));
 
+            // The server made the file, so this is not a commit that failed, as a caller who took it for one would commit, abort or make the upload again.
+            Assert.DoesNotContain("Unable to commit", exception.Message);
+            Assert.StartsWith(@"The upload of file ""big.txt"" was committed", exception.Message);
             Assert.Contains("File not found.", exception.Message);
+            Assert.NotNull(exception.InnerException);
+            Assert.Equal(1, stub.Requests.Count(line => line.StartsWith("POST " + _files + "/upload-commit")));
+        }
+
+        [Fact(DisplayName = "FileUploadTests - AnUploadThatWasCommitted_IsRefusedByTheServer_WithAMessageThatSaysItWasCommitted")]
+        public async Task AnUploadThatWasCommitted_IsRefusedByTheServer_WithAMessageThatSaysItWasCommitted()
+        {
+            var committed = false;
+
+            // The server knows an upload by its ID alone, and has none once it is committed.
+            using var stub = Stub(refuse: line =>
+            {
+                if ( line.StartsWith("POST " + _files + "/upload-commit") && !committed )
+                {
+                    committed = true;
+
+                    return null;
+                }
+
+                return committed && (line.StartsWith("DELETE ") || line.StartsWith("PUT ") || line.StartsWith("POST " + _files + "/upload-commit")) ? (HttpStatusCode.BadRequest, @"{""errorMessage"":""Invalid Upload ID""}") : null;
+            });
+
+            var upload = await StartAsync(stub);
+
+            await upload.UploadPartAsync(1, new MemoryStream(new byte[] { 1 }), TestContext.Current.CancellationToken);
+            await upload.CommitAsync(TestContext.Current.CancellationToken);
+
+            foreach ( var action in new Func<Task>[]
+            {
+                () => upload.CommitAsync(TestContext.Current.CancellationToken),
+                () => upload.AbortAsync(TestContext.Current.CancellationToken),
+                () => upload.UploadPartAsync(2, new MemoryStream(new byte[] { 1 }), TestContext.Current.CancellationToken)
+            } )
+            {
+                var exception = await Assert.ThrowsAsync<Exception>(action);
+
+                Assert.Contains("Invalid Upload ID", exception.Message);
+                Assert.EndsWith("The upload was committed, which spends its ID.", exception.Message);
+            }
         }
 
         [Fact(DisplayName = "FileUploadTests - AbortAsync_DeletesTheUploadByItsId")]
@@ -455,6 +522,9 @@ namespace EssSharp.Test.Library
 
             Assert.Contains(@"Unable to abort the upload of file ""big.txt""", exception.Message);
             Assert.Contains("Invalid Upload ID", exception.Message);
+
+            // An upload that was not committed is not said to be.
+            Assert.DoesNotContain("committed", exception.Message);
         }
 
         [Fact(DisplayName = "FileUploadTests - EveryAsyncMember_WhenCancelled_ThrowsTheCancellationAsItIs")]

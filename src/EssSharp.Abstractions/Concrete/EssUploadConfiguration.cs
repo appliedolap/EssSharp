@@ -61,7 +61,7 @@ namespace EssSharp
         public int PurgePartsAfterDays { get; }
 
         /// <summary>
-        /// The number of days between the times that the server purges such parts.
+        /// The interval between the times that the server purges such parts, as the server gives it. The server does not say what unit it counts in.
         /// </summary>
         public int CleanUpPartsInterval { get; }
 
@@ -71,7 +71,8 @@ namespace EssSharp
         public long MinFileSize { get; }
 
         /// <summary>
-        /// The size of the largest file, in bytes, that the server takes in the folder: 0 for a folder that is not there, and -1 when no folder was asked for.
+        /// The size of the largest file, in bytes, that the server takes in the folder, which is 0 for a folder that is not there. The figure is not a fixed limit: the server
+        /// gives a different one from one request to the next.
         /// </summary>
         public long MaxFileSize { get; }
 

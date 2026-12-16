@@ -38,7 +38,8 @@ namespace EssSharp
         /// <exception cref="Exception">The server refused the request.</exception>
         /// <remarks>The server refuses a name with a space in it, such as <c>sp ace.txt</c>, and one whose file type it does not support, such as <c>no_ext</c> and <c>x.TXT</c>.
         /// The server can be asked to add the parts to a file that is there, but it makes the file of the parts alone and replaces the one that was there, so the
-        /// request is not made. Add to a file with <see cref="UploadFile(Stream, string, bool)"/>.</remarks>
+        /// request is not made. No member of the library adds to a file that is there: <see cref="UploadFile(Stream, string, bool)"/> refuses a file of that name, or
+        /// replaces it when it is told to overwrite.</remarks>
         public IEssFileUpload CreateUpload( string filename, bool overwrite = false );
 
         /// <summary>
@@ -54,7 +55,8 @@ namespace EssSharp
         /// <exception cref="Exception">The server refused the request.</exception>
         /// <remarks>The server refuses a name with a space in it, such as <c>sp ace.txt</c>, and one whose file type it does not support, such as <c>no_ext</c> and <c>x.TXT</c>.
         /// The server can be asked to add the parts to a file that is there, but it makes the file of the parts alone and replaces the one that was there, so the
-        /// request is not made. Add to a file with <see cref="UploadFile(Stream, string, bool)"/>.</remarks>
+        /// request is not made. No member of the library adds to a file that is there: <see cref="UploadFile(Stream, string, bool)"/> refuses a file of that name, or
+        /// replaces it when it is told to overwrite.</remarks>
         public Task<IEssFileUpload> CreateUploadAsync( string filename, bool overwrite = false, CancellationToken cancellationToken = default );
 
         /// <summary>

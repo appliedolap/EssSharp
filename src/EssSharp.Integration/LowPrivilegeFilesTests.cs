@@ -14,8 +14,8 @@ namespace EssSharp.Integration
     /// <summary>
     /// What users who are not administrators can and cannot do with the uploads of files in parts and the extraction of zip files. The
     /// server decides what a user may do, so a member that the server refuses must throw with the server's message and leave what it
-    /// holds as it was, and one that the server allows must do what it does for an administrator. The test works on a copy of
-    /// Sample.Basic in an application it creates itself, with a user for each of the roles db_access and app_manager, and deletes the
+    /// holds as it was, and one that the server allows must do what it does for an administrator. The test works in an application
+    /// it creates itself, with a user for each of the roles db_access and app_manager, and deletes the
     /// application, the folder and the users at the end (and at the start, should a failed run have left them), so nothing the server
     /// holds is changed.
     /// </summary>
@@ -29,7 +29,6 @@ namespace EssSharp.Integration
         public LowPrivilegeFilesTests( ITestOutputHelper output ) : base(output) => _output = output;
 
         private const string ApplicationName = @"esssharp_lpu_a";
-        private const string CopyName        = @"BasicCopy";
         private const string Password        = @"Passw0rd!2026";
 
         private const string SharedFolder = @"esssharp_lpu_files";
@@ -42,8 +41,6 @@ namespace EssSharp.Integration
 
         // What the server says to a user who may not add files to a folder, such as the folder of an application that they only read.
         private static readonly string[] FileRefusalWords = { "'write' permission" };
-
-        private static readonly string[] RefusalWords = { "not permitted", "not authorized", "not allowed", "insufficient privilege", "sufficient access", "correct access", "not the database creator" };
 
         private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -60,7 +57,7 @@ namespace EssSharp.Integration
             {
                 await CleanUpAsync(admin);
 
-                var cube = await CreateCopyOfSampleBasicAsync(admin);
+                var application = await admin.CreateApplicationAsync(ApplicationName, @"Placeholder", cancellationToken: Token);
 
                 // The files that users upload: a folder of /shared, which users add files to, and a zip file in the folder of the application, which only a manager of it does.
                 await (await admin.GetFolderAsync("/shared", Token)).CreateSubfolderAsync(SharedFolder, Token);
@@ -74,8 +71,8 @@ namespace EssSharp.Integration
                 foreach ( var id in Users )
                     await admin.CreateUserAsync(new EssUserCreationOptions(id, Password, EssServerRole.User), Token);
 
-                await cube.Application.CreatePermissionsAsync(Reader,     EssApplicationRole.db_access, cancellationToken: Token);
-                await cube.Application.CreatePermissionsAsync(AppManager, EssApplicationRole.app_manager, cancellationToken: Token);
+                await application.CreatePermissionsAsync(Reader,     EssApplicationRole.db_access, cancellationToken: Token);
+                await application.CreatePermissionsAsync(AppManager, EssApplicationRole.app_manager, cancellationToken: Token);
 
                 await AssertReaderAsync(await SignedInAsync(Reader));
                 await AssertApplicationManagerAsync(await SignedInAsync(AppManager));
@@ -107,8 +104,6 @@ namespace EssSharp.Integration
         /// <param name="server">The server, signed in as the user.</param>
         private async Task AssertReaderAsync( IEssServer server )
         {
-            var (application, cube) = await OpenAsync(server);
-
             // The folders of /shared are the user's to upload files to in parts. The folder of the application is not, and the job that extracts a zip file in it fails.
             var uploadTo = await (await server.GetFolderAsync($"/shared/{SharedFolder}", Token)).CreateUploadAsync("lp.txt", cancellationToken: Token);
 
@@ -131,8 +126,6 @@ namespace EssSharp.Integration
         /// <param name="server">The server, signed in as the user.</param>
         private async Task AssertApplicationManagerAsync( IEssServer server )
         {
-            var (application, cube) = await OpenAsync(server);
-
             // The folder of the application is theirs to upload files to, and to extract the zip file in.
             var folder = await server.GetFolderAsync($"/applications/{ApplicationName}", Token);
             var upload = await folder.CreateUploadAsync("lp.txt", cancellationToken: Token);
@@ -168,8 +161,8 @@ namespace EssSharp.Integration
         /// <param name="user">The user, for the output.</param>
         /// <param name="what">What the user did, for the output.</param>
         /// <param name="action">The action.</param>
-        /// <param name="words">The words the refusal has one of, or null for those of a role's refusals.</param>
-        private async Task<Exception> RefusedAsync( string user, string what, Func<Task> action, string[] words = null )
+        /// <param name="words">The words the refusal has one of.</param>
+        private async Task<Exception> RefusedAsync( string user, string what, Func<Task> action, string[] words )
         {
             // The library wraps what the server answers as an Exception of its own, so an argument or null reference is not a refusal.
             var exception = await Assert.ThrowsAsync<Exception>(action);
@@ -178,21 +171,10 @@ namespace EssSharp.Integration
 
             Assert.StartsWith("Unable to ", exception.Message);
             Assert.Contains("(BadRequest)", exception.Message);
-            Assert.Contains(words ?? RefusalWords, word => exception.Message.Contains(word, StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(words, word => exception.Message.Contains(word, StringComparison.OrdinalIgnoreCase));
             Assert.NotNull(exception.InnerException);
 
             return exception;
-        }
-
-        /// <summary>
-        /// Returns the application of the test and its cube, as the given server, signed in as a user, gets them.
-        /// </summary>
-        /// <param name="server">The server.</param>
-        private static async Task<(IEssApplication Application, IEssCube Cube)> OpenAsync( IEssServer server )
-        {
-            var application = await server.GetApplicationAsync(ApplicationName, Token);
-
-            return (application, await application.GetCubeAsync(CopyName, Token));
         }
 
         /// <summary>
@@ -227,21 +209,6 @@ namespace EssSharp.Integration
         /// <param name="id">The user's ID.</param>
         private IEssServer SignedInAs( string id ) =>
             GetEssServer(new IntegrationTestSettingsConnection() { Server = GetEssConnection().Server, Username = id, Password = Password, Role = EssServerRole.User });
-
-        /// <summary>
-        /// Copies Sample.Basic into a new application and returns the copy. The application's own cube, Placeholder, has an empty
-        /// outline. Sample.Basic is only read.
-        /// </summary>
-        /// <param name="server">The server.</param>
-        private static async Task<IEssCube> CreateCopyOfSampleBasicAsync( IEssServer server )
-        {
-            var application = await server.CreateApplicationAsync(ApplicationName, @"Placeholder", cancellationToken: Token);
-            var sample      = await server.GetApplicationAsync(@"Sample", Token).GetCubeAsync(@"Basic", Token);
-
-            await sample.CopyAsync(CopyName, ApplicationName, Token);
-
-            return await application.GetCubeAsync(CopyName, Token);
-        }
 
         /// <summary>
         /// Deletes the application and the users of this test, if the server has them, which it does when a failed run left them. The

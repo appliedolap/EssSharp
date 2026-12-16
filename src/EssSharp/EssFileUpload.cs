@@ -27,6 +27,9 @@ namespace EssSharp
         private readonly HashSet<int>                  _uploading = new HashSet<int>();
         private readonly object                        _partsLock = new object();
 
+        // Whether the server committed the upload, which makes the file and spends the ID of the upload.
+        private bool _committed;
+
         #endregion
 
         #region Constructors
@@ -112,7 +115,7 @@ namespace EssSharp
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
-                throw new Exception($@"Unable to upload part {partNumber} of file ""{_name}"". {e.Message}", e);
+                throw new Exception($@"Unable to upload part {partNumber} of file ""{_name}"". {e.Message}{CommittedNote}", e);
             }
             finally
             {
@@ -146,13 +149,26 @@ namespace EssSharp
 
                 if ( await api.FilesUploadCommitAsync(ApiPath, _uploadId, parts, 0, cancellationToken).ConfigureAwait(false) is null )
                     throw new Exception("Received an empty or invalid response.");
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to commit the upload of file ""{_name}"". {e.Message}{CommittedNote}", e);
+            }
 
+            lock ( _partsLock )
+                _committed = true;
+
+            // The file is made and the ID of the upload is spent, so a file that cannot be got from its folder is not a commit that failed: it is said so, as a caller who
+            // took it for one would commit or abort the upload again, or make it again with overwrite, which deletes the file that was just made.
+            try
+            {
                 return await _folder.GetFileAsync(_name, cancellationToken).ConfigureAwait(false);
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
-                throw new Exception($@"Unable to commit the upload of file ""{_name}"". {e.Message}", e);
+                throw new Exception($@"The upload of file ""{_name}"" was committed, which made the file and spent the ID of the upload, but the file could not be got from its folder. {e.Message}", e);
             }
         }
 
@@ -171,13 +187,26 @@ namespace EssSharp
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
-                throw new Exception($@"Unable to abort the upload of file ""{_name}"". {e.Message}", e);
+                throw new Exception($@"Unable to abort the upload of file ""{_name}"". {e.Message}{CommittedNote}", e);
             }
         }
 
         #endregion
 
         #region Private Properties
+
+        /// <summary>
+        /// Gives the sentence that follows the server's refusal of a request once the upload was committed, as the server has no such upload any more to commit, abort or add
+        /// a part to, and nothing otherwise.
+        /// </summary>
+        private string CommittedNote
+        {
+            get
+            {
+                lock ( _partsLock )
+                    return _committed ? " The upload was committed, which spends its ID." : string.Empty;
+            }
+        }
 
         /// <summary>
         /// Gives the path of the file as the requests of the API take it, without the slash that they put before it.
