@@ -73,9 +73,9 @@ namespace EssSharp
         /// <remarks>
         /// <para>
         /// The user or group has to hold the role <c>db_access</c>, <c>db_update</c> or <c>db_manager</c> in the filter's application. The server
-        /// refuses (HTTP 400) one that holds no role in it, such as the service administrator <c>admin</c> where the application gave it none, and
-        /// one that holds <c>app_manager</c>: "This user/group is not allowed to be assigned to a filter". It refuses an ID that is not a user's
-        /// or a group's, as <paramref name="isGroup"/> says, with "Specified user/group: x does not exist".
+        /// refuses (HTTP 400) one that holds no role in it, and one that holds <c>app_manager</c>: "This user/group is not allowed to be assigned
+        /// to a filter". It refuses an ID that is not a user's or a group's, as <paramref name="isGroup"/> says, with "Specified user/group: x does
+        /// not exist".
         /// </para>
         /// <para>
         /// Giving the filter to one that has it already is not refused, and makes no second permission. A user or group can have more than one
@@ -96,9 +96,9 @@ namespace EssSharp
         /// <remarks>
         /// <para>
         /// The user or group has to hold the role <c>db_access</c>, <c>db_update</c> or <c>db_manager</c> in the filter's application. The server
-        /// refuses (HTTP 400) one that holds no role in it, such as the service administrator <c>admin</c> where the application gave it none, and
-        /// one that holds <c>app_manager</c>: "This user/group is not allowed to be assigned to a filter". It refuses an ID that is not a user's
-        /// or a group's, as <paramref name="isGroup"/> says, with "Specified user/group: x does not exist".
+        /// refuses (HTTP 400) one that holds no role in it, and one that holds <c>app_manager</c>: "This user/group is not allowed to be assigned
+        /// to a filter". It refuses an ID that is not a user's or a group's, as <paramref name="isGroup"/> says, with "Specified user/group: x does
+        /// not exist".
         /// </para>
         /// <para>
         /// Giving the filter to one that has it already is not refused, and makes no second permission. A user or group can have more than one
@@ -149,6 +149,8 @@ namespace EssSharp
         /// Gets the permissions on this filter: the users and groups that have it.
         /// </summary>
         /// <exception cref="Exception">The server refuses the request, as it has no filter of this name (HTTP 400).</exception>
+        /// <remarks>A user who holds only the role <c>db_access</c> in the application is refused (HTTP 400, "Insufficient privilege for this
+        /// operation"), even for a filter that was given to them: they can get the rows of their own filters, but not who else has them.</remarks>
         public List<IEssFilterPermission> GetPermissions();
 
         /// <summary>
@@ -156,6 +158,8 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         /// <exception cref="Exception">The server refuses the request, as it has no filter of this name (HTTP 400).</exception>
+        /// <remarks>A user who holds only the role <c>db_access</c> in the application is refused (HTTP 400, "Insufficient privilege for this
+        /// operation"), even for a filter that was given to them: they can get the rows of their own filters, but not who else has them.</remarks>
         public Task<List<IEssFilterPermission>> GetPermissionsAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -163,8 +167,8 @@ namespace EssSharp
         /// </summary>
         /// <exception cref="Exception">The server refuses the request, as it has no filter of this name (HTTP 400), or gives a row an access that is not
         /// the name of one of <see cref="EssFilterAccess"/>, which fails the whole list.</exception>
-        /// <remarks>The server does not give the rows in the order it was given them, and not in the same order for two filters that were made from
-        /// the same rows. A filter's rows are the same each time they are got until it is edited.</remarks>
+        /// <remarks>The server does not give the rows in the order it was given them, and no order is to be relied on, so compare the rows without
+        /// regard to their order.</remarks>
         public List<EssFilterRow> GetRows();
 
         /// <summary>
@@ -173,8 +177,8 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         /// <exception cref="Exception">The server refuses the request, as it has no filter of this name (HTTP 400), or gives a row an access that is not
         /// the name of one of <see cref="EssFilterAccess"/>, which fails the whole list.</exception>
-        /// <remarks>The server does not give the rows in the order it was given them, and not in the same order for two filters that were made from
-        /// the same rows. A filter's rows are the same each time they are got until it is edited.</remarks>
+        /// <remarks>The server does not give the rows in the order it was given them, and no order is to be relied on, so compare the rows without
+        /// regard to their order.</remarks>
         public Task<List<EssFilterRow>> GetRowsAsync( CancellationToken cancellationToken = default );
 
         /// <summary>

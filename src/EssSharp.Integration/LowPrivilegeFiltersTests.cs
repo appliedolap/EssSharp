@@ -107,7 +107,9 @@ namespace EssSharp.Integration
 
         /// <summary>
         /// A user who may read: the filter that they are given is theirs to read, rows included, but not who else it is given to, and no
-        /// change to it is theirs.
+        /// change to it is theirs: not its rows, its name, a copy of it, who it is given to, or a check of rows for a filter. A permission on
+        /// a filter is removed with the object that <see cref="IEssFilter.GetPermissions"/> or a creation of one gives, which a reader is
+        /// refused, so there is no removal for the reader to be refused.
         /// </summary>
         /// <param name="server">The server, signed in as the user.</param>
         private async Task AssertReaderAsync( IEssServer server )
@@ -127,6 +129,10 @@ namespace EssSharp.Integration
             await RefusedAsync(Reader, "edit a filter", () => filter.EditAsync(OtherRows, Token));
             await RefusedAsync(Reader, "give a filter to themselves", () => filter.CreatePermissionAsync(Reader, cancellationToken: Token));
             await RefusedAsync(Reader, "delete a filter", () => filter.DeleteAsync(Token));
+            await RefusedAsync(Reader, "copy a filter", () => filter.CopyAsync(OwnFilterName, Token));
+            await RefusedAsync(Reader, "rename a filter", () => filter.RenameAsync(OwnFilterName, Token));
+            await RefusedAsync(Reader, "replace the permissions on a filter", () => filter.ReplacePermissionsAsync(new[] { Reader }, cancellationToken: Token));
+            await RefusedAsync(Reader, "check a filter", () => cube.ValidateFilterAsync(OwnFilterName, FilterRows, Token));
         }
 
         /// <summary>

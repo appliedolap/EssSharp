@@ -549,7 +549,9 @@ namespace EssSharp
         /// <exception cref="ArgumentException">The name is blank.</exception>
         /// <exception cref="Exception">The server refuses the request, as it has no filter of this name (HTTP 400, "Filter 'x' does not exist in
         /// 'application'-'cube'").</exception>
-        /// <remarks>The server answers the name of the filter and nothing else: its rows are got with <see cref="IEssFilter.GetRows"/>.</remarks>
+        /// <remarks>The server answers the name of the filter and nothing else: its rows are got with <see cref="IEssFilter.GetRows"/>. A user who holds
+        /// only the role <c>db_access</c> in the application has only the filters that were given to them, and gets "does not exist" for any
+        /// other.</remarks>
         public IEssFilter GetFilter( string name );
 
         /// <summary>
@@ -561,15 +563,18 @@ namespace EssSharp
         /// <exception cref="ArgumentException">The name is blank.</exception>
         /// <exception cref="Exception">The server refuses the request, as it has no filter of this name (HTTP 400, "Filter 'x' does not exist in
         /// 'application'-'cube'").</exception>
-        /// <remarks>The server answers the name of the filter and nothing else: its rows are got with <see cref="IEssFilter.GetRows"/>.</remarks>
+        /// <remarks>The server answers the name of the filter and nothing else: its rows are got with <see cref="IEssFilter.GetRows"/>. A user who holds
+        /// only the role <c>db_access</c> in the application has only the filters that were given to them, and gets "does not exist" for any
+        /// other.</remarks>
         public Task<IEssFilter> GetFilterAsync( string name, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Gets the filters of the cube.
         /// </summary>
         /// <exception cref="Exception">The server refuses the request.</exception>
-        /// <remarks>The server lists the name of each filter, all in one answer, and nothing else: the rows of a filter are got with
-        /// <see cref="IEssFilter.GetRows"/>. A cube without filters gives an empty list.</remarks>
+        /// <remarks>The server lists the name of each filter that the user may see, all in one answer, and nothing else: the rows of a filter are got
+        /// with <see cref="IEssFilter.GetRows"/>. A user who holds only the role <c>db_access</c> in the application is listed only the filters that
+        /// were given to them. A cube without filters gives an empty list.</remarks>
         public List<IEssFilter> GetFilters();
 
         /// <summary>
@@ -577,8 +582,9 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         /// <exception cref="Exception">The server refuses the request.</exception>
-        /// <remarks>The server lists the name of each filter, all in one answer, and nothing else: the rows of a filter are got with
-        /// <see cref="IEssFilter.GetRows"/>. A cube without filters gives an empty list.</remarks>
+        /// <remarks>The server lists the name of each filter that the user may see, all in one answer, and nothing else: the rows of a filter are got
+        /// with <see cref="IEssFilter.GetRows"/>. A user who holds only the role <c>db_access</c> in the application is listed only the filters that
+        /// were given to them. A cube without filters gives an empty list.</remarks>
         public Task<List<IEssFilter>> GetFiltersAsync( CancellationToken cancellationToken = default );
 
         /// <summary>

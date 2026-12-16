@@ -40,9 +40,10 @@ namespace EssSharp.Integration
         private const string Reader      = @"esssharp_flt_u1";
         private const string AppManager  = @"esssharp_flt_u2";
         private const string NoRole      = @"esssharp_flt_u3";
+        private const string DbManager   = @"esssharp_flt_u4";
         private const string Group       = @"esssharp_flt_g1";
 
-        private static readonly string[] Users = { Reader, AppManager, NoRole };
+        private static readonly string[] Users = { Reader, AppManager, NoRole, DbManager };
 
         private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -85,6 +86,14 @@ namespace EssSharp.Integration
                 Assert.Equal("ESSSHARP_f1", got.Name);
                 Assert.Equal(Describe(rows), Describe(await got.GetRowsAsync(Token)));
 
+                // Two rows that are the same are kept as two.
+                var twice   = new[] { new EssFilterRow(EssFilterAccess.Read, "East"), new EssFilterRow(EssFilterAccess.Read, "East") };
+                var doubled = await cube.CreateFilterAsync("esssharp_twice", twice, Token);
+
+                Assert.Equal(Describe(twice), Describe(await doubled.GetRowsAsync(Token)));
+
+                await doubled.DeleteAsync(Token);
+
                 // A name the server has a filter of already is refused, whatever its case, and so is one that it does not take.
                 await RefusedAsync("already exists", () => cube.CreateFilterAsync("ESSSHARP_F1", rows, Token));
                 await RefusedAsync("contains a space character", () => cube.CreateFilterAsync("esssharp f3", rows, Token));
@@ -93,8 +102,9 @@ namespace EssSharp.Integration
                 await RefusedAsync("does not exist", () => cube.GetFilterAsync("esssharp_missing", Token));
 
                 // A member that the cube does not have, and a function it does not know, are refused with a number for the row that is not
-                // reliably theirs, as the server numbers the rows in an order of its own, and make no filter. The server also refuses a row with no member specification, but with a message that is not the reason and leaves a
-                // filter of its own making behind, so the library refuses it first and asks the server nothing.
+                // reliably theirs, as the server numbers the rows in an order of its own, and make no filter. The server also refuses a row with
+                // no member specification, but with a message that is not the reason and leaves a filter of its own making behind, so the library
+                // refuses it first and asks the server nothing.
                 await RefusedAsync("Invalid syntax in filter line [", () => cube.CreateFilterAsync("esssharp_bad1", new[] { new EssFilterRow(EssFilterAccess.Read, "NoSuchMember") }, Token));
                 await RefusedAsync("Invalid syntax in filter line [", () => cube.CreateFilterAsync("esssharp_bad2", new[] { new EssFilterRow(EssFilterAccess.Read, "East"), new EssFilterRow(EssFilterAccess.Read, "@NOSUCHFUNCTION(\"East\")") }, Token));
                 await Assert.ThrowsAsync<ArgumentException>(() => cube.CreateFilterAsync("esssharp_bad3", new[] { new EssFilterRow(EssFilterAccess.Read, "") }, Token));
@@ -162,6 +172,19 @@ namespace EssSharp.Integration
                 await padded.DeleteAsync(Token);
 
                 Assert.Equal(before, await FilterNamesAsync(cube));
+
+                // A cube that is stopped takes a filter as a started one does, and gives its rows.
+                await cube.StopAsync(Token);
+
+                Assert.Equal(EssApplicationStatus.Stopped, cube.Status);
+
+                var stopped = await cube.CreateFilterAsync("esssharp_stopped", new[] { new EssFilterRow(EssFilterAccess.Read, "East") }, Token);
+
+                Assert.Equal(new[] { "Read|East" }, Describe(await stopped.GetRowsAsync(Token)));
+
+                await stopped.DeleteAsync(Token);
+
+                Assert.Equal(before, await FilterNamesAsync(cube));
             });
         }
 
@@ -183,6 +206,7 @@ namespace EssSharp.Integration
 
                 // The roles that take a filter are those of a user of the data: the server refuses an application manager, and a user with no role.
                 await cube.Application.CreatePermissionsAsync(Reader,     EssApplicationRole.db_access,   cancellationToken: Token);
+                await cube.Application.CreatePermissionsAsync(DbManager,  EssApplicationRole.db_manager,  cancellationToken: Token);
                 await cube.Application.CreatePermissionsAsync(AppManager, EssApplicationRole.app_manager, cancellationToken: Token);
                 await cube.Application.CreatePermissionsAsync(Group,      EssApplicationRole.db_update,   isGroup: true, cancellationToken: Token);
 
@@ -277,6 +301,12 @@ namespace EssSharp.Integration
                 await (await cube.Application.GetPermissionsAsync(cancellationToken: Token)).Single(item => item.Name == Reader).RemovePermissionsAsync(Token);
 
                 Assert.Empty(await again.GetPermissionsAsync(Token));
+
+                // A database manager takes a filter as a user with access to the data does.
+                var manager = await again.CreatePermissionAsync(DbManager, cancellationToken: Token);
+
+                Assert.Equal((DbManager, EssPermissionType.User), (manager.Name, manager.PermissionType));
+                Assert.Equal(new[] { (DbManager, EssPermissionType.User) }, await PermissionsAsync(again));
             });
         }
 
