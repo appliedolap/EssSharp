@@ -108,6 +108,12 @@ namespace EssSharp.Client
         /// <param name="cancellationToken" />
         private partial async Task InterceptRequestAsync( RestRequest request, IReadableConfiguration configuration, RequestOptions options, CancellationToken cancellationToken )
         {
+            // The HTTP stack takes a path segment of . or .. for a part of the path, and drops it with the segment before it, so a name of
+            // either would send the request to another endpoint: a key of .. in the path of an application's configuration is the path of
+            // the application, which the server then reads, or deletes. No object has such a name, so such a request is not sent.
+            if ( options?.PathParameters is { } pathParameters && pathParameters.Values.FirstOrDefault(value => value is "." or "..") is { } dotted )
+                throw new ArgumentException($@"The name ""{dotted}"" is a part of a path, so it cannot name an object.");
+
             // Return if the request is null.
             if ( request is null )
                 return;
