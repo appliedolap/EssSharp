@@ -287,6 +287,43 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public IEssLocationAlias CreateLocationAlias( string name, string targetApplicationName, string targetCubeName, IEssDatasourceConnection connection = null ) =>
+            CreateLocationAliasAsync(name, targetApplicationName, targetCubeName, connection).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssLocationAlias> CreateLocationAliasAsync( string name, string targetApplicationName, string targetCubeName, IEssDatasourceConnection connection = null, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException("A name is required to create a location alias.", nameof(name));
+
+            EssLocationAlias.RequireTarget(targetApplicationName, targetCubeName);
+
+            if ( connection is not null && string.IsNullOrWhiteSpace(connection.Name) )
+                throw new ArgumentException("The connection of a location alias needs a name.", nameof(connection));
+
+            // The server looks the name of a connection of an application up in the application of the cube, and would take the connection of that name there for this one.
+            if ( connection is IEssApplicationDatasourceConnection { Application: { } connectionApplication } && !string.Equals(connectionApplication.Name, _application.Name, StringComparison.OrdinalIgnoreCase) )
+                throw new ArgumentException($@"The connection ""{connection.Name}"" is one of application ""{connectionApplication.Name}"", and a location alias of cube ""{Name}"" is made with a connection of its own application ""{_application.Name}"" or of the server.", nameof(connection));
+
+            try
+            {
+                var api  = GetApi<LocationAliasesApi>();
+                var body = new LocationAliasBean(aliasName: name, connectionName: connection?.Name, applicationName: targetApplicationName, databaseName: targetCubeName,
+                                                 applicationLevelConnection: connection is IEssApplicationDatasourceConnection);
+
+                await api.LocationAliasesCreateAsync(_application.Name, Name, body, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create location alias ""{name}"" in cube ""{Name}"". {e.Message}", e);
+            }
+
+            // The server answers the creation with nothing, and trims the name, so what it holds is read back.
+            return new EssLocationAlias(await GetLocationAliasModelAsync(EssLocationAlias.TrimName(name), cancellationToken).ConfigureAwait(false), this);
+        }
+
+        /// <inheritdoc />
         /// <returns>An <see cref="IEssSmartList"/> object.</returns>
         public IEssSmartList CreateSmartList( string name, IEnumerable<EssSmartListEntry> entries, string missingName, string outOfRangeName ) =>
             CreateSmartListAsync(name, entries, missingName, outOfRangeName).GetAwaiter().GetResult();
@@ -912,6 +949,42 @@ namespace EssSharp
         /// 
         public Task<IEssLayout> GetGridLayoutAsync( IEssGrid layout, CancellationToken cancellationToken = default ) =>
             layout.GetGridLayoutAsync(cancellationToken: cancellationToken);
+
+        /// <inheritdoc />
+        public IEssLocationAlias GetLocationAlias( string name ) => GetLocationAliasAsync(name).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssLocationAlias> GetLocationAliasAsync( string name, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException("A name is required to get a location alias.", nameof(name));
+
+            return new EssLocationAlias(await GetLocationAliasModelAsync(name, cancellationToken).ConfigureAwait(false), this);
+        }
+
+        /// <inheritdoc />
+        public List<IEssLocationAlias> GetLocationAliases( string targetApplicationName = null, string targetCubeName = null, string serverName = null ) =>
+            GetLocationAliasesAsync(targetApplicationName, targetCubeName, serverName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<IEssLocationAlias>> GetLocationAliasesAsync( string targetApplicationName = null, string targetCubeName = null, string serverName = null, CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<LocationAliasesApi>();
+
+                var list = await api.LocationAliasesGetLocationAliasesAsync(_application.Name, Name, serverName: serverName, applicationName2: targetApplicationName, databaseName2: targetCubeName, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                return list?.Items?.Where(alias => alias is not null)
+                                   .Select(alias => new EssLocationAlias(alias, this) as IEssLocationAlias)
+                                   .ToList() ?? new List<IEssLocationAlias>();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the location aliases of cube ""{Name}"". {e.Message}", e);
+            }
+        }
 
         /// <inheritdoc />
         /// <returns>An <see cref="IEssLockObject"/> object.</returns>
@@ -1661,6 +1734,32 @@ namespace EssSharp
 
             if (warningsAreFailures && result.Warnings.FirstOrDefault() is { } warning)
                 throw new Exception(warning.ToString());
+        }
+
+        /// <summary>
+        /// Gets the API model of a location alias of the cube, which the server matches by name without regard to case.
+        /// </summary>
+        /// <param name="name">The name of the alias.</param>
+        /// <param name="cancellationToken" />
+        internal async Task<LocationAliasBean> GetLocationAliasModelAsync( string name, CancellationToken cancellationToken )
+        {
+            try
+            {
+                var api = GetApi<LocationAliasesApi>();
+
+                if ( await api.LocationAliasesGetLocationAliasAsync(_application.Name, Name, name, 0, cancellationToken).ConfigureAwait(false) is not { } alias )
+                    throw new Exception("Received an empty or invalid response.");
+
+                if ( string.IsNullOrEmpty(alias.AliasName) )
+                    alias.AliasName = name;
+
+                return alias;
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get location alias ""{name}"" of cube ""{Name}"". {e.Message}", e);
+            }
         }
 
         #endregion
