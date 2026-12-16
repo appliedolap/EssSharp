@@ -532,6 +532,69 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public IEssApplicationDatasourceConnection CreateConnection( EssDatasourceConnectionOptions options ) => CreateConnectionAsync(options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssApplicationDatasourceConnection> CreateConnectionAsync( EssDatasourceConnectionOptions options, CancellationToken cancellationToken = default )
+        {
+            var body = options.ToConnection("create");
+
+            try
+            {
+                await GetApi<ApplicationConnectionsApi>().ApplicationConnectionsCreateConnectionAsync(Name, body, 0, cancellationToken).ConfigureAwait(false);
+
+                // The server answers nothing, and keeps the name trimmed.
+                return await GetConnectionAsync(body.Name.Trim(), cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create connection ""{body.Name}"" of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public IEssApplicationDatasource CreateDatasource( EssDatasourceOptions options ) => CreateDatasourceAsync(options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssApplicationDatasource> CreateDatasourceAsync( EssDatasourceOptions options, CancellationToken cancellationToken = default )
+        {
+            var body = options.ToDatasource("create");
+
+            try
+            {
+                await GetApi<ApplicationDatasourcesApi>().ApplicationDatasourcesCreateDatasourceAsync(Name, body, 0, cancellationToken).ConfigureAwait(false);
+
+                // The server answers nothing, and keeps the name trimmed.
+                return await GetDatasourceAsync(body.Name.Trim(), cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create datasource ""{body.Name}"" of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void TestConnection( EssDatasourceConnectionOptions options, bool validateName = false ) => TestConnectionAsync(options, validateName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task TestConnectionAsync( EssDatasourceConnectionOptions options, bool validateName = false, CancellationToken cancellationToken = default )
+        {
+            var body = options.ToConnection("test");
+
+            try
+            {
+                await GetApi<ApplicationConnectionsApi>().ApplicationConnectionsTestConnectionAsync(Name, body, validateName, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to test connection ""{body.Name}"" of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>An <see cref="EssApplicationDatasourceConnection"/> object.</returns>
         public IEssApplicationDatasourceConnection GetConnection( string appConnectionName ) => GetConnectionAsync(appConnectionName).GetAwaiter().GetResult();
 
@@ -581,6 +644,68 @@ namespace EssSharp
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to find application connections list on ""{this}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssApplicationDatasource"/> object.</returns>
+        public IEssApplicationDatasource GetDatasource( string datasourceName ) => GetDatasourceAsync(datasourceName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssApplicationDatasource"/> object.</returns>
+        public async Task<IEssApplicationDatasource> GetDatasourceAsync( string datasourceName, CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                if ( await GetApi<ApplicationDatasourcesApi>().ApplicationDatasourcesGetDatasourceDetailsAsync(Name, datasourceName, 0, cancellationToken).ConfigureAwait(false) is not { } datasource )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return new EssApplicationDatasource(datasource, this);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get datasource ""{datasourceName}"" of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssApplicationDatasource"/> objects.</returns>
+        public List<IEssApplicationDatasource> GetDatasources() => GetDatasourcesAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssApplicationDatasource"/> objects.</returns>
+        public async Task<List<IEssApplicationDatasource>> GetDatasourcesAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api         = GetApi<ApplicationDatasourcesApi>();
+                var datasources = new List<IEssApplicationDatasource>();
+                var offset      = 0;
+
+                // The server lists fifty at a time.
+                while ( true )
+                {
+                    if ( await api.ApplicationDatasourcesGetDatasourcesAsync(Name, offset, null, 0, cancellationToken).ConfigureAwait(false) is not { } page )
+                        throw new Exception("Received an empty or invalid response.");
+
+                    var items = page.ToEssSharpList(this);
+                    datasources.AddRange(items);
+
+                    if ( !page.HasMore || page.Items is not { Count: > 0 } )
+                        return datasources;
+
+                    offset += page.Items.Count;
+
+                    // A server that says there is more after the last one it has would have this ask for ever.
+                    if ( page.TotalResults > 0 && offset >= page.TotalResults )
+                        return datasources;
+                }
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the datasources of application ""{Name}"". {e.Message}", e);
             }
         }
 

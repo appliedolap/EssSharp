@@ -227,9 +227,10 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>WalletLocation</returns>
-        WalletLocation ApplicationConnectionsWallets(string applicationName, string connectionName, int operationIndex = 0);
+        WalletLocation ApplicationConnectionsWallets(string applicationName, string connectionName, System.IO.Stream stream, int operationIndex = 0);
 
         /// <summary>
         /// Upload Application Connection Wallet File
@@ -240,9 +241,10 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of WalletLocation</returns>
-        ApiResponse<WalletLocation> ApplicationConnectionsWalletsWithHttpInfo(string applicationName, string connectionName, int operationIndex = 0);
+        ApiResponse<WalletLocation> ApplicationConnectionsWalletsWithHttpInfo(string applicationName, string connectionName, System.IO.Stream stream, int operationIndex = 0);
         #endregion Synchronous Operations
     }
 
@@ -466,10 +468,11 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of WalletLocation</returns>
-        System.Threading.Tasks.Task<WalletLocation> ApplicationConnectionsWalletsAsync(string applicationName, string connectionName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<WalletLocation> ApplicationConnectionsWalletsAsync(string applicationName, string connectionName, System.IO.Stream stream, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Upload Application Connection Wallet File
@@ -480,10 +483,11 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse (WalletLocation)</returns>
-        System.Threading.Tasks.Task<ApiResponse<WalletLocation>> ApplicationConnectionsWalletsWithHttpInfoAsync(string applicationName, string connectionName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<ApiResponse<WalletLocation>> ApplicationConnectionsWalletsWithHttpInfoAsync(string applicationName, string connectionName, System.IO.Stream stream, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         #endregion Asynchronous Operations
     }
 
@@ -2157,11 +2161,12 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>WalletLocation</returns>
-        public WalletLocation ApplicationConnectionsWallets(string applicationName, string connectionName, int operationIndex = 0)
+        public WalletLocation ApplicationConnectionsWallets(string applicationName, string connectionName, System.IO.Stream stream, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<WalletLocation> localVarResponse = ApplicationConnectionsWalletsWithHttpInfo(applicationName, connectionName);
+            EssSharp.Client.ApiResponse<WalletLocation> localVarResponse = ApplicationConnectionsWalletsWithHttpInfo(applicationName, connectionName, stream);
             return localVarResponse.Data;
         }
 
@@ -2171,9 +2176,10 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of WalletLocation</returns>
-        public EssSharp.Client.ApiResponse<WalletLocation> ApplicationConnectionsWalletsWithHttpInfo(string applicationName, string connectionName, int operationIndex = 0)
+        public EssSharp.Client.ApiResponse<WalletLocation> ApplicationConnectionsWalletsWithHttpInfo(string applicationName, string connectionName, System.IO.Stream stream, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -2187,9 +2193,16 @@ namespace EssSharp.Api
                 throw new EssSharp.Client.ApiException(400, "Missing required parameter 'connectionName' when calling ApplicationConnectionsApi->ApplicationConnectionsWallets");
             }
 
+            // verify the required parameter 'stream' is set
+            if (stream == null)
+            {
+                throw new EssSharp.Client.ApiException(400, "Missing required parameter 'stream' when calling ApplicationConnectionsApi->ApplicationConnectionsWallets");
+            }
+
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
             string[] _contentTypes = new string[] {
+                "application/octet-stream"
             };
 
             // to determine the Accept header
@@ -2213,6 +2226,7 @@ namespace EssSharp.Api
 
             localVarRequestOptions.PathParameters.Add("applicationName", EssSharp.Client.ClientUtils.ParameterToString(applicationName)); // path parameter
             localVarRequestOptions.PathParameters.Add("connectionName", EssSharp.Client.ClientUtils.ParameterToString(connectionName)); // path parameter
+            localVarRequestOptions.Data = stream;
 
             localVarRequestOptions.Operation = "ApplicationConnectionsApi.ApplicationConnectionsWallets";
             localVarRequestOptions.OperationIndex = operationIndex;
@@ -2260,12 +2274,13 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of WalletLocation</returns>
-        public async System.Threading.Tasks.Task<WalletLocation> ApplicationConnectionsWalletsAsync(string applicationName, string connectionName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<WalletLocation> ApplicationConnectionsWalletsAsync(string applicationName, string connectionName, System.IO.Stream stream, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<WalletLocation> localVarResponse = await ApplicationConnectionsWalletsWithHttpInfoAsync(applicationName, connectionName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<WalletLocation> localVarResponse = await ApplicationConnectionsWalletsWithHttpInfoAsync(applicationName, connectionName, stream, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -2275,10 +2290,11 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse (WalletLocation)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<WalletLocation>> ApplicationConnectionsWalletsWithHttpInfoAsync(string applicationName, string connectionName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<WalletLocation>> ApplicationConnectionsWalletsWithHttpInfoAsync(string applicationName, string connectionName, System.IO.Stream stream, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -2292,10 +2308,17 @@ namespace EssSharp.Api
                 throw new EssSharp.Client.ApiException(400, "Missing required parameter 'connectionName' when calling ApplicationConnectionsApi->ApplicationConnectionsWallets");
             }
 
+            // verify the required parameter 'stream' is set
+            if (stream == null)
+            {
+                throw new EssSharp.Client.ApiException(400, "Missing required parameter 'stream' when calling ApplicationConnectionsApi->ApplicationConnectionsWallets");
+            }
+
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
             string[] _contentTypes = new string[] {
+                "application/octet-stream"
             };
 
             // to determine the Accept header
@@ -2318,6 +2341,7 @@ namespace EssSharp.Api
 
             localVarRequestOptions.PathParameters.Add("applicationName", EssSharp.Client.ClientUtils.ParameterToString(applicationName)); // path parameter
             localVarRequestOptions.PathParameters.Add("connectionName", EssSharp.Client.ClientUtils.ParameterToString(connectionName)); // path parameter
+            localVarRequestOptions.Data = stream;
 
             localVarRequestOptions.Operation = "ApplicationConnectionsApi.ApplicationConnectionsWallets";
             localVarRequestOptions.OperationIndex = operationIndex;

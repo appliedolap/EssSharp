@@ -158,7 +158,8 @@ namespace EssSharp.Test.Api
             // TODO uncomment below to test the method and replace null with proper value
             //string applicationName = null;
             //string connectionName = null;
-            //var response = instance.ApplicationConnectionsWallets(applicationName, connectionName);
+            //System.IO.Stream stream = null;
+            //var response = instance.ApplicationConnectionsWallets(applicationName, connectionName, stream);
             //Assert.IsType<WalletLocation>(response);
         }
     }

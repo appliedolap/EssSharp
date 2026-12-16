@@ -37,7 +37,7 @@ Name | Type | Description | Notes
 **Url** | **string** |  | [optional] 
 **EmbedModel** | **string** |  | [optional] 
 **TransferTimeout** | **string** |  | [optional] 
-**OciAPIFormat** | **string** |  | 
+**OciAPIFormat** | **string** |  | [optional] 
 **NarrateIndexName** | **string** |  | [optional] 
 **NarrateProfileName** | **string** |  | [optional] 
 **NarrateDocDirectory** | **string** |  | [optional] 

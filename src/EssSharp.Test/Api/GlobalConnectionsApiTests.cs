@@ -84,7 +84,8 @@ namespace EssSharp.Test.Api
         {
             // TODO uncomment below to test the method and replace null with proper value
             //string connection = null;
-            //instance.GlobalConnectionsDependantconnections(connection);
+            //var response = instance.GlobalConnectionsDependantconnections(connection);
+            //Assert.IsType<List<string>>(response);
         }
 
         /// <summary>
@@ -161,7 +162,8 @@ namespace EssSharp.Test.Api
         {
             // TODO uncomment below to test the method and replace null with proper value
             //string connectionName = null;
-            //var response = instance.GlobalConnectionsWallets(connectionName);
+            //System.IO.Stream stream = null;
+            //var response = instance.GlobalConnectionsWallets(connectionName, stream);
             //Assert.IsType<WalletLocation>(response);
         }
     }

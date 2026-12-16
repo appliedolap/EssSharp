@@ -159,6 +159,7 @@ tag_untagged_operations({
 | set_response_schema("/applications/{applicationName}/databases/{databaseName}/dtreports/list"; "post"; "200"; {"type": "array", "items": {"type": "string"}})
 | set_response_schema("/applications/{applicationName}/databases/{databaseName}/grid/layout"; "post"; "200"; schema_ref("GridLayout"))
 | set_response_schema("/applications/{applicationName}/databases/{databaseName}/scripts/{scriptName}/content"; "get"; "200"; schema_ref("ScriptContent"))
+| set_response_schema("/connections/{connection}/getdependentconnections"; "get"; "default"; {"type": "array", "items": {"type": "string"}})
 | set_response_schema("/files"; "get"; "200"; schema_ref("FileCollectionResponse"))
 | set_response_schema("/files/{path}"; "get"; "200"; schema_ref("FileCollectionResponse"))
 | set_response_schema("/groups/{id}/members/users"; "post"; "200"; schema_ref("Users"))
@@ -223,6 +224,21 @@ tag_untagged_operations({
       }
     }
   }
+
+# The document gives the upload of the wallet of a connection no request body, but the file is the body. The server
+# refuses any other media type than the octet stream with a 415.
+| reduce ("/connections/{connectionName}/wallet", "/applications/{applicationName}/connections/{connectionName}/wallet") as $path
+    (.; require(["paths", $path, "put"])
+        | .paths[$path].put.requestBody = {
+            "description": "The wallet file to upload.",
+            "required": true,
+            "x-codegen-request-body-name": "stream",
+            "content": {
+              "application/octet-stream": {
+                "schema": {"type": "string", "format": "binary"}
+              }
+            }
+          })
 
 # ---- Response models the document does not define ----
 
@@ -321,6 +337,25 @@ tag_untagged_operations({
 # Only the connection and type properties of a datasource are required.
 | require(["components", "schemas", "Datasource"])
 | .components.schemas.Datasource.required = ["connection", "type"]
+
+# The server makes a connection of every type without the format of an OCI API, which the document requires of all of them.
+| require(["components", "schemas", "Connection"])
+| .components.schemas.Connection.required = ["name", "type"]
+
+# The server reads and writes the delimiter of a datasource as "delimiter". The document spells the property
+# "delimeter", which the server ignores, so a datasource was made with the default delimiter whatever it was given.
+| require(["components", "schemas", "Datasource", "properties", "delimeter"])
+| .components.schemas.Datasource.properties |= with_entries(if .key == "delimeter" then .key = "delimiter" else . end)
+
+# The server reads and writes the columns of a datasource as {"Column": [...]}. With the "column" of the document
+# it refuses the datasource, "No column information found".
+| require(["components", "schemas", "ColumnsType", "properties", "column"])
+| .components.schemas.ColumnsType.properties |= with_entries(if .key == "column" then .key = "Column" else . end)
+| .components.schemas.ColumnsType.required = ["Column"]
+
+# A datasource of files needs the row of its header, 0 for none, and the server refuses one without it. The model made
+# of a row that is not nullable leaves the request without it whenever it is 0, the default of a number.
+| set_schema_property("Datasource"; "headerRow"; "nullable"; true)
 
 # The document leaves the properties of these job parameters untyped or too loosely typed.
 | set_schema_enum("JobsInputBean"; "jobtype"; ["dataload", "dimbuild", "calc", "clear", "importExcel", "exportExcel", "lcmExport", "lcmImport", "clearAggregation", "buildAggregation", "asoBufferDataLoad", "asoBufferCommit", "exportData", "mdxScript", "executeReport", "maxl", "groovy"])

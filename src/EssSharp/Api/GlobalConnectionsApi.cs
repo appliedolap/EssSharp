@@ -79,8 +79,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="connection"></param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void GlobalConnectionsDependantconnections(string connection, int operationIndex = 0);
+        /// <returns>List&lt;string&gt;</returns>
+        List<string> GlobalConnectionsDependantconnections(string connection, int operationIndex = 0);
 
         /// <summary>
         /// List dependamt connection names
@@ -91,8 +91,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="connection"></param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> GlobalConnectionsDependantconnectionsWithHttpInfo(string connection, int operationIndex = 0);
+        /// <returns>ApiResponse of List&lt;string&gt;</returns>
+        ApiResponse<List<string>> GlobalConnectionsDependantconnectionsWithHttpInfo(string connection, int operationIndex = 0);
         /// <summary>
         /// Get Global Connection
         /// </summary>
@@ -232,9 +232,10 @@ namespace EssSharp.Api
         /// </remarks>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>WalletLocation</returns>
-        WalletLocation GlobalConnectionsWallets(string connectionName, int operationIndex = 0);
+        WalletLocation GlobalConnectionsWallets(string connectionName, System.IO.Stream stream, int operationIndex = 0);
 
         /// <summary>
         /// Upload Global Connection Wallet File
@@ -244,9 +245,10 @@ namespace EssSharp.Api
         /// </remarks>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of WalletLocation</returns>
-        ApiResponse<WalletLocation> GlobalConnectionsWalletsWithHttpInfo(string connectionName, int operationIndex = 0);
+        ApiResponse<WalletLocation> GlobalConnectionsWalletsWithHttpInfo(string connectionName, System.IO.Stream stream, int operationIndex = 0);
         #endregion Synchronous Operations
     }
 
@@ -316,8 +318,8 @@ namespace EssSharp.Api
         /// <param name="connection"></param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task GlobalConnectionsDependantconnectionsAsync(string connection, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of List&lt;string&gt;</returns>
+        System.Threading.Tasks.Task<List<string>> GlobalConnectionsDependantconnectionsAsync(string connection, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// List dependamt connection names
@@ -329,8 +331,8 @@ namespace EssSharp.Api
         /// <param name="connection"></param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> GlobalConnectionsDependantconnectionsWithHttpInfoAsync(string connection, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (List&lt;string&gt;)</returns>
+        System.Threading.Tasks.Task<ApiResponse<List<string>>> GlobalConnectionsDependantconnectionsWithHttpInfoAsync(string connection, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get Global Connection
         /// </summary>
@@ -480,10 +482,11 @@ namespace EssSharp.Api
         /// </remarks>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of WalletLocation</returns>
-        System.Threading.Tasks.Task<WalletLocation> GlobalConnectionsWalletsAsync(string connectionName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<WalletLocation> GlobalConnectionsWalletsAsync(string connectionName, System.IO.Stream stream, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Upload Global Connection Wallet File
@@ -493,10 +496,11 @@ namespace EssSharp.Api
         /// </remarks>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse (WalletLocation)</returns>
-        System.Threading.Tasks.Task<ApiResponse<WalletLocation>> GlobalConnectionsWalletsWithHttpInfoAsync(string connectionName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<ApiResponse<WalletLocation>> GlobalConnectionsWalletsWithHttpInfoAsync(string connectionName, System.IO.Stream stream, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         #endregion Asynchronous Operations
     }
 
@@ -997,10 +1001,11 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="connection"></param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void GlobalConnectionsDependantconnections(string connection, int operationIndex = 0)
+        /// <returns>List&lt;string&gt;</returns>
+        public List<string> GlobalConnectionsDependantconnections(string connection, int operationIndex = 0)
         {
-            GlobalConnectionsDependantconnectionsWithHttpInfo(connection);
+            EssSharp.Client.ApiResponse<List<string>> localVarResponse = GlobalConnectionsDependantconnectionsWithHttpInfo(connection);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -1009,8 +1014,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="connection"></param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> GlobalConnectionsDependantconnectionsWithHttpInfo(string connection, int operationIndex = 0)
+        /// <returns>ApiResponse of List&lt;string&gt;</returns>
+        public EssSharp.Client.ApiResponse<List<string>> GlobalConnectionsDependantconnectionsWithHttpInfo(string connection, int operationIndex = 0)
         {
             // verify the required parameter 'connection' is set
             if (connection == null)
@@ -1070,7 +1075,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Object>("/connections/{connection}/getdependentconnections", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<List<string>>("/connections/{connection}/getdependentconnections", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("GlobalConnectionsDependantconnections", localVarResponse);
@@ -1090,10 +1095,11 @@ namespace EssSharp.Api
         /// <param name="connection"></param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task GlobalConnectionsDependantconnectionsAsync(string connection, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of List&lt;string&gt;</returns>
+        public async System.Threading.Tasks.Task<List<string>> GlobalConnectionsDependantconnectionsAsync(string connection, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await GlobalConnectionsDependantconnectionsWithHttpInfoAsync(connection, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<List<string>> localVarResponse = await GlobalConnectionsDependantconnectionsWithHttpInfoAsync(connection, operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -1103,8 +1109,8 @@ namespace EssSharp.Api
         /// <param name="connection"></param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> GlobalConnectionsDependantconnectionsWithHttpInfoAsync(string connection, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (List&lt;string&gt;)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<List<string>>> GlobalConnectionsDependantconnectionsWithHttpInfoAsync(string connection, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'connection' is set
             if (connection == null)
@@ -1164,7 +1170,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/connections/{connection}/getdependentconnections", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<List<string>>("/connections/{connection}/getdependentconnections", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -2230,11 +2236,12 @@ namespace EssSharp.Api
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>WalletLocation</returns>
-        public WalletLocation GlobalConnectionsWallets(string connectionName, int operationIndex = 0)
+        public WalletLocation GlobalConnectionsWallets(string connectionName, System.IO.Stream stream, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<WalletLocation> localVarResponse = GlobalConnectionsWalletsWithHttpInfo(connectionName);
+            EssSharp.Client.ApiResponse<WalletLocation> localVarResponse = GlobalConnectionsWalletsWithHttpInfo(connectionName, stream);
             return localVarResponse.Data;
         }
 
@@ -2243,9 +2250,10 @@ namespace EssSharp.Api
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of WalletLocation</returns>
-        public EssSharp.Client.ApiResponse<WalletLocation> GlobalConnectionsWalletsWithHttpInfo(string connectionName, int operationIndex = 0)
+        public EssSharp.Client.ApiResponse<WalletLocation> GlobalConnectionsWalletsWithHttpInfo(string connectionName, System.IO.Stream stream, int operationIndex = 0)
         {
             // verify the required parameter 'connectionName' is set
             if (connectionName == null)
@@ -2253,9 +2261,16 @@ namespace EssSharp.Api
                 throw new EssSharp.Client.ApiException(400, "Missing required parameter 'connectionName' when calling GlobalConnectionsApi->GlobalConnectionsWallets");
             }
 
+            // verify the required parameter 'stream' is set
+            if (stream == null)
+            {
+                throw new EssSharp.Client.ApiException(400, "Missing required parameter 'stream' when calling GlobalConnectionsApi->GlobalConnectionsWallets");
+            }
+
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
             string[] _contentTypes = new string[] {
+                "application/octet-stream"
             };
 
             // to determine the Accept header
@@ -2278,6 +2293,7 @@ namespace EssSharp.Api
             }
 
             localVarRequestOptions.PathParameters.Add("connectionName", EssSharp.Client.ClientUtils.ParameterToString(connectionName)); // path parameter
+            localVarRequestOptions.Data = stream;
 
             localVarRequestOptions.Operation = "GlobalConnectionsApi.GlobalConnectionsWallets";
             localVarRequestOptions.OperationIndex = operationIndex;
@@ -2324,12 +2340,13 @@ namespace EssSharp.Api
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of WalletLocation</returns>
-        public async System.Threading.Tasks.Task<WalletLocation> GlobalConnectionsWalletsAsync(string connectionName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<WalletLocation> GlobalConnectionsWalletsAsync(string connectionName, System.IO.Stream stream, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<WalletLocation> localVarResponse = await GlobalConnectionsWalletsWithHttpInfoAsync(connectionName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<WalletLocation> localVarResponse = await GlobalConnectionsWalletsWithHttpInfoAsync(connectionName, stream, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -2338,10 +2355,11 @@ namespace EssSharp.Api
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="connectionName">&lt;p&gt;Connection name.&lt;/p&gt;</param>
+        /// <param name="stream">The wallet file to upload.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse (WalletLocation)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<WalletLocation>> GlobalConnectionsWalletsWithHttpInfoAsync(string connectionName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<WalletLocation>> GlobalConnectionsWalletsWithHttpInfoAsync(string connectionName, System.IO.Stream stream, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'connectionName' is set
             if (connectionName == null)
@@ -2349,10 +2367,17 @@ namespace EssSharp.Api
                 throw new EssSharp.Client.ApiException(400, "Missing required parameter 'connectionName' when calling GlobalConnectionsApi->GlobalConnectionsWallets");
             }
 
+            // verify the required parameter 'stream' is set
+            if (stream == null)
+            {
+                throw new EssSharp.Client.ApiException(400, "Missing required parameter 'stream' when calling GlobalConnectionsApi->GlobalConnectionsWallets");
+            }
+
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
             string[] _contentTypes = new string[] {
+                "application/octet-stream"
             };
 
             // to determine the Accept header
@@ -2374,6 +2399,7 @@ namespace EssSharp.Api
             }
 
             localVarRequestOptions.PathParameters.Add("connectionName", EssSharp.Client.ClientUtils.ParameterToString(connectionName)); // path parameter
+            localVarRequestOptions.Data = stream;
 
             localVarRequestOptions.Operation = "GlobalConnectionsApi.GlobalConnectionsWallets";
             localVarRequestOptions.OperationIndex = operationIndex;

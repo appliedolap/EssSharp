@@ -109,12 +109,12 @@ namespace EssSharp.Test.Model
         }
 
         /// <summary>
-        /// Test the property 'Delimeter'
+        /// Test the property 'Delimiter'
         /// </summary>
         [Fact]
-        public void DelimeterTest()
+        public void DelimiterTest()
         {
-            // TODO unit test for the property 'Delimeter'
+            // TODO unit test for the property 'Delimiter'
         }
 
         /// <summary>

@@ -30,7 +30,12 @@ namespace EssSharp
         /// <summary>
         /// Enum BI for value: BI
         /// </summary>
-        BI = 4
+        BI = 4,
+
+        /// <summary>
+        /// Enum AI for value: AI
+        /// </summary>
+        AI = 5
 
     }
 
@@ -112,7 +117,12 @@ namespace EssSharp
         /// <summary>
         /// Enum FILE for value: FILE
         /// </summary>
-        FILE = 14
+        FILE = 14,
+
+        /// <summary>
+        /// Enum AI for value: AI
+        /// </summary>
+        AI = 15
 
     }
 }

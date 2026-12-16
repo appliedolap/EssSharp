@@ -392,6 +392,50 @@ namespace EssSharp
         }
         
         /// <inheritdoc />
+        public IEssDatasourceConnection CreateConnection( EssDatasourceConnectionOptions options ) => CreateConnectionAsync(options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssDatasourceConnection> CreateConnectionAsync( EssDatasourceConnectionOptions options, CancellationToken cancellationToken = default )
+        {
+            var body = options.ToConnection("create");
+
+            try
+            {
+                await GetApi<GlobalConnectionsApi>().GlobalConnectionsCreateConnectionAsync(body, 0, cancellationToken).ConfigureAwait(false);
+
+                // The server answers nothing, and keeps the name trimmed.
+                return await GetConnectionAsync(body.Name.Trim(), cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create connection ""{body.Name}"" on server ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public IEssDatasource CreateDatasource( EssDatasourceOptions options ) => CreateDatasourceAsync(options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssDatasource> CreateDatasourceAsync( EssDatasourceOptions options, CancellationToken cancellationToken = default )
+        {
+            var body = options.ToDatasource("create");
+
+            try
+            {
+                await GetApi<GlobalDatasourcesApi>().GlobalDatasourcesCreateDatasourceAsync(body, 0, cancellationToken).ConfigureAwait(false);
+
+                // The server answers nothing, and keeps the name trimmed.
+                return await GetDatasourceAsync(body.Name.Trim(), cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create datasource ""{body.Name}"" on server ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>An <see cref="IEssGroup"/> object.</returns>
         public IEssGroup CreateGroup( string groupName, EssServerRole role = EssServerRole.User, string description = null ) => CreateGroupAsync(groupName, role, description).GetAwaiter().GetResult();
 
@@ -1422,6 +1466,25 @@ namespace EssSharp
         /// <inheritdoc />
         public Task<bool> SupportsAsync( EssFeature feature, CancellationToken cancellationToken = default ) =>
             FeatureSupport.SupportsAsync(feature, cancellationToken);
+
+        /// <inheritdoc />
+        public void TestConnection( EssDatasourceConnectionOptions options, bool validateName = false ) => TestConnectionAsync(options, validateName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task TestConnectionAsync( EssDatasourceConnectionOptions options, bool validateName = false, CancellationToken cancellationToken = default )
+        {
+            var body = options.ToConnection("test");
+
+            try
+            {
+                await GetApi<GlobalConnectionsApi>().GlobalConnectionsTestConnectionAsync(body, validateName, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to test connection ""{body.Name}"" on server ""{Name}"". {e.Message}", e);
+            }
+        }
 
         #endregion
 
