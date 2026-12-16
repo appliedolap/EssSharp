@@ -471,10 +471,12 @@ namespace EssSharp.Test.Library
             Assert.Contains("Content-Type: application/json", sent[0]);
             Assert.Equal($"GET {_aliases}/Existing HTTP/1.1", RequestLine(sent[1]));
 
-            // Only the target is sent: it is all the server takes, and a name in the body is not the alias's own.
+            // The target is sent, with the flag of the model that says no connection of an application is used (false, as the model has it by default), and no name or
+            // server: the server takes only the target, and a name in the body is not the alias's own.
             var body = JObject.Parse(Body(sent[0]));
 
             Assert.Equal(new[] { "applicationName", "applicationLevelConnection", "databaseName" }.Order(StringComparer.Ordinal), body.Properties().Select(property => property.Name).Order(StringComparer.Ordinal));
+            Assert.False((bool)body["applicationLevelConnection"]);
             Assert.Equal("Moved", (string)body["applicationName"]);
             Assert.Equal("Cube9", (string)body["databaseName"]);
 

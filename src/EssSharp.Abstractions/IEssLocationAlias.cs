@@ -13,8 +13,9 @@ namespace EssSharp
         #region IEssObject Properties
 
         /// <summary>
-        /// Returns the name of the location alias, as the server answers it. A name that is padded with white space is trimmed when an alias is made,
-        /// and the server matches the name of an alias without regard to case, and answers the name that the alias was made with.
+        /// Returns the name of the location alias, as the server answers it. When an alias is made its name is trimmed of the characters up to the space
+        /// (spaces, tabs and line breaks), but not of a no-break space or of any other white space beyond them. The server matches the name of an alias
+        /// without regard to case, and answers the name that the alias was made with.
         /// </summary>
         public new string Name { get; }
 
@@ -92,6 +93,10 @@ namespace EssSharp
         /// The server answers the change with nothing, so the alias is read back, and an exception that says that it was unable to get the alias is
         /// thrown after the change was made, and the alias has the target that it was given.
         /// </para>
+        /// <para>
+        /// After a failure that is not one of the two refusals that change nothing, the server may have deleted the alias without making it again, so
+        /// read it again with <see cref="IEssCube.GetLocationAlias(string)"/> to see whether it is there.
+        /// </para>
         /// </remarks>
         public void Update( string targetApplicationName, string targetCubeName );
 
@@ -119,6 +124,10 @@ namespace EssSharp
         /// <para>
         /// The server answers the change with nothing, so the alias is read back, and an exception that says that it was unable to get the alias is
         /// thrown after the change was made, and the alias has the target that it was given.
+        /// </para>
+        /// <para>
+        /// After a failure that is not one of the two refusals that change nothing, the server may have deleted the alias without making it again, so
+        /// read it again with <see cref="IEssCube.GetLocationAlias(string)"/> to see whether it is there.
         /// </para>
         /// </remarks>
         public Task UpdateAsync( string targetApplicationName, string targetCubeName, CancellationToken cancellationToken = default );

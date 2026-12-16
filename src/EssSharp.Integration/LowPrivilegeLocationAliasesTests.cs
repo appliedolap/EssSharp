@@ -3,7 +3,10 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
+using EssSharp.Api;
+using EssSharp.Client;
 using EssSharp.Integration.Setup;
+using EssSharp.Model;
 
 using Xunit;
 
@@ -13,8 +16,8 @@ namespace EssSharp.Integration
     /// What users who are not administrators can and cannot do with the location aliases of a cube. The server decides what a user may
     /// do, so a member that the server refuses must throw with the server's message and leave what it holds as it was, and one that the
     /// server allows must do what it does for an administrator. The test works on a copy of Sample.Basic in an application it creates
-    /// itself, with a user for each of the roles db_access and db_manager, and deletes the application and the users at the end (and at
-    /// the start, should a failed run have left them), so nothing the server holds is changed.
+    /// itself, with a user for each of the roles db_access, db_manager and app_manager, and deletes the application and the users at the end
+    /// (and at the start, should a failed run have left them), so nothing the server holds is changed.
     /// </summary>
     [Collection(nameof(LocationAliasTests)), Trait("type", "execute")]
     public class LowPrivilegeLocationAliasesTests : IntegrationTestBase
@@ -34,8 +37,9 @@ namespace EssSharp.Integration
 
         private const string Reader      = @"esssharp_lpl_access";
         private const string CubeManager = @"esssharp_lpl_dbmgr";
+        private const string AppManager  = @"esssharp_lpl_appmgr";
 
-        private static readonly string[] Users = { Reader, CubeManager };
+        private static readonly string[] Users = { Reader, CubeManager, AppManager };
 
         private static readonly string[] RefusalWords = { "not permitted", "not authorized", "not allowed", "insufficient privilege", "sufficient access", "correct access", "not the database creator" };
 
@@ -64,9 +68,15 @@ namespace EssSharp.Integration
 
                 await cube.Application.CreatePermissionsAsync(Reader,      EssApplicationRole.db_access, cancellationToken: Token);
                 await cube.Application.CreatePermissionsAsync(CubeManager, EssApplicationRole.db_manager, cancellationToken: Token);
+                await cube.Application.CreatePermissionsAsync(AppManager,  EssApplicationRole.app_manager, cancellationToken: Token);
 
+                // After each user, the aliases that the administrator holds are the one that the administrator made and nothing else.
                 await AssertReaderAsync(await SignedInAsync(Reader));
+                await AssertHoldsAsync(cube);
                 await AssertCubeManagerAsync(await SignedInAsync(CubeManager));
+                await AssertHoldsAsync(cube);
+                await AssertApplicationManagerAsync(await SignedInAsync(AppManager));
+                await AssertHoldsAsync(cube);
             }
             catch ( Exception exception )
             {
@@ -101,13 +111,39 @@ namespace EssSharp.Integration
             await RefusedAsync(Reader, "list the location aliases", () => cube.GetLocationAliasesAsync(cancellationToken: Token));
             await RefusedAsync(Reader, "get a location alias", () => cube.GetLocationAliasAsync(AliasName, Token));
             await RefusedAsync(Reader, "create a location alias", () => cube.CreateLocationAliasAsync(OwnAliasName, ApplicationName, CopyName, cancellationToken: Token));
+
+            // A user who is refused to get an alias is given none to delete or to point elsewhere, so the requests are made as the generated API makes them: the server refuses these
+            // as well, and the alias is as it was.
+            var delete = await Assert.ThrowsAnyAsync<Exception>(() => ApiAs(Reader).LocationAliasesDeleteAsync(ApplicationName, CopyName, AliasName, 0, Token));
+            var point  = await Assert.ThrowsAnyAsync<Exception>(() => ApiAs(Reader).LocationAliasesUpdateAsync(ApplicationName, CopyName, AliasName, new LocationAliasBean(applicationName: ApplicationName, databaseName: "Elsewhere"), 0, Token));
+
+            foreach ( var exception in new[] { delete, point } )
+            {
+                _output.WriteLine($"{Reader} cannot delete or point a location alias: {exception.Message}");
+
+                Assert.Contains("(BadRequest)", exception.Message);
+                Assert.Contains(RefusalWords, word => exception.Message.Contains(word, StringComparison.OrdinalIgnoreCase));
+            }
         }
 
         /// <summary>
         /// A database manager: the location aliases of the cube are theirs.
         /// </summary>
         /// <param name="server">The server, signed in as the user.</param>
-        private async Task AssertCubeManagerAsync( IEssServer server )
+        private Task AssertCubeManagerAsync( IEssServer server ) => AssertManagesAliasesAsync(server);
+
+        /// <summary>
+        /// An application manager: the location aliases of the cube are theirs, as they are a database manager's.
+        /// </summary>
+        /// <param name="server">The server, signed in as the user.</param>
+        private Task AssertApplicationManagerAsync( IEssServer server ) => AssertManagesAliasesAsync(server);
+
+        /// <summary>
+        /// Asserts what the roles that may use the location aliases of the cube do with them: they read the administrator's, and make, point at another cube and
+        /// delete one of their own.
+        /// </summary>
+        /// <param name="server">The server, signed in as the user.</param>
+        private async Task AssertManagesAliasesAsync( IEssServer server )
         {
             var (application, cube) = await OpenAsync(server);
 
@@ -128,6 +164,31 @@ namespace EssSharp.Integration
         #endregion
 
         #region Helpers
+
+        /// <summary>
+        /// Asserts that the cube has the alias that the administrator made, as the administrator reads it, and no other.
+        /// </summary>
+        /// <param name="cube">The cube, as the administrator gets it.</param>
+        private static async Task AssertHoldsAsync( IEssCube cube )
+        {
+            var aliases = await cube.GetLocationAliasesAsync(cancellationToken: Token);
+
+            Assert.Equal(new[] { AliasName }, aliases.Select(item => item.Name));
+            Assert.Equal((ApplicationName, CopyName), (aliases[0].TargetApplicationName, aliases[0].TargetCubeName));
+        }
+
+        /// <summary>
+        /// Returns the generated API of the location aliases, which is signed in as the given user.
+        /// </summary>
+        /// <param name="id">The user's ID.</param>
+        private LocationAliasesApi ApiAs( string id )
+        {
+            var settings      = GetEssConnection();
+            var configuration = new Configuration() { BasePath = $"{settings.Server?.TrimEnd('/')}/rest/v1", Username = id, Password = Password };
+            var client        = new ApiClient(configuration.BasePath);
+
+            return new LocationAliasesApi(client, client, configuration);
+        }
 
         /// <summary>
         /// Asserts that the given action is refused by the server: the member throws, and its message has the server's refusal after it,

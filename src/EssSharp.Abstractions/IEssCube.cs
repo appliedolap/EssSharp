@@ -149,10 +149,12 @@ namespace EssSharp
         /// cube refer to it by.
         /// </summary>
         /// <param name="name">The name of the alias, which is at most 30 characters.</param>
-        /// <param name="targetApplicationName">The name of the application of the target cube.</param>
-        /// <param name="targetCubeName">The name of the target cube.</param>
+        /// <param name="targetApplicationName">The name of the application of the target cube, which is at most 30 characters.</param>
+        /// <param name="targetCubeName">The name of the target cube, which is at most 30 characters.</param>
         /// <param name="connection">The connection to the Essbase instance that holds the target cube, which is a connection of the server or of
-        /// this cube's application, or null for a target on the server that holds this cube.</param>
+        /// this cube's application, or null for a target on the server that holds this cube. The connection is one to Essbase: the server makes an
+        /// ordinary alias of the server that holds this cube for a connection to files (the other types were not probed). It does not connect to the
+        /// instance when it makes the alias.</param>
         /// <returns>The location alias.</returns>
         /// <exception cref="ArgumentException"><paramref name="name"/>, <paramref name="targetApplicationName"/> or <paramref name="targetCubeName"/> is blank,
         /// or the name of <paramref name="connection"/> is, or <paramref name="connection"/> is one of another application than this cube's.</exception>
@@ -164,18 +166,21 @@ namespace EssSharp
         /// the space, which are spaces, tabs and line breaks and not a no-break space, and keeps its case. A name can have a space, a slash and most
         /// special characters.</item>
         /// <item>The server does not look for the target. It takes the name of an application or a cube that it does not have, and keeps the names as
-        /// they were given, spaces included.</item>
+        /// they were given, spaces included. It refuses a name of the target application or cube of more than 30 characters as well (HTTP 400, "Name
+        /// too long").</item>
         /// <item>The server does not take the details of a server that are sent with the request, which are its name, a user and a password: it gives
         /// the alias the server that holds this cube, and no user. An alias for a cube of another Essbase instance is made with a connection, and
         /// has the host and port and the user of the connection for its server and its user.</item>
         /// <item>The server looks a connection up by its exact name, among the connections of the server or, for a connection of an application,
         /// among the connections of the application of this cube, so the library refuses a connection of another application. The server refuses
-        /// (HTTP 400, "No connection exists with name 'x'") one that it does not find, such as one that was deleted, and makes no alias. The alias does not keep the connection: the server answers neither its name nor whether it is an application's,
-        /// and deleting the connection leaves the alias.</item>
+        /// (HTTP 400, "No connection exists with name 'x'") one that it does not find, such as one that was deleted, and makes no alias. The alias
+        /// does not keep the connection: the server answers neither its name nor whether it is an application's, and deleting the connection leaves
+        /// the alias.</item>
         /// <item>The server answers the creation with nothing, so the alias is read back by its trimmed name, and an exception that says that it was
         /// unable to get the alias is thrown after the alias was made.</item>
-        /// <item>A user who holds the role <c>db_access</c> in the application may not make an alias, nor get or delete one (HTTP 400, "Does Not Have
-        /// Correct Access for Command [Create location alias]"). A user who holds <c>db_manager</c> or <c>app_manager</c> may.</item>
+        /// <item>A user who holds the role <c>db_access</c> in the application is refused every member that has to do with a location alias, to list,
+        /// get, make, point or delete one (HTTP 400, "Does Not Have Correct Access for Command [...]"). A user who holds <c>db_manager</c> or
+        /// <c>app_manager</c> may do all of it. A user who holds no role in the application cannot open it ("not permitted to access application").</item>
         /// </list>
         /// </remarks>
         public IEssLocationAlias CreateLocationAlias( string name, string targetApplicationName, string targetCubeName, IEssDatasourceConnection connection = null );
@@ -185,10 +190,12 @@ namespace EssSharp
         /// cube refer to it by.
         /// </summary>
         /// <param name="name">The name of the alias, which is at most 30 characters.</param>
-        /// <param name="targetApplicationName">The name of the application of the target cube.</param>
-        /// <param name="targetCubeName">The name of the target cube.</param>
+        /// <param name="targetApplicationName">The name of the application of the target cube, which is at most 30 characters.</param>
+        /// <param name="targetCubeName">The name of the target cube, which is at most 30 characters.</param>
         /// <param name="connection">The connection to the Essbase instance that holds the target cube, which is a connection of the server or of
-        /// this cube's application, or null for a target on the server that holds this cube.</param>
+        /// this cube's application, or null for a target on the server that holds this cube. The connection is one to Essbase: the server makes an
+        /// ordinary alias of the server that holds this cube for a connection to files (the other types were not probed). It does not connect to the
+        /// instance when it makes the alias.</param>
         /// <param name="cancellationToken" />
         /// <returns>The location alias.</returns>
         /// <exception cref="ArgumentException"><paramref name="name"/>, <paramref name="targetApplicationName"/> or <paramref name="targetCubeName"/> is blank,
@@ -201,18 +208,21 @@ namespace EssSharp
         /// the space, which are spaces, tabs and line breaks and not a no-break space, and keeps its case. A name can have a space, a slash and most
         /// special characters.</item>
         /// <item>The server does not look for the target. It takes the name of an application or a cube that it does not have, and keeps the names as
-        /// they were given, spaces included.</item>
+        /// they were given, spaces included. It refuses a name of the target application or cube of more than 30 characters as well (HTTP 400, "Name
+        /// too long").</item>
         /// <item>The server does not take the details of a server that are sent with the request, which are its name, a user and a password: it gives
         /// the alias the server that holds this cube, and no user. An alias for a cube of another Essbase instance is made with a connection, and
         /// has the host and port and the user of the connection for its server and its user.</item>
         /// <item>The server looks a connection up by its exact name, among the connections of the server or, for a connection of an application,
         /// among the connections of the application of this cube, so the library refuses a connection of another application. The server refuses
-        /// (HTTP 400, "No connection exists with name 'x'") one that it does not find, such as one that was deleted, and makes no alias. The alias does not keep the connection: the server answers neither its name nor whether it is an application's,
-        /// and deleting the connection leaves the alias.</item>
+        /// (HTTP 400, "No connection exists with name 'x'") one that it does not find, such as one that was deleted, and makes no alias. The alias
+        /// does not keep the connection: the server answers neither its name nor whether it is an application's, and deleting the connection leaves
+        /// the alias.</item>
         /// <item>The server answers the creation with nothing, so the alias is read back by its trimmed name, and an exception that says that it was
         /// unable to get the alias is thrown after the alias was made.</item>
-        /// <item>A user who holds the role <c>db_access</c> in the application may not make an alias, nor get or delete one (HTTP 400, "Does Not Have
-        /// Correct Access for Command [Create location alias]"). A user who holds <c>db_manager</c> or <c>app_manager</c> may.</item>
+        /// <item>A user who holds the role <c>db_access</c> in the application is refused every member that has to do with a location alias, to list,
+        /// get, make, point or delete one (HTTP 400, "Does Not Have Correct Access for Command [...]"). A user who holds <c>db_manager</c> or
+        /// <c>app_manager</c> may do all of it. A user who holds no role in the application cannot open it ("not permitted to access application").</item>
         /// </list>
         /// </remarks>
         public Task<IEssLocationAlias> CreateLocationAliasAsync( string name, string targetApplicationName, string targetCubeName, IEssDatasourceConnection connection = null, CancellationToken cancellationToken = default );
@@ -630,6 +640,8 @@ namespace EssSharp
         /// <param name="targetCubeName">The name of a cube, to get only the aliases that point at a cube of this name, or null for all.</param>
         /// <param name="serverName">The name of a server, as <see cref="IEssLocationAlias.ServerName"/> gives it, to get only the aliases of that server, or
         /// null for all.</param>
+        /// <returns>The location aliases, newest first.</returns>
+        /// <exception cref="Exception">The server refuses the request.</exception>
         /// <remarks>A cube without aliases gives an empty list. The server lists the aliases newest first, not by name, and an alias that was changed
         /// with <see cref="IEssLocationAlias.Update(string, string)"/> counts as new. It matches the names of the application and the cube and the name
         /// of the server without regard to case, and a blank value is no filter.</remarks>
@@ -643,6 +655,8 @@ namespace EssSharp
         /// <param name="serverName">The name of a server, as <see cref="IEssLocationAlias.ServerName"/> gives it, to get only the aliases of that server, or
         /// null for all.</param>
         /// <param name="cancellationToken" />
+        /// <returns>The location aliases, newest first.</returns>
+        /// <exception cref="Exception">The server refuses the request.</exception>
         /// <remarks>A cube without aliases gives an empty list. The server lists the aliases newest first, not by name, and an alias that was changed
         /// with <see cref="IEssLocationAlias.Update(string, string)"/> counts as new. It matches the names of the application and the cube and the name
         /// of the server without regard to case, and a blank value is no filter.</remarks>
