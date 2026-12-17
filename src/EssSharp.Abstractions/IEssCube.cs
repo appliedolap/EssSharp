@@ -145,6 +145,75 @@ namespace EssSharp
         public Task<IEssCubeVariable> CreateCubeVariableAsync( string name, string value, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Creates a filter in the cube.
+        /// </summary>
+        /// <param name="name">The name of the filter.</param>
+        /// <param name="rows">The rows of the filter, which are at least one.</param>
+        /// <returns>The filter.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="rows"/> is null.</exception>
+        /// <exception cref="ArgumentException">The name is blank, there are no rows, a row is null, its access is not one of
+        /// <see cref="EssFilterAccess"/>, or its member specification is blank.</exception>
+        /// <exception cref="Exception">The server refuses the request: it has a filter of the name already, it does not take the name, or it cannot read a
+        /// member specification.</exception>
+        /// <remarks>
+        /// <list type="bullet">
+        /// <item>It makes the filter in a cube of either storage type, and in a cube that is stopped.</item>
+        /// <item>The server refuses (HTTP 400) a name that it has a filter of already ("Filter 'x' already exists in 'application'-'cube'"), and a
+        /// name with a space ("Filter name contains a space character.") or a special character such as a slash or a quote ("Filter name
+        /// contains an invalid special character."). It trims a name that has spaces at its ends, and keeps the case that the name is
+        /// given in. The name of the filter is the one the server answers.</item>
+        /// <item>The server refuses a member specification that it cannot read, such as a member the cube does not have or a function it does
+        /// not know, with <c>Invalid syntax in filter line [1] with error number [1200315] - see application log file</c> (HTTP 400, error code
+        /// 1054012), and makes no filter. The first number in brackets is not reliably the row that was refused: the server numbers the rows in an
+        /// order of its own, so the same rows are refused with a different number from one request to the next.</item>
+        /// <item>A member specification that is blank, which is empty or only spaces, is refused before the server is asked. The server answers
+        /// an empty one with <c>Filter internal-verify-filter-temp-1797369967991 already exists</c>, which is not the reason, and leaves a
+        /// filter of that name in the cube, which <see cref="GetFilters"/> lists and which is deleted as any other. It refuses one that is only
+        /// spaces as it does one that it cannot read, with the line <c>[0]</c>.</item>
+        /// <item>A specification of the members of more than one dimension has them separated by commas, as in <c>East, Sales</c>, and one can be a
+        /// function, as in <c>@IDESCENDANTS("East")</c>. It is kept as it was written, spaces included.</item>
+        /// <item>The server does not give the rows back in the order it was given them (see <see cref="IEssFilter.GetRows"/>), and keeps two rows
+        /// that are the same.</item>
+        /// </list>
+        /// </remarks>
+        public IEssFilter CreateFilter( string name, IEnumerable<EssFilterRow> rows );
+
+        /// <summary>
+        /// Asynchronously creates a filter in the cube.
+        /// </summary>
+        /// <param name="name">The name of the filter.</param>
+        /// <param name="rows">The rows of the filter, which are at least one.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The filter.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="rows"/> is null.</exception>
+        /// <exception cref="ArgumentException">The name is blank, there are no rows, a row is null, its access is not one of
+        /// <see cref="EssFilterAccess"/>, or its member specification is blank.</exception>
+        /// <exception cref="Exception">The server refuses the request: it has a filter of the name already, it does not take the name, or it cannot read a
+        /// member specification.</exception>
+        /// <remarks>
+        /// <list type="bullet">
+        /// <item>It makes the filter in a cube of either storage type, and in a cube that is stopped.</item>
+        /// <item>The server refuses (HTTP 400) a name that it has a filter of already ("Filter 'x' already exists in 'application'-'cube'"), and a
+        /// name with a space ("Filter name contains a space character.") or a special character such as a slash or a quote ("Filter name
+        /// contains an invalid special character."). It trims a name that has spaces at its ends, and keeps the case that the name is
+        /// given in. The name of the filter is the one the server answers.</item>
+        /// <item>The server refuses a member specification that it cannot read, such as a member the cube does not have or a function it does
+        /// not know, with <c>Invalid syntax in filter line [1] with error number [1200315] - see application log file</c> (HTTP 400, error code
+        /// 1054012), and makes no filter. The first number in brackets is not reliably the row that was refused: the server numbers the rows in an
+        /// order of its own, so the same rows are refused with a different number from one request to the next.</item>
+        /// <item>A member specification that is blank, which is empty or only spaces, is refused before the server is asked. The server answers
+        /// an empty one with <c>Filter internal-verify-filter-temp-1797369967991 already exists</c>, which is not the reason, and leaves a
+        /// filter of that name in the cube, which <see cref="GetFilters"/> lists and which is deleted as any other. It refuses one that is only
+        /// spaces as it does one that it cannot read, with the line <c>[0]</c>.</item>
+        /// <item>A specification of the members of more than one dimension has them separated by commas, as in <c>East, Sales</c>, and one can be a
+        /// function, as in <c>@IDESCENDANTS("East")</c>. It is kept as it was written, spaces included.</item>
+        /// <item>The server does not give the rows back in the order it was given them (see <see cref="IEssFilter.GetRows"/>), and keeps two rows
+        /// that are the same.</item>
+        /// </list>
+        /// </remarks>
+        public Task<IEssFilter> CreateFilterAsync( string name, IEnumerable<EssFilterRow> rows, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Creates a smart list (text list) in the cube's outline.
         /// </summary>
         /// <param name="name">The name of the smart list.</param>
@@ -471,6 +540,52 @@ namespace EssSharp
         /// <param name="getDetails">(optional) Whether to get the full report specification (or only summary details).</param>
         /// <param name="cancellationToken" />
         public Task<List<IEssDrillthroughReport>> GetDrillthroughReportsAsync( bool getDetails = false, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the filter of the given name from the cube.
+        /// </summary>
+        /// <param name="name">The name of the filter. The server matches it without regard to case.</param>
+        /// <returns>The filter, which has the name the server answers: the one it was asked for, as it was asked.</returns>
+        /// <exception cref="ArgumentException">The name is blank.</exception>
+        /// <exception cref="Exception">The server refuses the request, as it has no filter of this name (HTTP 400, "Filter 'x' does not exist in
+        /// 'application'-'cube'").</exception>
+        /// <remarks>The server answers the name of the filter and nothing else: its rows are got with <see cref="IEssFilter.GetRows"/>. A user who holds
+        /// only the role <c>db_access</c> in the application has only the filters that were given to them, and gets "does not exist" for any
+        /// other.</remarks>
+        public IEssFilter GetFilter( string name );
+
+        /// <summary>
+        /// Asynchronously gets the filter of the given name from the cube.
+        /// </summary>
+        /// <param name="name">The name of the filter. The server matches it without regard to case.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The filter, which has the name the server answers: the one it was asked for, as it was asked.</returns>
+        /// <exception cref="ArgumentException">The name is blank.</exception>
+        /// <exception cref="Exception">The server refuses the request, as it has no filter of this name (HTTP 400, "Filter 'x' does not exist in
+        /// 'application'-'cube'").</exception>
+        /// <remarks>The server answers the name of the filter and nothing else: its rows are got with <see cref="IEssFilter.GetRows"/>. A user who holds
+        /// only the role <c>db_access</c> in the application has only the filters that were given to them, and gets "does not exist" for any
+        /// other.</remarks>
+        public Task<IEssFilter> GetFilterAsync( string name, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the filters of the cube.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request.</exception>
+        /// <remarks>The server lists the name of each filter that the user may see, all in one answer, and nothing else: the rows of a filter are got
+        /// with <see cref="IEssFilter.GetRows"/>. A user who holds only the role <c>db_access</c> in the application is listed only the filters that
+        /// were given to them. A cube without filters gives an empty list.</remarks>
+        public List<IEssFilter> GetFilters();
+
+        /// <summary>
+        /// Asynchronously gets the filters of the cube.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request.</exception>
+        /// <remarks>The server lists the name of each filter that the user may see, all in one answer, and nothing else: the rows of a filter are got
+        /// with <see cref="IEssFilter.GetRows"/>. A user who holds only the role <c>db_access</c> in the application is listed only the filters that
+        /// were given to them. A cube without filters gives an empty list.</remarks>
+        public Task<List<IEssFilter>> GetFiltersAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Gets a file with the given file name.
@@ -898,6 +1013,33 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task StopAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Checks whether a filter of the name and the rows could be made, and makes none.
+        /// </summary>
+        /// <param name="name">The name of the filter.</param>
+        /// <param name="rows">The rows of the filter, which are at least one.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="rows"/> is null.</exception>
+        /// <exception cref="ArgumentException">The name is blank, there are no rows, a row is null, its access is not one of
+        /// <see cref="EssFilterAccess"/>, or its member specification is blank.</exception>
+        /// <exception cref="Exception">The server refuses the name or a row, as <see cref="CreateFilter(string, IEnumerable{EssFilterRow})"/> says.</exception>
+        /// <remarks>The server checks the name and the member specifications as it does to make a filter, and does not look whether the cube has a
+        /// filter of the name already, so the name of a filter that the cube has is not refused.</remarks>
+        public void ValidateFilter( string name, IEnumerable<EssFilterRow> rows );
+
+        /// <summary>
+        /// Asynchronously checks whether a filter of the name and the rows could be made, and makes none.
+        /// </summary>
+        /// <param name="name">The name of the filter.</param>
+        /// <param name="rows">The rows of the filter, which are at least one.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException"><paramref name="rows"/> is null.</exception>
+        /// <exception cref="ArgumentException">The name is blank, there are no rows, a row is null, its access is not one of
+        /// <see cref="EssFilterAccess"/>, or its member specification is blank.</exception>
+        /// <exception cref="Exception">The server refuses the name or a row, as <see cref="CreateFilter(string, IEnumerable{EssFilterRow})"/> says.</exception>
+        /// <remarks>The server checks the name and the member specifications as it does to make a filter, and does not look whether the cube has a
+        /// filter of the name already, so the name of a filter that the cube has is not refused.</remarks>
+        public Task ValidateFilterAsync( string name, IEnumerable<EssFilterRow> rows, CancellationToken cancellationToken = default );
     }
 
     /// <summary>
