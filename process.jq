@@ -224,6 +224,34 @@ tag_untagged_operations({
     }
   }
 
+# The document gives the upload of a part of a file no request body, but the part is the body. The server refuses
+# any other media type than the octet stream with a 415.
+| require(["paths", "/files/upload-part/{path}", "put"])
+| .paths["/files/upload-part/{path}"].put.requestBody = {
+    "description": "The bytes of the part to upload.",
+    "required": true,
+    "x-codegen-request-body-name": "stream",
+    "content": {
+      "application/octet-stream": {
+        "schema": {"type": "string", "format": "binary"}
+      }
+    }
+  }
+
+# The server refuses a request to start a multipart upload that is not JSON with a 415, though the document gives
+# it no request body. An empty object is what it accepts.
+| require(["paths", "/files/upload-create/{path}", "post"])
+| .paths["/files/upload-create/{path}"].post.requestBody = {
+    "description": "An empty object.",
+    "required": true,
+    "x-codegen-request-body-name": "body",
+    "content": {
+      "application/json": {
+        "schema": {"type": "object"}
+      }
+    }
+  }
+
 # ---- Response models the document does not define ----
 
 | define_schema("AboutInstance"; {
@@ -349,6 +377,35 @@ tag_untagged_operations({
     "timeBalanceSkipOption": {"type": "string"},
     "expense": {"type": "boolean"}
   })
+
+# ---- Files ----
+
+# The document gives these responses no model, or, for the databases of an LCM zip file, a string where the server
+# answers the names of the databases as an array.
+| define_schema("UploadConfiguration"; {
+    "type": "object",
+    "properties": {
+      "uploadPartSizeInMB": {"type": "integer", "format": "int32"},
+      "maxAllowedUploadPartSizeInGB": {"type": "integer", "format": "int32"},
+      "maxNumAllowedParts": {"type": "integer", "format": "int32"},
+      "uploadeRetryCount": {"type": "integer", "format": "int32"},
+      "purgePartsAfterDays": {"type": "integer", "format": "int32"},
+      "cleanUpPartsInterval": {"type": "integer", "format": "int32"},
+      "minFileSize": {"type": "integer", "format": "int64"},
+      "maxFileSize": {"type": "integer", "format": "int64"}
+    }
+  })
+| define_schema("ExtractJobResponse"; {
+    "type": "object",
+    "properties": {
+      "message": {"type": "string"},
+      "jobID": {"type": "integer", "format": "int64"}
+    }
+  })
+| set_response_schema("/files/uploadconfig"; "get"; "default"; schema_ref("UploadConfiguration"))
+| set_response_schema("/files/actions/extractJob"; "post"; "200"; schema_ref("ExtractJobResponse"))
+| set_response_schema("/files/getDatabasesFromLCMZip"; "get"; "200"; {"type": "array", "items": {"type": "string"}})
+| set_response_schema("/files/getobjectstoreuri"; "get"; "default"; {"type": "string"})
 
 # The generated model's JSON member order follows the schema, and the Essbase grid endpoint rejects grids
 # posted back when rows appears after the range data.

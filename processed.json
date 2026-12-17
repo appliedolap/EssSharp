@@ -2093,7 +2093,14 @@
         },
         "responses": {
           "200": {
-            "description": "<p><strong>OK</strong></p><p>The zip file extractor job is submitted successfully.</p>"
+            "description": "<p><strong>OK</strong></p><p>The zip file extractor job is submitted successfully.</p>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractJobResponse"
+                }
+              }
+            }
           },
           "400": {
             "description": "<p><strong>Bad Request</strong></p><p>The submission of zip file extractor job failed.</p>"
@@ -2129,12 +2136,18 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "string"
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               },
               "application/xml": {
                 "schema": {
-                  "type": "string"
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               }
             }
@@ -2167,8 +2180,16 @@
           "default": {
             "description": "default response",
             "content": {
-              "text/plain": {},
-              "application/xml": {}
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           }
         }
@@ -2228,8 +2249,16 @@
           "default": {
             "description": "default response",
             "content": {
-              "application/json": {},
-              "application/xml": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadConfiguration"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadConfiguration"
+                }
+              }
             }
           }
         }
@@ -2431,6 +2460,18 @@
           "500": {
             "description": "<p>Internal Server Error.</p>"
           }
+        },
+        "requestBody": {
+          "description": "An empty object.",
+          "required": true,
+          "x-codegen-request-body-name": "body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
         }
       }
     },
@@ -2494,6 +2535,19 @@
           },
           "500": {
             "description": "<p>Internal Server Error.</p>"
+          }
+        },
+        "requestBody": {
+          "description": "The bytes of the part to upload.",
+          "required": true,
+          "x-codegen-request-body-name": "stream",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
           }
         }
       }
@@ -34519,6 +34573,55 @@
             "items": {
               "$ref": "#/components/schemas/GridDimension"
             }
+          }
+        }
+      },
+      "UploadConfiguration": {
+        "type": "object",
+        "properties": {
+          "uploadPartSizeInMB": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxAllowedUploadPartSizeInGB": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxNumAllowedParts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "uploadeRetryCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "purgePartsAfterDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cleanUpPartsInterval": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minFileSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxFileSize": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ExtractJobResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "jobID": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

@@ -103,7 +103,8 @@ namespace EssSharp.Test.Api
             //string path = null;
             //bool overwrite = null;
             //bool append = null;
-            //var response = instance.FilesCreateUpload(path, overwrite, append);
+            //Object body = null;
+            //var response = instance.FilesCreateUpload(path, overwrite, append, body);
             //Assert.IsType<CreateFilePartUploadResponse>(response);
         }
 
@@ -139,7 +140,8 @@ namespace EssSharp.Test.Api
             // TODO uncomment below to test the method and replace null with proper value
             //ZipFileDetails body = null;
             //bool? overwrite = null;
-            //instance.FilesExtractJob(body, overwrite);
+            //var response = instance.FilesExtractJob(body, overwrite);
+            //Assert.IsType<ExtractJobResponse>(response);
         }
 
         /// <summary>
@@ -151,7 +153,7 @@ namespace EssSharp.Test.Api
             // TODO uncomment below to test the method and replace null with proper value
             //string zipFileName = null;
             //var response = instance.FilesGetDatabasesFromLCMZip(zipFileName);
-            //Assert.IsType<string>(response);
+            //Assert.IsType<List<string>>(response);
         }
 
         /// <summary>
@@ -246,7 +248,8 @@ namespace EssSharp.Test.Api
             //string path = null;
             //int partNum = null;
             //string uploadId = null;
-            //var response = instance.FilesUploadPart(path, partNum, uploadId);
+            //System.IO.Stream stream = null;
+            //var response = instance.FilesUploadPart(path, partNum, uploadId, stream);
             //Assert.IsType<UploadFilePartResponse>(response);
         }
 
@@ -258,7 +261,8 @@ namespace EssSharp.Test.Api
         {
             // TODO uncomment below to test the method and replace null with proper value
             //string path = null;
-            //instance.GetObjectStoreURI(path);
+            //var response = instance.GetObjectStoreURI(path);
+            //Assert.IsType<string>(response);
         }
 
         /// <summary>
@@ -269,7 +273,8 @@ namespace EssSharp.Test.Api
         {
             // TODO uncomment below to test the method and replace null with proper value
             //string path = null;
-            //instance.GetUploadConfig(path);
+            //var response = instance.GetUploadConfig(path);
+            //Assert.IsType<UploadConfiguration>(response);
         }
     }
 }

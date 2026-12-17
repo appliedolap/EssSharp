@@ -1661,6 +1661,10 @@ paths:
         x-codegen-request-body-name: body
       responses:
         "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtractJobResponse"
           description: <p><strong>OK</strong></p><p>The zip file extractor job is
             submitted successfully.</p>
         "400":
@@ -1690,10 +1694,14 @@ paths:
           content:
             application/json:
               schema:
-                type: string
+                items:
+                  type: string
+                type: array
             application/xml:
               schema:
-                type: string
+                items:
+                  type: string
+                type: array
           description: OK
         "400":
           description: Validation Failed
@@ -1716,8 +1724,12 @@ paths:
       responses:
         default:
           content:
-            text/plain: {}
-            application/xml: {}
+            text/plain:
+              schema:
+                type: string
+            application/xml:
+              schema:
+                type: string
           description: default response
       tags:
       - Files
@@ -1762,8 +1774,12 @@ paths:
       responses:
         default:
           content:
-            application/json: {}
-            application/xml: {}
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadConfiguration"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/UploadConfiguration"
           description: default response
       tags:
       - Files
@@ -1910,6 +1926,14 @@ paths:
           default: false
           type: boolean
         style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: An empty object.
+        required: true
+        x-codegen-request-body-name: body
       responses:
         "200":
           content:
@@ -1966,6 +1990,15 @@ paths:
         schema:
           type: string
         style: form
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              format: binary
+              type: string
+        description: The bytes of the part to upload.
+        required: true
+        x-codegen-request-body-name: stream
       responses:
         "200":
           content:
@@ -35925,6 +35958,53 @@ components:
           items:
             $ref: "#/components/schemas/GridDimension"
           type: array
+      type: object
+    UploadConfiguration:
+      example:
+        minFileSize: 7
+        purgePartsAfterDays: 5
+        uploadPartSizeInMB: 0
+        cleanUpPartsInterval: 2
+        maxFileSize: 9
+        maxAllowedUploadPartSizeInGB: 6
+        uploadeRetryCount: 5
+        maxNumAllowedParts: 1
+      properties:
+        uploadPartSizeInMB:
+          format: int32
+          type: integer
+        maxAllowedUploadPartSizeInGB:
+          format: int32
+          type: integer
+        maxNumAllowedParts:
+          format: int32
+          type: integer
+        uploadeRetryCount:
+          format: int32
+          type: integer
+        purgePartsAfterDays:
+          format: int32
+          type: integer
+        cleanUpPartsInterval:
+          format: int32
+          type: integer
+        minFileSize:
+          format: int64
+          type: integer
+        maxFileSize:
+          format: int64
+          type: integer
+      type: object
+    ExtractJobResponse:
+      example:
+        jobID: 0
+        message: message
+      properties:
+        message:
+          type: string
+        jobID:
+          format: int64
+          type: integer
       type: object
     Files_addFile_200_response_type:
       example:
