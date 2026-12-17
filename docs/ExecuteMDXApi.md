@@ -114,7 +114,7 @@ catch (ApiException e)
 
 <a id="mdxexecutenq"></a>
 # **MDXExecutenq**
-> void MDXExecutenq (string application, string database, string name, string format = null, string aliasTable = null)
+> Object MDXExecutenq (string application, string database, string name, string format = null, string aliasTable = null)
 
 Run MDX Report
 
@@ -152,7 +152,8 @@ namespace Example
             try
             {
                 // Run MDX Report
-                apiInstance.MDXExecutenq(application, database, name, format, aliasTable);
+                Object result = apiInstance.MDXExecutenq(application, database, name, format, aliasTable);
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -172,7 +173,10 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Run MDX Report
-    apiInstance.MDXExecutenqWithHttpInfo(application, database, name, format, aliasTable);
+    ApiResponse<Object> response = apiInstance.MDXExecutenqWithHttpInfo(application, database, name, format, aliasTable);
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -194,7 +198,7 @@ catch (ApiException e)
 
 ### Return type
 
-void (empty response body)
+**Object**
 
 ### Authorization
 
@@ -203,7 +207,7 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: Not defined
+ - **Accept**: application/octet-stream, text/html, application/json;charset=UTF-8
 
 
 ### HTTP response details
