@@ -63,7 +63,7 @@ namespace EssSharp.Test.Api
             // TODO uncomment below to test the method and replace null with proper value
             //string applicationName = null;
             //var response = instance.ApplicationSettingsStatisticsGetSecuritySettings(applicationName);
-            //Assert.IsType<AppSecuritySettings>(response);
+            //Assert.IsType<AppSettingsList>(response);
         }
 
         /// <summary>
@@ -88,7 +88,7 @@ namespace EssSharp.Test.Api
             // TODO uncomment below to test the method and replace null with proper value
             //string applicationName = null;
             //var response = instance.ApplicationSettingsStatisticsGetStartupSettings(applicationName);
-            //Assert.IsType<AppStartupSettings>(response);
+            //Assert.IsType<AppSettingsList>(response);
         }
 
         /// <summary>

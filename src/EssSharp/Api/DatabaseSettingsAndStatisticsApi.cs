@@ -64,8 +64,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>BufferSettings</returns>
-        BufferSettings DatabaseSettingsStatisticsGetBuffersSettings(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>SettingsList</returns>
+        SettingsList DatabaseSettingsStatisticsGetBuffersSettings(string applicationName, string databaseName, int operationIndex = 0);
 
         /// <summary>
         /// Get Buffer Settings
@@ -77,8 +77,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of BufferSettings</returns>
-        ApiResponse<BufferSettings> DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>ApiResponse of SettingsList</returns>
+        ApiResponse<SettingsList> DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
         /// <summary>
         /// Get Cache Settings
         /// </summary>
@@ -89,8 +89,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>CacheSettings</returns>
-        CacheSettings DatabaseSettingsStatisticsGetCachesSettings(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>SettingsList</returns>
+        SettingsList DatabaseSettingsStatisticsGetCachesSettings(string applicationName, string databaseName, int operationIndex = 0);
 
         /// <summary>
         /// Get Cache Settings
@@ -102,8 +102,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of CacheSettings</returns>
-        ApiResponse<CacheSettings> DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>ApiResponse of SettingsList</returns>
+        ApiResponse<SettingsList> DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
         /// <summary>
         /// Get Calculation Settings
         /// </summary>
@@ -114,8 +114,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>CalculationSettings</returns>
-        CalculationSettings DatabaseSettingsStatisticsGetCalculationSettings(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>SettingsList</returns>
+        SettingsList DatabaseSettingsStatisticsGetCalculationSettings(string applicationName, string databaseName, int operationIndex = 0);
 
         /// <summary>
         /// Get Calculation Settings
@@ -127,8 +127,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of CalculationSettings</returns>
-        ApiResponse<CalculationSettings> DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>ApiResponse of SettingsList</returns>
+        ApiResponse<SettingsList> DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
         /// <summary>
         /// Get Compression Settings
         /// </summary>
@@ -139,8 +139,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>CompressionSettings</returns>
-        CompressionSettings DatabaseSettingsStatisticsGetCompressSettings(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>SettingsList</returns>
+        SettingsList DatabaseSettingsStatisticsGetCompressSettings(string applicationName, string databaseName, int operationIndex = 0);
 
         /// <summary>
         /// Get Compression Settings
@@ -152,8 +152,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of CompressionSettings</returns>
-        ApiResponse<CompressionSettings> DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>ApiResponse of SettingsList</returns>
+        ApiResponse<SettingsList> DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
         /// <summary>
         /// Get ASO Compression Info
         /// </summary>
@@ -193,8 +193,8 @@ namespace EssSharp.Api
         /// <param name="connectionName">&lt;p&gt;Essbase connection name.&lt;/p&gt; (optional)</param>
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>AttributeOutlineSettings</returns>
-        AttributeOutlineSettings DatabaseSettingsStatisticsGetOutlineAttributesSettings(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0);
+        /// <returns>OutlineSettingsList</returns>
+        OutlineSettingsList DatabaseSettingsStatisticsGetOutlineAttributesSettings(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0);
 
         /// <summary>
         /// Get Attribute Settings
@@ -208,8 +208,8 @@ namespace EssSharp.Api
         /// <param name="connectionName">&lt;p&gt;Essbase connection name.&lt;/p&gt; (optional)</param>
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of AttributeOutlineSettings</returns>
-        ApiResponse<AttributeOutlineSettings> DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfo(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0);
+        /// <returns>ApiResponse of OutlineSettingsList</returns>
+        ApiResponse<OutlineSettingsList> DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfo(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0);
         /// <summary>
         /// Get Outline Settings
         /// </summary>
@@ -251,8 +251,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>OutlineDateFormat</returns>
-        OutlineDateFormat DatabaseSettingsStatisticsGetOutlineSettingsDateFormats(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>List&lt;OutlineDateFormat&gt;</returns>
+        List<OutlineDateFormat> DatabaseSettingsStatisticsGetOutlineSettingsDateFormats(string applicationName, string databaseName, int operationIndex = 0);
 
         /// <summary>
         /// Get Date Formats
@@ -264,8 +264,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of OutlineDateFormat</returns>
-        ApiResponse<OutlineDateFormat> DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>ApiResponse of List&lt;OutlineDateFormat&gt;</returns>
+        ApiResponse<List<OutlineDateFormat>> DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
         /// <summary>
         /// Get Runtime Statistics
         /// </summary>
@@ -276,8 +276,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>RuntimeStatistics</returns>
-        RuntimeStatistics DatabaseSettingsStatisticsGetRuntimeStats(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>StatisticsList</returns>
+        StatisticsList DatabaseSettingsStatisticsGetRuntimeStats(string applicationName, string databaseName, int operationIndex = 0);
 
         /// <summary>
         /// Get Runtime Statistics
@@ -289,8 +289,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of RuntimeStatistics</returns>
-        ApiResponse<RuntimeStatistics> DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>ApiResponse of StatisticsList</returns>
+        ApiResponse<StatisticsList> DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
         /// <summary>
         /// Get General Settings
         /// </summary>
@@ -328,8 +328,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>StartupSettings</returns>
-        StartupSettings DatabaseSettingsStatisticsGetStartupSettings(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>SettingsList</returns>
+        SettingsList DatabaseSettingsStatisticsGetStartupSettings(string applicationName, string databaseName, int operationIndex = 0);
 
         /// <summary>
         /// Get Startup Settings
@@ -341,8 +341,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of StartupSettings</returns>
-        ApiResponse<StartupSettings> DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>ApiResponse of SettingsList</returns>
+        ApiResponse<SettingsList> DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
         /// <summary>
         /// Get General Statistics
         /// </summary>
@@ -380,8 +380,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>StorageStatistics</returns>
-        StorageStatistics DatabaseSettingsStatisticsGetStorageStats(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>StatisticsList</returns>
+        StatisticsList DatabaseSettingsStatisticsGetStorageStats(string applicationName, string databaseName, int operationIndex = 0);
 
         /// <summary>
         /// Get Storage Statistics
@@ -393,8 +393,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of StorageStatistics</returns>
-        ApiResponse<StorageStatistics> DatabaseSettingsStatisticsGetStorageStatsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>ApiResponse of StatisticsList</returns>
+        ApiResponse<StatisticsList> DatabaseSettingsStatisticsGetStorageStatsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
         /// <summary>
         /// Get Transaction Settings
         /// </summary>
@@ -405,8 +405,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>TransactionSettings</returns>
-        TransactionSettings DatabaseSettingsStatisticsGetTransSettings(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>SettingsList</returns>
+        SettingsList DatabaseSettingsStatisticsGetTransSettings(string applicationName, string databaseName, int operationIndex = 0);
 
         /// <summary>
         /// Get Transaction Settings
@@ -418,8 +418,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of TransactionSettings</returns>
-        ApiResponse<TransactionSettings> DatabaseSettingsStatisticsGetTransSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>ApiResponse of SettingsList</returns>
+        ApiResponse<SettingsList> DatabaseSettingsStatisticsGetTransSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
         /// <summary>
         /// Import Query Tracking
         /// </summary>
@@ -550,8 +550,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of BufferSettings</returns>
-        System.Threading.Tasks.Task<BufferSettings> DatabaseSettingsStatisticsGetBuffersSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of SettingsList</returns>
+        System.Threading.Tasks.Task<SettingsList> DatabaseSettingsStatisticsGetBuffersSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Buffer Settings
@@ -564,8 +564,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (BufferSettings)</returns>
-        System.Threading.Tasks.Task<ApiResponse<BufferSettings>> DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (SettingsList)</returns>
+        System.Threading.Tasks.Task<ApiResponse<SettingsList>> DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get Cache Settings
         /// </summary>
@@ -577,8 +577,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of CacheSettings</returns>
-        System.Threading.Tasks.Task<CacheSettings> DatabaseSettingsStatisticsGetCachesSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of SettingsList</returns>
+        System.Threading.Tasks.Task<SettingsList> DatabaseSettingsStatisticsGetCachesSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Cache Settings
@@ -591,8 +591,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (CacheSettings)</returns>
-        System.Threading.Tasks.Task<ApiResponse<CacheSettings>> DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (SettingsList)</returns>
+        System.Threading.Tasks.Task<ApiResponse<SettingsList>> DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get Calculation Settings
         /// </summary>
@@ -604,8 +604,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of CalculationSettings</returns>
-        System.Threading.Tasks.Task<CalculationSettings> DatabaseSettingsStatisticsGetCalculationSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of SettingsList</returns>
+        System.Threading.Tasks.Task<SettingsList> DatabaseSettingsStatisticsGetCalculationSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Calculation Settings
@@ -618,8 +618,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (CalculationSettings)</returns>
-        System.Threading.Tasks.Task<ApiResponse<CalculationSettings>> DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (SettingsList)</returns>
+        System.Threading.Tasks.Task<ApiResponse<SettingsList>> DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get Compression Settings
         /// </summary>
@@ -631,8 +631,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of CompressionSettings</returns>
-        System.Threading.Tasks.Task<CompressionSettings> DatabaseSettingsStatisticsGetCompressSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of SettingsList</returns>
+        System.Threading.Tasks.Task<SettingsList> DatabaseSettingsStatisticsGetCompressSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Compression Settings
@@ -645,8 +645,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (CompressionSettings)</returns>
-        System.Threading.Tasks.Task<ApiResponse<CompressionSettings>> DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (SettingsList)</returns>
+        System.Threading.Tasks.Task<ApiResponse<SettingsList>> DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get ASO Compression Info
         /// </summary>
@@ -689,8 +689,8 @@ namespace EssSharp.Api
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of AttributeOutlineSettings</returns>
-        System.Threading.Tasks.Task<AttributeOutlineSettings> DatabaseSettingsStatisticsGetOutlineAttributesSettingsAsync(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of OutlineSettingsList</returns>
+        System.Threading.Tasks.Task<OutlineSettingsList> DatabaseSettingsStatisticsGetOutlineAttributesSettingsAsync(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Attribute Settings
@@ -705,8 +705,8 @@ namespace EssSharp.Api
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (AttributeOutlineSettings)</returns>
-        System.Threading.Tasks.Task<ApiResponse<AttributeOutlineSettings>> DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfoAsync(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (OutlineSettingsList)</returns>
+        System.Threading.Tasks.Task<ApiResponse<OutlineSettingsList>> DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfoAsync(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get Outline Settings
         /// </summary>
@@ -751,8 +751,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of OutlineDateFormat</returns>
-        System.Threading.Tasks.Task<OutlineDateFormat> DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of List&lt;OutlineDateFormat&gt;</returns>
+        System.Threading.Tasks.Task<List<OutlineDateFormat>> DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Date Formats
@@ -765,8 +765,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (OutlineDateFormat)</returns>
-        System.Threading.Tasks.Task<ApiResponse<OutlineDateFormat>> DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (List&lt;OutlineDateFormat&gt;)</returns>
+        System.Threading.Tasks.Task<ApiResponse<List<OutlineDateFormat>>> DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get Runtime Statistics
         /// </summary>
@@ -778,8 +778,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of RuntimeStatistics</returns>
-        System.Threading.Tasks.Task<RuntimeStatistics> DatabaseSettingsStatisticsGetRuntimeStatsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of StatisticsList</returns>
+        System.Threading.Tasks.Task<StatisticsList> DatabaseSettingsStatisticsGetRuntimeStatsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Runtime Statistics
@@ -792,8 +792,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (RuntimeStatistics)</returns>
-        System.Threading.Tasks.Task<ApiResponse<RuntimeStatistics>> DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (StatisticsList)</returns>
+        System.Threading.Tasks.Task<ApiResponse<StatisticsList>> DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get General Settings
         /// </summary>
@@ -834,8 +834,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of StartupSettings</returns>
-        System.Threading.Tasks.Task<StartupSettings> DatabaseSettingsStatisticsGetStartupSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of SettingsList</returns>
+        System.Threading.Tasks.Task<SettingsList> DatabaseSettingsStatisticsGetStartupSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Startup Settings
@@ -848,8 +848,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (StartupSettings)</returns>
-        System.Threading.Tasks.Task<ApiResponse<StartupSettings>> DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (SettingsList)</returns>
+        System.Threading.Tasks.Task<ApiResponse<SettingsList>> DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get General Statistics
         /// </summary>
@@ -890,8 +890,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of StorageStatistics</returns>
-        System.Threading.Tasks.Task<StorageStatistics> DatabaseSettingsStatisticsGetStorageStatsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of StatisticsList</returns>
+        System.Threading.Tasks.Task<StatisticsList> DatabaseSettingsStatisticsGetStorageStatsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Storage Statistics
@@ -904,8 +904,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (StorageStatistics)</returns>
-        System.Threading.Tasks.Task<ApiResponse<StorageStatistics>> DatabaseSettingsStatisticsGetStorageStatsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (StatisticsList)</returns>
+        System.Threading.Tasks.Task<ApiResponse<StatisticsList>> DatabaseSettingsStatisticsGetStorageStatsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get Transaction Settings
         /// </summary>
@@ -917,8 +917,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of TransactionSettings</returns>
-        System.Threading.Tasks.Task<TransactionSettings> DatabaseSettingsStatisticsGetTransSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of SettingsList</returns>
+        System.Threading.Tasks.Task<SettingsList> DatabaseSettingsStatisticsGetTransSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Transaction Settings
@@ -931,8 +931,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (TransactionSettings)</returns>
-        System.Threading.Tasks.Task<ApiResponse<TransactionSettings>> DatabaseSettingsStatisticsGetTransSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (SettingsList)</returns>
+        System.Threading.Tasks.Task<ApiResponse<SettingsList>> DatabaseSettingsStatisticsGetTransSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Import Query Tracking
         /// </summary>
@@ -1368,10 +1368,10 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>BufferSettings</returns>
-        public BufferSettings DatabaseSettingsStatisticsGetBuffersSettings(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>SettingsList</returns>
+        public SettingsList DatabaseSettingsStatisticsGetBuffersSettings(string applicationName, string databaseName, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<BufferSettings> localVarResponse = DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfo(applicationName, databaseName);
+            EssSharp.Client.ApiResponse<SettingsList> localVarResponse = DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfo(applicationName, databaseName);
             return localVarResponse.Data;
         }
 
@@ -1382,8 +1382,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of BufferSettings</returns>
-        public EssSharp.Client.ApiResponse<BufferSettings> DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>ApiResponse of SettingsList</returns>
+        public EssSharp.Client.ApiResponse<SettingsList> DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -1451,7 +1451,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<BufferSettings>("/applications/{applicationName}/databases/{databaseName}/settings/buffers", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<SettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/buffers", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("DatabaseSettingsStatisticsGetBuffersSettings", localVarResponse);
@@ -1472,10 +1472,10 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of BufferSettings</returns>
-        public async System.Threading.Tasks.Task<BufferSettings> DatabaseSettingsStatisticsGetBuffersSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of SettingsList</returns>
+        public async System.Threading.Tasks.Task<SettingsList> DatabaseSettingsStatisticsGetBuffersSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<BufferSettings> localVarResponse = await DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<SettingsList> localVarResponse = await DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -1487,8 +1487,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (BufferSettings)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<BufferSettings>> DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (SettingsList)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<SettingsList>> DatabaseSettingsStatisticsGetBuffersSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -1556,7 +1556,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<BufferSettings>("/applications/{applicationName}/databases/{databaseName}/settings/buffers", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<SettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/buffers", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -1577,10 +1577,10 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>CacheSettings</returns>
-        public CacheSettings DatabaseSettingsStatisticsGetCachesSettings(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>SettingsList</returns>
+        public SettingsList DatabaseSettingsStatisticsGetCachesSettings(string applicationName, string databaseName, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<CacheSettings> localVarResponse = DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfo(applicationName, databaseName);
+            EssSharp.Client.ApiResponse<SettingsList> localVarResponse = DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfo(applicationName, databaseName);
             return localVarResponse.Data;
         }
 
@@ -1591,8 +1591,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of CacheSettings</returns>
-        public EssSharp.Client.ApiResponse<CacheSettings> DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>ApiResponse of SettingsList</returns>
+        public EssSharp.Client.ApiResponse<SettingsList> DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -1660,7 +1660,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<CacheSettings>("/applications/{applicationName}/databases/{databaseName}/settings/caches", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<SettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/caches", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("DatabaseSettingsStatisticsGetCachesSettings", localVarResponse);
@@ -1681,10 +1681,10 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of CacheSettings</returns>
-        public async System.Threading.Tasks.Task<CacheSettings> DatabaseSettingsStatisticsGetCachesSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of SettingsList</returns>
+        public async System.Threading.Tasks.Task<SettingsList> DatabaseSettingsStatisticsGetCachesSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<CacheSettings> localVarResponse = await DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<SettingsList> localVarResponse = await DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -1696,8 +1696,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (CacheSettings)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<CacheSettings>> DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (SettingsList)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<SettingsList>> DatabaseSettingsStatisticsGetCachesSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -1765,7 +1765,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<CacheSettings>("/applications/{applicationName}/databases/{databaseName}/settings/caches", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<SettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/caches", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -1786,10 +1786,10 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>CalculationSettings</returns>
-        public CalculationSettings DatabaseSettingsStatisticsGetCalculationSettings(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>SettingsList</returns>
+        public SettingsList DatabaseSettingsStatisticsGetCalculationSettings(string applicationName, string databaseName, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<CalculationSettings> localVarResponse = DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfo(applicationName, databaseName);
+            EssSharp.Client.ApiResponse<SettingsList> localVarResponse = DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfo(applicationName, databaseName);
             return localVarResponse.Data;
         }
 
@@ -1800,8 +1800,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of CalculationSettings</returns>
-        public EssSharp.Client.ApiResponse<CalculationSettings> DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>ApiResponse of SettingsList</returns>
+        public EssSharp.Client.ApiResponse<SettingsList> DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -1869,7 +1869,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<CalculationSettings>("/applications/{applicationName}/databases/{databaseName}/settings/calculation", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<SettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/calculation", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("DatabaseSettingsStatisticsGetCalculationSettings", localVarResponse);
@@ -1890,10 +1890,10 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of CalculationSettings</returns>
-        public async System.Threading.Tasks.Task<CalculationSettings> DatabaseSettingsStatisticsGetCalculationSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of SettingsList</returns>
+        public async System.Threading.Tasks.Task<SettingsList> DatabaseSettingsStatisticsGetCalculationSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<CalculationSettings> localVarResponse = await DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<SettingsList> localVarResponse = await DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -1905,8 +1905,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (CalculationSettings)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<CalculationSettings>> DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (SettingsList)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<SettingsList>> DatabaseSettingsStatisticsGetCalculationSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -1974,7 +1974,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<CalculationSettings>("/applications/{applicationName}/databases/{databaseName}/settings/calculation", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<SettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/calculation", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -1995,10 +1995,10 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>CompressionSettings</returns>
-        public CompressionSettings DatabaseSettingsStatisticsGetCompressSettings(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>SettingsList</returns>
+        public SettingsList DatabaseSettingsStatisticsGetCompressSettings(string applicationName, string databaseName, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<CompressionSettings> localVarResponse = DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfo(applicationName, databaseName);
+            EssSharp.Client.ApiResponse<SettingsList> localVarResponse = DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfo(applicationName, databaseName);
             return localVarResponse.Data;
         }
 
@@ -2009,8 +2009,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of CompressionSettings</returns>
-        public EssSharp.Client.ApiResponse<CompressionSettings> DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>ApiResponse of SettingsList</returns>
+        public EssSharp.Client.ApiResponse<SettingsList> DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -2078,7 +2078,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<CompressionSettings>("/applications/{applicationName}/databases/{databaseName}/settings/compression", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<SettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/compression", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("DatabaseSettingsStatisticsGetCompressSettings", localVarResponse);
@@ -2099,10 +2099,10 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of CompressionSettings</returns>
-        public async System.Threading.Tasks.Task<CompressionSettings> DatabaseSettingsStatisticsGetCompressSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of SettingsList</returns>
+        public async System.Threading.Tasks.Task<SettingsList> DatabaseSettingsStatisticsGetCompressSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<CompressionSettings> localVarResponse = await DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<SettingsList> localVarResponse = await DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -2114,8 +2114,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (CompressionSettings)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<CompressionSettings>> DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (SettingsList)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<SettingsList>> DatabaseSettingsStatisticsGetCompressSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -2183,7 +2183,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<CompressionSettings>("/applications/{applicationName}/databases/{databaseName}/settings/compression", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<SettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/compression", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -2427,10 +2427,10 @@ namespace EssSharp.Api
         /// <param name="connectionName">&lt;p&gt;Essbase connection name.&lt;/p&gt; (optional)</param>
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>AttributeOutlineSettings</returns>
-        public AttributeOutlineSettings DatabaseSettingsStatisticsGetOutlineAttributesSettings(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0)
+        /// <returns>OutlineSettingsList</returns>
+        public OutlineSettingsList DatabaseSettingsStatisticsGetOutlineAttributesSettings(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<AttributeOutlineSettings> localVarResponse = DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfo(applicationName, databaseName, connectionName, applicationNameForConnection);
+            EssSharp.Client.ApiResponse<OutlineSettingsList> localVarResponse = DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfo(applicationName, databaseName, connectionName, applicationNameForConnection);
             return localVarResponse.Data;
         }
 
@@ -2443,8 +2443,8 @@ namespace EssSharp.Api
         /// <param name="connectionName">&lt;p&gt;Essbase connection name.&lt;/p&gt; (optional)</param>
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of AttributeOutlineSettings</returns>
-        public EssSharp.Client.ApiResponse<AttributeOutlineSettings> DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfo(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0)
+        /// <returns>ApiResponse of OutlineSettingsList</returns>
+        public EssSharp.Client.ApiResponse<OutlineSettingsList> DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfo(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -2520,7 +2520,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<AttributeOutlineSettings>("/applications/{applicationName}/databases/{databaseName}/settings/outline/attributes", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<OutlineSettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/outline/attributes", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("DatabaseSettingsStatisticsGetOutlineAttributesSettings", localVarResponse);
@@ -2543,10 +2543,10 @@ namespace EssSharp.Api
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of AttributeOutlineSettings</returns>
-        public async System.Threading.Tasks.Task<AttributeOutlineSettings> DatabaseSettingsStatisticsGetOutlineAttributesSettingsAsync(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of OutlineSettingsList</returns>
+        public async System.Threading.Tasks.Task<OutlineSettingsList> DatabaseSettingsStatisticsGetOutlineAttributesSettingsAsync(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<AttributeOutlineSettings> localVarResponse = await DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfoAsync(applicationName, databaseName, connectionName, applicationNameForConnection, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<OutlineSettingsList> localVarResponse = await DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfoAsync(applicationName, databaseName, connectionName, applicationNameForConnection, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -2560,8 +2560,8 @@ namespace EssSharp.Api
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (AttributeOutlineSettings)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<AttributeOutlineSettings>> DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfoAsync(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (OutlineSettingsList)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<OutlineSettingsList>> DatabaseSettingsStatisticsGetOutlineAttributesSettingsWithHttpInfoAsync(string applicationName, string databaseName, string connectionName = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -2637,7 +2637,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<AttributeOutlineSettings>("/applications/{applicationName}/databases/{databaseName}/settings/outline/attributes", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<OutlineSettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/outline/attributes", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -2903,10 +2903,10 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>OutlineDateFormat</returns>
-        public OutlineDateFormat DatabaseSettingsStatisticsGetOutlineSettingsDateFormats(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>List&lt;OutlineDateFormat&gt;</returns>
+        public List<OutlineDateFormat> DatabaseSettingsStatisticsGetOutlineSettingsDateFormats(string applicationName, string databaseName, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<OutlineDateFormat> localVarResponse = DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfo(applicationName, databaseName);
+            EssSharp.Client.ApiResponse<List<OutlineDateFormat>> localVarResponse = DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfo(applicationName, databaseName);
             return localVarResponse.Data;
         }
 
@@ -2917,8 +2917,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of OutlineDateFormat</returns>
-        public EssSharp.Client.ApiResponse<OutlineDateFormat> DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>ApiResponse of List&lt;OutlineDateFormat&gt;</returns>
+        public EssSharp.Client.ApiResponse<List<OutlineDateFormat>> DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -2986,7 +2986,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<OutlineDateFormat>("/applications/{applicationName}/databases/{databaseName}/settings/outline/dateformats", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<List<OutlineDateFormat>>("/applications/{applicationName}/databases/{databaseName}/settings/outline/dateformats", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("DatabaseSettingsStatisticsGetOutlineSettingsDateFormats", localVarResponse);
@@ -3007,10 +3007,10 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of OutlineDateFormat</returns>
-        public async System.Threading.Tasks.Task<OutlineDateFormat> DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of List&lt;OutlineDateFormat&gt;</returns>
+        public async System.Threading.Tasks.Task<List<OutlineDateFormat>> DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<OutlineDateFormat> localVarResponse = await DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<List<OutlineDateFormat>> localVarResponse = await DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -3022,8 +3022,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (OutlineDateFormat)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<OutlineDateFormat>> DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (List&lt;OutlineDateFormat&gt;)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<List<OutlineDateFormat>>> DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -3091,7 +3091,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<OutlineDateFormat>("/applications/{applicationName}/databases/{databaseName}/settings/outline/dateformats", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<List<OutlineDateFormat>>("/applications/{applicationName}/databases/{databaseName}/settings/outline/dateformats", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -3112,10 +3112,10 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>RuntimeStatistics</returns>
-        public RuntimeStatistics DatabaseSettingsStatisticsGetRuntimeStats(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>StatisticsList</returns>
+        public StatisticsList DatabaseSettingsStatisticsGetRuntimeStats(string applicationName, string databaseName, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<RuntimeStatistics> localVarResponse = DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfo(applicationName, databaseName);
+            EssSharp.Client.ApiResponse<StatisticsList> localVarResponse = DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfo(applicationName, databaseName);
             return localVarResponse.Data;
         }
 
@@ -3126,8 +3126,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of RuntimeStatistics</returns>
-        public EssSharp.Client.ApiResponse<RuntimeStatistics> DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>ApiResponse of StatisticsList</returns>
+        public EssSharp.Client.ApiResponse<StatisticsList> DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -3195,7 +3195,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<RuntimeStatistics>("/applications/{applicationName}/databases/{databaseName}/statistics/runtime", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<StatisticsList>("/applications/{applicationName}/databases/{databaseName}/statistics/runtime", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("DatabaseSettingsStatisticsGetRuntimeStats", localVarResponse);
@@ -3216,10 +3216,10 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of RuntimeStatistics</returns>
-        public async System.Threading.Tasks.Task<RuntimeStatistics> DatabaseSettingsStatisticsGetRuntimeStatsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of StatisticsList</returns>
+        public async System.Threading.Tasks.Task<StatisticsList> DatabaseSettingsStatisticsGetRuntimeStatsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<RuntimeStatistics> localVarResponse = await DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<StatisticsList> localVarResponse = await DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -3231,8 +3231,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (RuntimeStatistics)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<RuntimeStatistics>> DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (StatisticsList)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<StatisticsList>> DatabaseSettingsStatisticsGetRuntimeStatsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -3300,7 +3300,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<RuntimeStatistics>("/applications/{applicationName}/databases/{databaseName}/statistics/runtime", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<StatisticsList>("/applications/{applicationName}/databases/{databaseName}/statistics/runtime", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -3542,10 +3542,10 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>StartupSettings</returns>
-        public StartupSettings DatabaseSettingsStatisticsGetStartupSettings(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>SettingsList</returns>
+        public SettingsList DatabaseSettingsStatisticsGetStartupSettings(string applicationName, string databaseName, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<StartupSettings> localVarResponse = DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfo(applicationName, databaseName);
+            EssSharp.Client.ApiResponse<SettingsList> localVarResponse = DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfo(applicationName, databaseName);
             return localVarResponse.Data;
         }
 
@@ -3556,8 +3556,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of StartupSettings</returns>
-        public EssSharp.Client.ApiResponse<StartupSettings> DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>ApiResponse of SettingsList</returns>
+        public EssSharp.Client.ApiResponse<SettingsList> DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -3625,7 +3625,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<StartupSettings>("/applications/{applicationName}/databases/{databaseName}/settings/startup", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<SettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/startup", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("DatabaseSettingsStatisticsGetStartupSettings", localVarResponse);
@@ -3646,10 +3646,10 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of StartupSettings</returns>
-        public async System.Threading.Tasks.Task<StartupSettings> DatabaseSettingsStatisticsGetStartupSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of SettingsList</returns>
+        public async System.Threading.Tasks.Task<SettingsList> DatabaseSettingsStatisticsGetStartupSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<StartupSettings> localVarResponse = await DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<SettingsList> localVarResponse = await DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -3661,8 +3661,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (StartupSettings)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<StartupSettings>> DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (SettingsList)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<SettingsList>> DatabaseSettingsStatisticsGetStartupSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -3730,7 +3730,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<StartupSettings>("/applications/{applicationName}/databases/{databaseName}/settings/startup", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<SettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/startup", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -3972,10 +3972,10 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>StorageStatistics</returns>
-        public StorageStatistics DatabaseSettingsStatisticsGetStorageStats(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>StatisticsList</returns>
+        public StatisticsList DatabaseSettingsStatisticsGetStorageStats(string applicationName, string databaseName, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<StorageStatistics> localVarResponse = DatabaseSettingsStatisticsGetStorageStatsWithHttpInfo(applicationName, databaseName);
+            EssSharp.Client.ApiResponse<StatisticsList> localVarResponse = DatabaseSettingsStatisticsGetStorageStatsWithHttpInfo(applicationName, databaseName);
             return localVarResponse.Data;
         }
 
@@ -3986,8 +3986,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of StorageStatistics</returns>
-        public EssSharp.Client.ApiResponse<StorageStatistics> DatabaseSettingsStatisticsGetStorageStatsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>ApiResponse of StatisticsList</returns>
+        public EssSharp.Client.ApiResponse<StatisticsList> DatabaseSettingsStatisticsGetStorageStatsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -4055,7 +4055,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<StorageStatistics>("/applications/{applicationName}/databases/{databaseName}/statistics/storage", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<StatisticsList>("/applications/{applicationName}/databases/{databaseName}/statistics/storage", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("DatabaseSettingsStatisticsGetStorageStats", localVarResponse);
@@ -4076,10 +4076,10 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of StorageStatistics</returns>
-        public async System.Threading.Tasks.Task<StorageStatistics> DatabaseSettingsStatisticsGetStorageStatsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of StatisticsList</returns>
+        public async System.Threading.Tasks.Task<StatisticsList> DatabaseSettingsStatisticsGetStorageStatsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<StorageStatistics> localVarResponse = await DatabaseSettingsStatisticsGetStorageStatsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<StatisticsList> localVarResponse = await DatabaseSettingsStatisticsGetStorageStatsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -4091,8 +4091,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (StorageStatistics)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<StorageStatistics>> DatabaseSettingsStatisticsGetStorageStatsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (StatisticsList)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<StatisticsList>> DatabaseSettingsStatisticsGetStorageStatsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -4160,7 +4160,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<StorageStatistics>("/applications/{applicationName}/databases/{databaseName}/statistics/storage", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<StatisticsList>("/applications/{applicationName}/databases/{databaseName}/statistics/storage", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -4181,10 +4181,10 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>TransactionSettings</returns>
-        public TransactionSettings DatabaseSettingsStatisticsGetTransSettings(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>SettingsList</returns>
+        public SettingsList DatabaseSettingsStatisticsGetTransSettings(string applicationName, string databaseName, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<TransactionSettings> localVarResponse = DatabaseSettingsStatisticsGetTransSettingsWithHttpInfo(applicationName, databaseName);
+            EssSharp.Client.ApiResponse<SettingsList> localVarResponse = DatabaseSettingsStatisticsGetTransSettingsWithHttpInfo(applicationName, databaseName);
             return localVarResponse.Data;
         }
 
@@ -4195,8 +4195,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of TransactionSettings</returns>
-        public EssSharp.Client.ApiResponse<TransactionSettings> DatabaseSettingsStatisticsGetTransSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>ApiResponse of SettingsList</returns>
+        public EssSharp.Client.ApiResponse<SettingsList> DatabaseSettingsStatisticsGetTransSettingsWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -4264,7 +4264,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<TransactionSettings>("/applications/{applicationName}/databases/{databaseName}/settings/transactions", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<SettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/transactions", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("DatabaseSettingsStatisticsGetTransSettings", localVarResponse);
@@ -4285,10 +4285,10 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of TransactionSettings</returns>
-        public async System.Threading.Tasks.Task<TransactionSettings> DatabaseSettingsStatisticsGetTransSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of SettingsList</returns>
+        public async System.Threading.Tasks.Task<SettingsList> DatabaseSettingsStatisticsGetTransSettingsAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<TransactionSettings> localVarResponse = await DatabaseSettingsStatisticsGetTransSettingsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<SettingsList> localVarResponse = await DatabaseSettingsStatisticsGetTransSettingsWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -4300,8 +4300,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (TransactionSettings)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<TransactionSettings>> DatabaseSettingsStatisticsGetTransSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (SettingsList)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<SettingsList>> DatabaseSettingsStatisticsGetTransSettingsWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -4369,7 +4369,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<TransactionSettings>("/applications/{applicationName}/databases/{databaseName}/settings/transactions", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<SettingsList>("/applications/{applicationName}/databases/{databaseName}/settings/transactions", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {

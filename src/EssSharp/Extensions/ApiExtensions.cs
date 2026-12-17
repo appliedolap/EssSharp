@@ -46,7 +46,7 @@ namespace EssSharp.Api
                 OperationCanceledException  oce => throw oce,
                 XmlException                    => throw new WebException($@"The request failed with status code {(int)response.StatusCode} ({response.StatusCode}).", response.ErrorException),
                 ApiException                 ae => ae.ErrorCode is 500 && response.StatusCode.IsSuccessful() ? true : 
-                                                   throw new WebException($@"The request failed with status code {(int)response.StatusCode} ({response.StatusCode}).", response.ErrorException, WebExceptionStatus.ProtocolError, new WebExceptionRestResponse(response)),
+                                                   throw new WebException($@"The request failed with status code {(int)response.StatusCode} ({response.StatusCode}). {ParseJsonErrorMessage(response.Content)}".TrimEnd(), response.ErrorException, WebExceptionStatus.ProtocolError, new WebExceptionRestResponse(response)),
                 HttpRequestException        hre => response.StatusCode switch
                 {
                     0                           => throw new WebException($@"The request failed. {(!string.IsNullOrEmpty(hre.Message?.Trim()) ? hre.Message.TrimEnd('.').Trim() + ". " : null)}{(!string.IsNullOrEmpty(hre.InnerException?.Message?.Trim()) ? hre.InnerException.Message.TrimEnd('.').Trim() + "." : null)}".TrimEnd(), hre.InnerException, WebExceptionStatus.UnknownError, new WebExceptionRestResponse(response)),

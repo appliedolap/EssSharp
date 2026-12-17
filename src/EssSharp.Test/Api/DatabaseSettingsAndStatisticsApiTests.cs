@@ -77,7 +77,7 @@ namespace EssSharp.Test.Api
             //string applicationName = null;
             //string databaseName = null;
             //var response = instance.DatabaseSettingsStatisticsGetBuffersSettings(applicationName, databaseName);
-            //Assert.IsType<BufferSettings>(response);
+            //Assert.IsType<SettingsList>(response);
         }
 
         /// <summary>
@@ -90,7 +90,7 @@ namespace EssSharp.Test.Api
             //string applicationName = null;
             //string databaseName = null;
             //var response = instance.DatabaseSettingsStatisticsGetCachesSettings(applicationName, databaseName);
-            //Assert.IsType<CacheSettings>(response);
+            //Assert.IsType<SettingsList>(response);
         }
 
         /// <summary>
@@ -103,7 +103,7 @@ namespace EssSharp.Test.Api
             //string applicationName = null;
             //string databaseName = null;
             //var response = instance.DatabaseSettingsStatisticsGetCalculationSettings(applicationName, databaseName);
-            //Assert.IsType<CalculationSettings>(response);
+            //Assert.IsType<SettingsList>(response);
         }
 
         /// <summary>
@@ -116,7 +116,7 @@ namespace EssSharp.Test.Api
             //string applicationName = null;
             //string databaseName = null;
             //var response = instance.DatabaseSettingsStatisticsGetCompressSettings(applicationName, databaseName);
-            //Assert.IsType<CompressionSettings>(response);
+            //Assert.IsType<SettingsList>(response);
         }
 
         /// <summary>
@@ -145,7 +145,7 @@ namespace EssSharp.Test.Api
             //string connectionName = null;
             //string applicationNameForConnection = null;
             //var response = instance.DatabaseSettingsStatisticsGetOutlineAttributesSettings(applicationName, databaseName, connectionName, applicationNameForConnection);
-            //Assert.IsType<AttributeOutlineSettings>(response);
+            //Assert.IsType<OutlineSettingsList>(response);
         }
 
         /// <summary>
@@ -174,7 +174,7 @@ namespace EssSharp.Test.Api
             //string applicationName = null;
             //string databaseName = null;
             //var response = instance.DatabaseSettingsStatisticsGetOutlineSettingsDateFormats(applicationName, databaseName);
-            //Assert.IsType<OutlineDateFormat>(response);
+            //Assert.IsType<List<OutlineDateFormat>>(response);
         }
 
         /// <summary>
@@ -187,7 +187,7 @@ namespace EssSharp.Test.Api
             //string applicationName = null;
             //string databaseName = null;
             //var response = instance.DatabaseSettingsStatisticsGetRuntimeStats(applicationName, databaseName);
-            //Assert.IsType<RuntimeStatistics>(response);
+            //Assert.IsType<StatisticsList>(response);
         }
 
         /// <summary>
@@ -214,7 +214,7 @@ namespace EssSharp.Test.Api
             //string applicationName = null;
             //string databaseName = null;
             //var response = instance.DatabaseSettingsStatisticsGetStartupSettings(applicationName, databaseName);
-            //Assert.IsType<StartupSettings>(response);
+            //Assert.IsType<SettingsList>(response);
         }
 
         /// <summary>
@@ -241,7 +241,7 @@ namespace EssSharp.Test.Api
             //string applicationName = null;
             //string databaseName = null;
             //var response = instance.DatabaseSettingsStatisticsGetStorageStats(applicationName, databaseName);
-            //Assert.IsType<StorageStatistics>(response);
+            //Assert.IsType<StatisticsList>(response);
         }
 
         /// <summary>
@@ -254,7 +254,7 @@ namespace EssSharp.Test.Api
             //string applicationName = null;
             //string databaseName = null;
             //var response = instance.DatabaseSettingsStatisticsGetTransSettings(applicationName, databaseName);
-            //Assert.IsType<TransactionSettings>(response);
+            //Assert.IsType<SettingsList>(response);
         }
 
         /// <summary>
