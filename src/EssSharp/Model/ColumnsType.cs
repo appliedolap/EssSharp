@@ -53,7 +53,7 @@ namespace EssSharp.Model
         /// <summary>
         /// Gets or Sets Column
         /// </summary>
-        [DataMember(Name = "column", IsRequired = true, EmitDefaultValue = true)]
+        [DataMember(Name = "Column", IsRequired = true, EmitDefaultValue = true)]
         public List<ColumnType> Column { get; set; }
 
         /// <summary>

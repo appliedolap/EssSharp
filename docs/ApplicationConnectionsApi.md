@@ -715,7 +715,7 @@ catch (ApiException e)
 
 <a id="applicationconnectionswallets"></a>
 # **ApplicationConnectionsWallets**
-> WalletLocation ApplicationConnectionsWallets (string applicationName, string connectionName)
+> WalletLocation ApplicationConnectionsWallets (string applicationName, string connectionName, System.IO.Stream stream)
 
 Upload Application Connection Wallet File
 
@@ -746,11 +746,12 @@ namespace Example
             var apiInstance = new ApplicationConnectionsApi(config);
             var applicationName = "applicationName_example";  // string | <p>Application name.</p>
             var connectionName = "connectionName_example";  // string | <p>Connection name.</p>
+            var stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes("/path/to/file.txt"));  // System.IO.Stream | The wallet file to upload.
 
             try
             {
                 // Upload Application Connection Wallet File
-                WalletLocation result = apiInstance.ApplicationConnectionsWallets(applicationName, connectionName);
+                WalletLocation result = apiInstance.ApplicationConnectionsWallets(applicationName, connectionName, stream);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -771,7 +772,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Upload Application Connection Wallet File
-    ApiResponse<WalletLocation> response = apiInstance.ApplicationConnectionsWalletsWithHttpInfo(applicationName, connectionName);
+    ApiResponse<WalletLocation> response = apiInstance.ApplicationConnectionsWalletsWithHttpInfo(applicationName, connectionName, stream);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -790,6 +791,7 @@ catch (ApiException e)
 |------|------|-------------|-------|
 | **applicationName** | **string** | &lt;p&gt;Application name.&lt;/p&gt; |  |
 | **connectionName** | **string** | &lt;p&gt;Connection name.&lt;/p&gt; |  |
+| **stream** | **System.IO.Stream****System.IO.Stream** | The wallet file to upload. |  |
 
 ### Return type
 
@@ -801,7 +803,7 @@ catch (ApiException e)
 
 ### HTTP request headers
 
- - **Content-Type**: Not defined
+ - **Content-Type**: application/octet-stream
  - **Accept**: application/json, application/xml
 
 

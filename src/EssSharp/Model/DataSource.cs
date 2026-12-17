@@ -148,7 +148,7 @@ namespace EssSharp.Model
         /// <param name="columns">columns.</param>
         /// <param name="name">name.</param>
         /// <param name="ignoreErrorRecords">ignoreErrorRecords.</param>
-        /// <param name="delimeter">delimeter.</param>
+        /// <param name="delimiter">delimiter.</param>
         /// <param name="customDelimiter">customDelimiter.</param>
         /// <param name="query">query.</param>
         /// <param name="application">application.</param>
@@ -162,7 +162,7 @@ namespace EssSharp.Model
         /// <param name="queryParameters">queryParameters.</param>
         /// <param name="headers">headers.</param>
         /// <param name="links">links.</param>
-        public Datasource(TypeEnum type = default, string connection = default, string description = default, ColumnsType columns = default, string name = default, bool ignoreErrorRecords = default, string delimeter = default, string customDelimiter = default, string query = default, string application = default, string cube = default, long startRow = default, long endRow = default, long headerRow = default, string sheet = default, bool skipHiddenRows = default, List<long> widths = default, List<QueryParamsInfo> queryParameters = default, List<HeaderType> headers = default, List<Link> links = default)
+        public Datasource(TypeEnum type = default, string connection = default, string description = default, ColumnsType columns = default, string name = default, bool ignoreErrorRecords = default, string delimiter = default, string customDelimiter = default, string query = default, string application = default, string cube = default, long startRow = default, long endRow = default, long? headerRow = default, string sheet = default, bool skipHiddenRows = default, List<long> widths = default, List<QueryParamsInfo> queryParameters = default, List<HeaderType> headers = default, List<Link> links = default)
         {
             this.Type = type;
             // to ensure "connection" is required (not null)
@@ -175,7 +175,7 @@ namespace EssSharp.Model
             this.Columns = columns;
             this.Name = name;
             this.IgnoreErrorRecords = ignoreErrorRecords;
-            this.Delimeter = delimeter;
+            this.Delimiter = delimiter;
             this.CustomDelimiter = customDelimiter;
             this.Query = query;
             this.Application = application;
@@ -222,10 +222,10 @@ namespace EssSharp.Model
         public bool IgnoreErrorRecords { get; set; }
 
         /// <summary>
-        /// Gets or Sets Delimeter
+        /// Gets or Sets Delimiter
         /// </summary>
-        [DataMember(Name = "delimeter", EmitDefaultValue = false)]
-        public string Delimeter { get; set; }
+        [DataMember(Name = "delimiter", EmitDefaultValue = false)]
+        public string Delimiter { get; set; }
 
         /// <summary>
         /// Gets or Sets CustomDelimiter
@@ -266,8 +266,8 @@ namespace EssSharp.Model
         /// <summary>
         /// Gets or Sets HeaderRow
         /// </summary>
-        [DataMember(Name = "headerRow", EmitDefaultValue = false)]
-        public long HeaderRow { get; set; }
+        [DataMember(Name = "headerRow", EmitDefaultValue = true)]
+        public long? HeaderRow { get; set; }
 
         /// <summary>
         /// Gets or Sets Sheet
@@ -319,7 +319,7 @@ namespace EssSharp.Model
             sb.Append("  Columns: ").Append(Columns).Append("\n");
             sb.Append("  Name: ").Append(Name).Append("\n");
             sb.Append("  IgnoreErrorRecords: ").Append(IgnoreErrorRecords).Append("\n");
-            sb.Append("  Delimeter: ").Append(Delimeter).Append("\n");
+            sb.Append("  Delimiter: ").Append(Delimiter).Append("\n");
             sb.Append("  CustomDelimiter: ").Append(CustomDelimiter).Append("\n");
             sb.Append("  Query: ").Append(Query).Append("\n");
             sb.Append("  Application: ").Append(Application).Append("\n");

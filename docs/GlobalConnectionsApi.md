@@ -204,7 +204,7 @@ void (empty response body)
 
 <a id="globalconnectionsdependantconnections"></a>
 # **GlobalConnectionsDependantconnections**
-> void GlobalConnectionsDependantconnections (string connection)
+> List&lt;string&gt; GlobalConnectionsDependantconnections (string connection)
 
 List dependamt connection names
 
@@ -236,7 +236,8 @@ namespace Example
             try
             {
                 // List dependamt connection names
-                apiInstance.GlobalConnectionsDependantconnections(connection);
+                List<string> result = apiInstance.GlobalConnectionsDependantconnections(connection);
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -256,7 +257,10 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // List dependamt connection names
-    apiInstance.GlobalConnectionsDependantconnectionsWithHttpInfo(connection);
+    ApiResponse<List<string>> response = apiInstance.GlobalConnectionsDependantconnectionsWithHttpInfo(connection);
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -274,7 +278,7 @@ catch (ApiException e)
 
 ### Return type
 
-void (empty response body)
+**List<string>**
 
 ### Authorization
 
@@ -793,7 +797,7 @@ catch (ApiException e)
 
 <a id="globalconnectionswallets"></a>
 # **GlobalConnectionsWallets**
-> WalletLocation GlobalConnectionsWallets (string connectionName)
+> WalletLocation GlobalConnectionsWallets (string connectionName, System.IO.Stream stream)
 
 Upload Global Connection Wallet File
 
@@ -823,11 +827,12 @@ namespace Example
 
             var apiInstance = new GlobalConnectionsApi(config);
             var connectionName = "connectionName_example";  // string | <p>Connection name.</p>
+            var stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes("/path/to/file.txt"));  // System.IO.Stream | The wallet file to upload.
 
             try
             {
                 // Upload Global Connection Wallet File
-                WalletLocation result = apiInstance.GlobalConnectionsWallets(connectionName);
+                WalletLocation result = apiInstance.GlobalConnectionsWallets(connectionName, stream);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -848,7 +853,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Upload Global Connection Wallet File
-    ApiResponse<WalletLocation> response = apiInstance.GlobalConnectionsWalletsWithHttpInfo(connectionName);
+    ApiResponse<WalletLocation> response = apiInstance.GlobalConnectionsWalletsWithHttpInfo(connectionName, stream);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -866,6 +871,7 @@ catch (ApiException e)
 | Name | Type | Description | Notes |
 |------|------|-------------|-------|
 | **connectionName** | **string** | &lt;p&gt;Connection name.&lt;/p&gt; |  |
+| **stream** | **System.IO.Stream****System.IO.Stream** | The wallet file to upload. |  |
 
 ### Return type
 
@@ -877,7 +883,7 @@ catch (ApiException e)
 
 ### HTTP request headers
 
- - **Content-Type**: Not defined
+ - **Content-Type**: application/octet-stream
  - **Accept**: application/json, application/xml
 
 

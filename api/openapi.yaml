@@ -2712,6 +2712,15 @@ paths:
         schema:
           type: string
         style: simple
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              format: binary
+              type: string
+        description: The wallet file to upload.
+        required: true
+        x-codegen-request-body-name: stream
       responses:
         "200":
           content:
@@ -3027,6 +3036,15 @@ paths:
         schema:
           type: string
         style: simple
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              format: binary
+              type: string
+        description: The wallet file to upload.
+        required: true
+        x-codegen-request-body-name: stream
       responses:
         "200":
           content:
@@ -3058,7 +3076,11 @@ paths:
       responses:
         default:
           content:
-            application/json: {}
+            application/json:
+              schema:
+                items:
+                  type: string
+                type: array
           description: default response
       summary: List dependamt connection names
       tags:
@@ -21796,7 +21818,6 @@ components:
           type: array
       required:
       - name
-      - ociAPIFormat
       - type
       type: object
       xml:
@@ -21977,7 +21998,7 @@ components:
       type: object
     ColumnsType:
       example:
-        column:
+        Column:
         - system: true
           nullable: true
           name: name
@@ -21991,14 +22012,14 @@ components:
           index: 0
           type: STRING
       properties:
-        column:
+        Column:
           items:
             $ref: "#/components/schemas/ColumnType"
           type: array
           xml:
             name: Column
       required:
-      - column
+      - Column
       type: object
     Datasource:
       example:
@@ -22007,11 +22028,10 @@ components:
           cell: cell
         - name: name
           cell: cell
-        delimeter: delimeter
         startRow: 6
         headerRow: 5
         columns:
-          column:
+          Column:
           - system: true
             nullable: true
             name: name
@@ -22048,6 +22068,7 @@ components:
           index: 2
           type: STRING
           required: true
+        delimiter: delimiter
         name: name
         connection: connection
         sheet: sheet
@@ -22092,7 +22113,7 @@ components:
           type: string
         ignoreErrorRecords:
           type: boolean
-        delimeter:
+        delimiter:
           type: string
           xml:
             name: delimiter
@@ -22112,6 +22133,7 @@ components:
           type: integer
         headerRow:
           format: int64
+          nullable: true
           type: integer
         sheet:
           type: string
@@ -22217,11 +22239,10 @@ components:
             cell: cell
           - name: name
             cell: cell
-          delimeter: delimeter
           startRow: 6
           headerRow: 5
           columns:
-            column:
+            Column:
             - system: true
               nullable: true
               name: name
@@ -22258,6 +22279,7 @@ components:
             index: 2
             type: STRING
             required: true
+          delimiter: delimiter
           name: name
           connection: connection
           sheet: sheet
@@ -22278,11 +22300,10 @@ components:
             cell: cell
           - name: name
             cell: cell
-          delimeter: delimeter
           startRow: 6
           headerRow: 5
           columns:
-            column:
+            Column:
             - system: true
               nullable: true
               name: name
@@ -22319,6 +22340,7 @@ components:
             index: 2
             type: STRING
             required: true
+          delimiter: delimiter
           name: name
           connection: connection
           sheet: sheet
