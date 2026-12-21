@@ -888,42 +888,8 @@ namespace EssSharp
         /// <exception cref="ArgumentException">The member's consolidation operator or data storage is not one a batch outline edit takes.</exception>
         internal static JObject ToAddMemberAction( this EssMemberCreationOptions member, string parameterName )
         {
-            var info = new JObject();
-
-            if (member.Consolidation != null)
-            {
-                if (member.Consolidation.Length != 1 || @"+-*/%~^".IndexOf(member.Consolidation[0]) < 0)
-                    throw new ArgumentException($@"The consolidation operator ""{member.Consolidation}"" of member ""{member.Name}"" is not one of + - * / % ~ ^.", parameterName);
-
-                info[@"consolidation"] = member.Consolidation;
-            }
-
-            if (member.DataStorage is { } storage)
-            {
-                info[@"dataStorage"] = storage switch
-                {
-                    EssMemberDataStorage.StoreData           => @"storeData",
-                    EssMemberDataStorage.DynamicCalcAndStore => @"dynamicStore",
-                    EssMemberDataStorage.DynamicCalc         => @"dynamic",
-                    EssMemberDataStorage.NeverShare          => @"neverShare",
-                    EssMemberDataStorage.LabelOnly           => @"labelOnly",
-                    _                                        => throw new ArgumentOutOfRangeException(parameterName, storage, $@"The data storage {storage} of member ""{member.Name}"" is not one a batch outline edit takes.")
-                };
-            }
-
-            if (member.Comment != null)
-                info[@"comment"] = member.Comment;
-
-            if (member.Formula != null)
-                info[@"formula"] = member.Formula;
-
-            if (member.Aliases is { Count: > 0 })
-                info[@"alias"] = new JArray(member.Aliases.Select(alias => new JObject { [@"aliasTable"] = alias.Key, [@"alias"] = alias.Value }));
-
-            if (member.Udas is { Count: > 0 })
-                info[@"udas"] = new JArray(member.Udas.Select(uda => new JObject { [@"name"] = uda }));
-
-            var add = new JObject { [@"mbrName"] = member.Name, [@"parent"] = member.Parent };
+            var info = ToMemberInfo(member.Name, member.Consolidation, member.DataStorage, member.Comment, member.Formula, member.Aliases, member.Udas, parameterName);
+            var add  = new JObject { [@"mbrName"] = member.Name, [@"parent"] = member.Parent };
 
             if (member.PreviousSibling != null)
                 add[@"preSibling"] = member.PreviousSibling;
@@ -932,6 +898,75 @@ namespace EssSharp
                 add[@"mbrInfo"] = info;
 
             return new JObject { [@"mbrAdd"] = add };
+        }
+
+        /// <summary>
+        /// Returns the edit action that updates a member the outline has: an object with one property, named for the action.
+        /// </summary>
+        /// <param name="member">The member to update, and the properties to change.</param>
+        /// <param name="parameterName">The name of the parameter the member came in, which an exception names.</param>
+        /// <exception cref="ArgumentException">The member's consolidation operator or data storage is not one a batch outline edit takes.</exception>
+        internal static JObject ToUpdateMemberAction( this EssMemberUpdateOptions member, string parameterName )
+        {
+            var info   = ToMemberInfo(member.Name, member.Consolidation, member.DataStorage, member.Comment, member.Formula, member.Aliases, member.Udas, parameterName);
+            var update = new JObject { [@"thisMbr"] = member.Name };
+
+            if (info.HasValues)
+                update[@"mbrInfo"] = info;
+
+            return new JObject { [@"mbrUpdate"] = update };
+        }
+
+        /// <summary>
+        /// Returns the <c>mbrInfo</c> of an add or an update action: each property that is given, by the names the server reads.
+        /// </summary>
+        /// <param name="name">The name of the member, which an exception names.</param>
+        /// <param name="consolidation">The consolidation operator, or null.</param>
+        /// <param name="dataStorage">The data storage, or null.</param>
+        /// <param name="comment">The comment, or null.</param>
+        /// <param name="formula">The formula, or null.</param>
+        /// <param name="aliases">The aliases, by the name of the alias table, or null.</param>
+        /// <param name="udas">The UDAs, or null.</param>
+        /// <param name="parameterName">The name of the parameter the member came in, which an exception names.</param>
+        /// <exception cref="ArgumentException">The consolidation operator or data storage is not one a batch outline edit takes.</exception>
+        private static JObject ToMemberInfo( string name, string consolidation, EssMemberDataStorage? dataStorage, string comment, string formula, Dictionary<string, string> aliases, List<string> udas, string parameterName )
+        {
+            var info = new JObject();
+
+            if (consolidation != null)
+            {
+                if (consolidation.Length != 1 || @"+-*/%~^".IndexOf(consolidation[0]) < 0)
+                    throw new ArgumentException($@"The consolidation operator ""{consolidation}"" of member ""{name}"" is not one of + - * / % ~ ^.", parameterName);
+
+                info[@"consolidation"] = consolidation;
+            }
+
+            if (dataStorage is { } storage)
+            {
+                info[@"dataStorage"] = storage switch
+                {
+                    EssMemberDataStorage.StoreData           => @"storeData",
+                    EssMemberDataStorage.DynamicCalcAndStore => @"dynamicStore",
+                    EssMemberDataStorage.DynamicCalc         => @"dynamic",
+                    EssMemberDataStorage.NeverShare          => @"neverShare",
+                    EssMemberDataStorage.LabelOnly           => @"labelOnly",
+                    _                                        => throw new ArgumentOutOfRangeException(parameterName, storage, $@"The data storage {storage} of member ""{name}"" is not one a batch outline edit takes.")
+                };
+            }
+
+            if (comment != null)
+                info[@"comment"] = comment;
+
+            if (formula != null)
+                info[@"formula"] = formula;
+
+            if (aliases is { Count: > 0 })
+                info[@"alias"] = new JArray(aliases.Select(alias => new JObject { [@"aliasTable"] = alias.Key, [@"alias"] = alias.Value }));
+
+            if (udas is { Count: > 0 })
+                info[@"udas"] = new JArray(udas.Select(uda => new JObject { [@"name"] = uda }));
+
+            return info;
         }
 
         /// <summary>

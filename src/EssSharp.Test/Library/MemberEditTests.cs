@@ -11,7 +11,7 @@ using Xunit;
 namespace EssSharp.Test.Library
 {
     /// <summary>
-    /// Client-side tests of adding members to a cube's outline and deleting them: what the batch outline edit sends the server for
+    /// Client-side tests of adding members to a cube's outline, updating them, and deleting them: what the batch outline edit sends the server for
     /// the members it is given, and what it makes of the server's answers, against a loopback stub that records the requests.
     /// </summary>
     [Collection(nameof(LibraryCollection))]
@@ -282,6 +282,185 @@ namespace EssSharp.Test.Library
         {
             Assert.Throws<ArgumentException>(() => new EssMemberCreationOptions(" ", "Market"));
             Assert.Throws<ArgumentException>(() => new EssMemberCreationOptions("Atlantis", null));
+        }
+
+        [Fact(DisplayName = "MemberEditTests - UpdateMembersAsync_WithMembers_PostsEachAsAnMbrUpdateWithTheOnlyPropertiesGiven")]
+        public async Task UpdateMembersAsync_WithMembers_PostsEachAsAnMbrUpdateWithTheOnlyPropertiesGiven()
+        {
+            using var stub = Stub(Answer("Info[1370001]: at line 2 char 111 element[otlEditMain], outline version reset to [0].\nTotal member added : 0\nTotal member updated : 3\nTotal member deleted : 0\n"));
+
+            var result = await (await CubeAsync(stub)).UpdateMembersAsync(new[]
+            {
+                new EssMemberUpdateOptions("East")
+                {
+                    Comment = "The east",
+                    Aliases = new Dictionary<string, string> { ["Default"] = "Eastern", ["Long Names"] = "The Eastern Market" }
+                },
+                new EssMemberUpdateOptions("West")
+                {
+                    Consolidation = "-",
+                    DataStorage   = EssMemberDataStorage.NeverShare,
+                    Formula       = "100;",
+                    Udas          = new List<string> { "One", "Two" }
+                },
+                new EssMemberUpdateOptions("South")
+            }, cancellationToken: TestContext.Current.CancellationToken);
+
+            var request = Assert.Single(stub.Requests, r => r.StartsWith("POST "));
+
+            Assert.StartsWith("POST /essbase/rest/v1/applications/Sample/databases/Basic/boe ", request);
+
+            var body    = Body(request);
+            var actions = body["editActions"].Select(action => Assert.Single(((JObject)action).Properties())).ToList();
+
+            Assert.Equal(new[] { "mbrUpdate", "mbrUpdate", "mbrUpdate" }, actions.Select(action => action.Name));
+            Assert.Equal(new[] { "East", "West", "South" }, actions.Select(action => (string)action.Value["thisMbr"]));
+            Assert.Null(body["restructOption"]);
+
+            // Only the properties that are given are sent, since the server leaves the others as they are.
+            var east = actions[0].Value["mbrInfo"];
+
+            Assert.Equal("The east", (string)east["comment"]);
+            Assert.Equal(new[] { ("Default", "Eastern"), ("Long Names", "The Eastern Market") }, east["alias"].Select(alias => ((string)alias["aliasTable"], (string)alias["alias"])));
+            Assert.Null(east["consolidation"]);
+            Assert.Null(east["dataStorage"]);
+            Assert.Null(east["udas"]);
+
+            var west = actions[1].Value["mbrInfo"];
+
+            Assert.Equal(("-", "neverShare", "100;"), ((string)west["consolidation"], (string)west["dataStorage"], (string)west["formula"]));
+            Assert.Equal(new[] { "One", "Two" }, west["udas"].Select(uda => (string)uda["name"]));
+            Assert.Null(west["alias"]);
+            Assert.Null(west["comment"]);
+
+            // A member with nothing to change is sent without member information.
+            Assert.Null(actions[2].Value["mbrInfo"]);
+
+            // The result is what the server's log said, in the contract's terms.
+            Assert.Equal(1, result.Entries.Count);
+            Assert.Empty(result.Errors);
+            Assert.Equal((0, 0), (result.MembersAdded, result.MembersDeleted));
+        }
+
+        [Theory(DisplayName = "MemberEditTests - UpdateMembersAsync_WithADataStorage_SendsTheNameTheServerReads")]
+        [InlineData(EssMemberDataStorage.StoreData,           "storeData")]
+        [InlineData(EssMemberDataStorage.DynamicCalcAndStore, "dynamicStore")]
+        [InlineData(EssMemberDataStorage.DynamicCalc,         "dynamic")]
+        [InlineData(EssMemberDataStorage.NeverShare,          "neverShare")]
+        [InlineData(EssMemberDataStorage.LabelOnly,           "labelOnly")]
+        public async Task UpdateMembersAsync_WithADataStorage_SendsTheNameTheServerReads( EssMemberDataStorage storage, string expected )
+        {
+            using var stub = Stub();
+
+            await (await CubeAsync(stub)).UpdateMembersAsync(new[] { new EssMemberUpdateOptions("East") { DataStorage = storage } }, cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Equal(expected, (string)Posted(stub)["editActions"][0]["mbrUpdate"]["mbrInfo"]["dataStorage"]);
+        }
+
+        [Theory(DisplayName = "MemberEditTests - UpdateMembersAsync_WithARestructureOption_SendsTheNameTheServerReads")]
+        [InlineData(EssRestructureOption.PRESERVE_ALL_DATA,       "allData")]
+        [InlineData(EssRestructureOption.PRESERVE_NO_DATA,        "noData")]
+        [InlineData(EssRestructureOption.PRESERVE_LEAFLEVEL_DATA, "lowData")]
+        [InlineData(EssRestructureOption.PRESERVE_INPUT_DATA,     "inData")]
+        public async Task UpdateMembersAsync_WithARestructureOption_SendsTheNameTheServerReads( EssRestructureOption option, string expected )
+        {
+            using var stub = Stub();
+
+            await (await CubeAsync(stub)).UpdateMembersAsync(new[] { new EssMemberUpdateOptions("East") { Comment = "x" } }, option, TestContext.Current.CancellationToken);
+
+            Assert.Equal(expected, (string)Posted(stub)["restructOption"]);
+        }
+
+        [Fact(DisplayName = "MemberEditTests - UpdateMembersAsync_WhenTheServerRefusesAnEdit_ThrowsWhatTheServerSaidAndTheResult")]
+        public async Task UpdateMembersAsync_WhenTheServerRefusesAnEdit_ThrowsWhatTheServerSaidAndTheResult()
+        {
+            // The server answers an update of a member the outline lacks with success, and says what it refused in its log: the cause, and the edit it stopped.
+            using var stub = Stub(Answer(
+                "Info[1370001]: at line 2 char 111 element[otlEditMain], outline version reset to [0].\n" +
+                "Error[1370271]: at line 3 char 35 element[mbrUpdate], member [NoSuch] not exist.\n" +
+                "Error[1370272]: at line 7 char 16 element[mbrUpdate], error update member [NoSuch] info with status[1370271].\n" +
+                "Total member added : 0\nTotal member updated : 1\nTotal member deleted : 0\n"));
+
+            var exception = await Assert.ThrowsAsync<EssOutlineEditException>(async () => await (await CubeAsync(stub)).UpdateMembersAsync(new[]
+            {
+                new EssMemberUpdateOptions("East") { Comment = "x" },
+                new EssMemberUpdateOptions("NoSuch") { Comment = "y" }
+            }, cancellationToken: TestContext.Current.CancellationToken));
+
+            Assert.Equal(@"Unable to update members of cube ""Basic"". Error 1370271: at line 3 char 35 element[mbrUpdate], member [NoSuch] not exist. Error 1370272: at line 7 char 16 element[mbrUpdate], error update member [NoSuch] info with status[1370271].", exception.Message);
+
+            // The updates before the refused one were made, and the numbered entries are the server's refusal of an edit.
+            Assert.Equal(new int?[] { 1370271, 1370272 }, exception.Result.Errors.Select(error => error.Number));
+            Assert.NotNull(exception.InnerException);
+        }
+
+        [Fact(DisplayName = "MemberEditTests - UpdateMembersAsync_WhenTheServerRefusesTheBatch_ThrowsWithAResultThatSaysNothingWasApplied")]
+        public async Task UpdateMembersAsync_WhenTheServerRefusesTheBatch_ThrowsWithAResultThatSaysNothingWasApplied()
+        {
+            // Dynamic calc on a member with no children is refused with a bad request, which applies none of the batch.
+            using var stub = Stub((HttpStatusCode.BadRequest, @"{""errorMessage"":""Dimension build failed. Error code [1060375]."",""errorCode"":1007083}"));
+
+            var exception = await Assert.ThrowsAsync<EssOutlineEditException>(async () => await (await CubeAsync(stub)).UpdateMembersAsync(new[]
+            {
+                new EssMemberUpdateOptions("East") { Comment = "x" },
+                new EssMemberUpdateOptions("West") { DataStorage = EssMemberDataStorage.DynamicCalc }
+            }, cancellationToken: TestContext.Current.CancellationToken));
+
+            Assert.StartsWith(@"Unable to update members of cube ""Basic"".", exception.Message);
+            Assert.Contains("Dimension build failed. Error code [1060375].", exception.Message);
+
+            // The entry has no number: it is the refusal of the whole batch, not of an edit in it.
+            Assert.Contains("Dimension build failed. Error code [1060375].", Assert.Single(exception.Result.Errors).Text);
+            Assert.Empty(exception.Result.Entries.Where(entry => entry.Number.HasValue));
+            Assert.Single(stub.Requests, request => request.StartsWith("POST "));
+        }
+
+        [Fact(DisplayName = "MemberEditTests - UpdateMembersAsync_WithNoMembers_SendsNothing")]
+        public async Task UpdateMembersAsync_WithNoMembers_SendsNothing()
+        {
+            using var stub = Stub();
+
+            var result = await (await CubeAsync(stub)).UpdateMembersAsync(Array.Empty<EssMemberUpdateOptions>(), cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Empty(result.Entries);
+            Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
+        }
+
+        [Fact(DisplayName = "MemberEditTests - UpdateMembersAsync_WithAMemberTheServerCannotRead_SendsNoneOfTheBatch")]
+        public async Task UpdateMembersAsync_WithAMemberTheServerCannotRead_SendsNoneOfTheBatch()
+        {
+            using var stub = Stub();
+
+            var cube = await CubeAsync(stub);
+
+            // A mistake in the last member is found before the first is sent, so the first is not left updated. The exception names the parameter the members came in.
+            var consolidation = await Assert.ThrowsAsync<ArgumentException>(() => cube.UpdateMembersAsync(new[] { new EssMemberUpdateOptions("East") { Comment = "x" }, new EssMemberUpdateOptions("West") { Consolidation = "#" } }, cancellationToken: TestContext.Current.CancellationToken));
+            var storage       = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => cube.UpdateMembersAsync(new[] { new EssMemberUpdateOptions("West") { DataStorage = (EssMemberDataStorage)99 } }, cancellationToken: TestContext.Current.CancellationToken));
+            var option        = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => cube.UpdateMembersAsync(new[] { new EssMemberUpdateOptions("East") { Comment = "x" } }, (EssRestructureOption)99, TestContext.Current.CancellationToken));
+
+            Assert.Equal("members", consolidation.ParamName);
+            Assert.Equal("members", storage.ParamName);
+            Assert.Equal("restructureOption", option.ParamName);
+
+            await Assert.ThrowsAsync<ArgumentException>(() => cube.UpdateMembersAsync(new EssMemberUpdateOptions[] { new EssMemberUpdateOptions("East") { Comment = "x" }, null }, cancellationToken: TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<ArgumentNullException>(() => cube.UpdateMembersAsync(null, cancellationToken: TestContext.Current.CancellationToken));
+
+            Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
+        }
+
+        [Fact(DisplayName = "MemberEditTests - EssMemberUpdateOptions_ReportsWhetherAnyPropertyIsToChange")]
+        public void EssMemberUpdateOptions_ReportsWhetherAnyPropertyIsToChange()
+        {
+            Assert.Throws<ArgumentException>(() => new EssMemberUpdateOptions(" "));
+
+            Assert.False(new EssMemberUpdateOptions("East").HasChanges);
+            Assert.False(new EssMemberUpdateOptions("East") { Aliases = null, Udas = null }.HasChanges);
+            Assert.True(new EssMemberUpdateOptions("East") { Comment = string.Empty }.HasChanges);
+            Assert.True(new EssMemberUpdateOptions("East") { Consolidation = "+" }.HasChanges);
+            Assert.True(new EssMemberUpdateOptions("East") { DataStorage = EssMemberDataStorage.StoreData }.HasChanges);
+            Assert.True(new EssMemberUpdateOptions("East") { Formula = "1;" }.HasChanges);
+            Assert.True(new EssMemberUpdateOptions("East") { Aliases = new Dictionary<string, string> { ["Default"] = "x" } }.HasChanges);
+            Assert.True(new EssMemberUpdateOptions("East") { Udas = new List<string> { "x" } }.HasChanges);
         }
 
         [Fact(DisplayName = "MemberEditTests - DeleteMembersAsync_WithNames_PostsEachAsAnMbrDeleteInOrder")]
