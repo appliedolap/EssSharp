@@ -287,6 +287,44 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public IEssMdxReport CreateMdxReport( string name, string mdx, EssMdxReportOptions options = null ) => CreateMdxReportAsync(name, mdx, options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssMdxReport> CreateMdxReportAsync( string name, string mdx, EssMdxReportOptions options = null, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException("A name is required to create an MDX report.", nameof(name));
+
+            if ( string.IsNullOrWhiteSpace(mdx) )
+                throw new ArgumentException("MDX is required to create an MDX report.", nameof(mdx));
+
+            try
+            {
+                var api = GetApi<MDXReportsApi>();
+
+                var report = new NamedQuery(name, NamedQuery.TypeEnum.MDX, EssMdxReport.ToQuery(mdx, options));
+
+                // The server answers the request with the report that it saved.
+                if ( await api.NamedqueriesSaveNamedQueryAsync(_application.Name, Name, report, 0, cancellationToken).ConfigureAwait(false) is not { } saved )
+                    throw new Exception("Received an empty or invalid response.");
+
+                // What the answer leaves out is what was sent.
+                if ( string.IsNullOrEmpty(saved.Name) )
+                    saved.Name = name;
+
+                saved.Type  ??= report.Type;
+                saved.Query ??= report.Query;
+
+                return new EssMdxReport(saved, this);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create MDX report ""{name}"" in cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>An <see cref="IEssSmartList"/> object.</returns>
         public IEssSmartList CreateSmartList( string name, IEnumerable<EssSmartListEntry> entries, string missingName, string outOfRangeName ) =>
             CreateSmartListAsync(name, entries, missingName, outOfRangeName).GetAwaiter().GetResult();
@@ -965,6 +1003,54 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public IEssMdxReport GetMdxReport( string name ) => GetMdxReportAsync(name).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssMdxReport> GetMdxReportAsync( string name, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException("A name is required to get an MDX report.", nameof(name));
+
+            try
+            {
+                return new EssMdxReport(await GetMdxReportModelAsync(name, cancellationToken).ConfigureAwait(false), this);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get MDX report ""{name}"" of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<IEssMdxReport> GetMdxReports( bool getDetails = false ) => GetMdxReportsAsync(getDetails).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<IEssMdxReport>> GetMdxReportsAsync( bool getDetails = false, CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<MDXReportsApi>();
+
+                var reports = (await api.NamedqueriesGetNamedQueriesAsync(_application.Name, Name, 0, cancellationToken).ConfigureAwait(false))?.Items?
+                    .Where(listed => listed is not null)
+                    .Select(listed => new EssMdxReport(listed, this))
+                    .ToList() ?? new List<EssMdxReport>();
+
+                if ( getDetails )
+                    foreach ( var report in reports )
+                        await report.GetDetailsAsync(cancellationToken).ConfigureAwait(false);
+
+                return reports.Cast<IEssMdxReport>().ToList();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the MDX reports of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns></returns>
         public IEssMember GetMember( string uniqueName, EssMemberFields? fields = null ) => GetMemberAsync(uniqueName, fields).GetAwaiter().GetResult();
 
@@ -1600,6 +1686,24 @@ namespace EssSharp
         #endregion
 
         #region Internal Methods
+
+        /// <summary>
+        /// Gets the API model of an MDX report of the cube, which the server matches by its exact name.
+        /// </summary>
+        /// <param name="name">The name of the report.</param>
+        /// <param name="cancellationToken" />
+        internal async Task<NamedQuery> GetMdxReportModelAsync( string name, CancellationToken cancellationToken )
+        {
+            var api = GetApi<MDXReportsApi>();
+
+            if ( await api.NamedqueriesGetNamedQueryDetailsAsync(_application.Name, Name, name, 0, cancellationToken).ConfigureAwait(false) is not { } report )
+                throw new Exception("Received an empty or invalid response.");
+
+            if ( string.IsNullOrEmpty(report.Name) )
+                report.Name = name;
+
+            return report;
+        }
 
         /// <summary>
         /// Runs edit actions on the cube's outline as one batch outline edit.

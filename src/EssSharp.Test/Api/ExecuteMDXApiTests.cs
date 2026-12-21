@@ -81,7 +81,8 @@ namespace EssSharp.Test.Api
             //string name = null;
             //string format = null;
             //string aliasTable = null;
-            //instance.MDXExecutenq(application, database, name, format, aliasTable);
+            //var response = instance.MDXExecutenq(application, database, name, format, aliasTable);
+            //Assert.IsType<Object>(response);
         }
     }
 }

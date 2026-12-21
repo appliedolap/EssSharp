@@ -106,12 +106,12 @@ namespace EssSharp
 
         #endregion
 
-        #region Private Methods
+        #region Internal Methods
 
         /// <summary>
         /// Builds and returns a query report from a given MDX output set and preferences.
         /// </summary>
-        private EssQueryReport BuildQueryReport( JObject response, EssQueryPreferences preferences = null )
+        internal static EssQueryReport BuildQueryReport( JObject response, EssQueryPreferences preferences = null )
         {
             if ( response["metadata"] is not { } metadata )
                 throw new Exception("Unable to capture result metadata.");

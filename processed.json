@@ -13909,7 +13909,24 @@
         ],
         "responses": {
           "200": {
-            "description": "<p><strong>Mostly OK</strong></p><p>As this is a streaming API, it can fail even with status 200. Check for an <code>errorMessage</code> tag in the response to identify any errors.</p>"
+            "description": "<p><strong>Mostly OK</strong></p><p>As this is a streaming API, it can fail even with status 200. Check for an <code>errorMessage</code> tag in the response to identify any errors.</p>",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "object"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "object"
+                }
+              },
+              "application/json;charset=UTF-8": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
           "400": {
             "description": "<p><strong>Bad Request</strong></p><p>Failed to get the data in the required format.</p>"

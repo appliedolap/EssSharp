@@ -69,8 +69,8 @@ namespace EssSharp.Api
         /// <param name="format">&lt;p&gt;Result format.&lt;/p&gt; (optional, default to JSON)</param>
         /// <param name="aliasTable">&lt;p&gt;Alias table name.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void MDXExecutenq(string application, string database, string name, string format = default, string aliasTable = default, int operationIndex = 0);
+        /// <returns>Object</returns>
+        Object MDXExecutenq(string application, string database, string name, string format = default, string aliasTable = default, int operationIndex = 0);
 
         /// <summary>
         /// Run MDX Report
@@ -85,7 +85,7 @@ namespace EssSharp.Api
         /// <param name="format">&lt;p&gt;Result format.&lt;/p&gt; (optional, default to JSON)</param>
         /// <param name="aliasTable">&lt;p&gt;Alias table name.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
+        /// <returns>ApiResponse of Object</returns>
         ApiResponse<Object> MDXExecutenqWithHttpInfo(string application, string database, string name, string format = default, string aliasTable = default, int operationIndex = 0);
         #endregion Synchronous Operations
     }
@@ -141,8 +141,8 @@ namespace EssSharp.Api
         /// <param name="aliasTable">&lt;p&gt;Alias table name.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task MDXExecutenqAsync(string application, string database, string name, string format = default, string aliasTable = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of Object</returns>
+        System.Threading.Tasks.Task<Object> MDXExecutenqAsync(string application, string database, string name, string format = default, string aliasTable = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Run MDX Report
@@ -158,7 +158,7 @@ namespace EssSharp.Api
         /// <param name="aliasTable">&lt;p&gt;Alias table name.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
+        /// <returns>Task of ApiResponse (Object)</returns>
         System.Threading.Tasks.Task<ApiResponse<Object>> MDXExecutenqWithHttpInfoAsync(string application, string database, string name, string format = default, string aliasTable = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         #endregion Asynchronous Operations
     }
@@ -519,10 +519,11 @@ namespace EssSharp.Api
         /// <param name="format">&lt;p&gt;Result format.&lt;/p&gt; (optional, default to JSON)</param>
         /// <param name="aliasTable">&lt;p&gt;Alias table name.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void MDXExecutenq(string application, string database, string name, string format = default, string aliasTable = default, int operationIndex = 0)
+        /// <returns>Object</returns>
+        public Object MDXExecutenq(string application, string database, string name, string format = default, string aliasTable = default, int operationIndex = 0)
         {
-            MDXExecutenqWithHttpInfo(application, database, name, format, aliasTable);
+            EssSharp.Client.ApiResponse<Object> localVarResponse = MDXExecutenqWithHttpInfo(application, database, name, format, aliasTable);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -535,7 +536,7 @@ namespace EssSharp.Api
         /// <param name="format">&lt;p&gt;Result format.&lt;/p&gt; (optional, default to JSON)</param>
         /// <param name="aliasTable">&lt;p&gt;Alias table name.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
+        /// <returns>ApiResponse of Object</returns>
         public EssSharp.Client.ApiResponse<Object> MDXExecutenqWithHttpInfo(string application, string database, string name, string format = default, string aliasTable = default, int operationIndex = 0)
         {
             // verify the required parameter 'application' is set
@@ -563,6 +564,9 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream",
+                "text/html",
+                "application/json;charset=UTF-8"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -641,10 +645,11 @@ namespace EssSharp.Api
         /// <param name="aliasTable">&lt;p&gt;Alias table name.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task MDXExecutenqAsync(string application, string database, string name, string format = default, string aliasTable = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of Object</returns>
+        public async System.Threading.Tasks.Task<Object> MDXExecutenqAsync(string application, string database, string name, string format = default, string aliasTable = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await MDXExecutenqWithHttpInfoAsync(application, database, name, format, aliasTable, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<Object> localVarResponse = await MDXExecutenqWithHttpInfoAsync(application, database, name, format, aliasTable, operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -658,7 +663,7 @@ namespace EssSharp.Api
         /// <param name="aliasTable">&lt;p&gt;Alias table name.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
+        /// <returns>Task of ApiResponse (Object)</returns>
         public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> MDXExecutenqWithHttpInfoAsync(string application, string database, string name, string format = default, string aliasTable = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'application' is set
@@ -687,6 +692,9 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream",
+                "text/html",
+                "application/json;charset=UTF-8"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);

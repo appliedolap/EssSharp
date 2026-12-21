@@ -145,6 +145,33 @@ namespace EssSharp
         public Task<IEssCubeVariable> CreateCubeVariableAsync( string name, string value, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Saves an MDX report in the cube, which is run by its name.
+        /// </summary>
+        /// <param name="name">The name of the report. The server keeps it as it is given, refuses one of more than 255 characters, with special characters or with a space between
+        /// characters, and refuses one that another report of the cube has, whatever the case.</param>
+        /// <param name="mdx">The MDX of the report. The server does not check it, so a query that cannot be run is saved, and refused when the report is run.</param>
+        /// <param name="options">What else to save with the report: the description, the preferences and the question in natural language. Nothing else is saved without them.</param>
+        /// <exception cref="ArgumentException">The name or the MDX is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request: the cube has a report of the name (HTTP 400, "Report 'x' already exists."), the name is not one it takes (HTTP 400,
+        /// "Invalid report name. ..."), or the user may not save reports (see <see cref="IEssMdxReport"/>).</exception>
+        /// <remarks>The report is saved as a report of MDX, and the server does not check that the cube exists: it keeps a report that is saved for a cube that it does not have.</remarks>
+        public IEssMdxReport CreateMdxReport( string name, string mdx, EssMdxReportOptions options = null );
+
+        /// <summary>
+        /// Asynchronously saves an MDX report in the cube, which is run by its name.
+        /// </summary>
+        /// <param name="name">The name of the report. The server keeps it as it is given, refuses one of more than 255 characters, with special characters or with a space between
+        /// characters, and refuses one that another report of the cube has, whatever the case.</param>
+        /// <param name="mdx">The MDX of the report. The server does not check it, so a query that cannot be run is saved, and refused when the report is run.</param>
+        /// <param name="options">What else to save with the report: the description, the preferences and the question in natural language. Nothing else is saved without them.</param>
+        /// <exception cref="ArgumentException">The name or the MDX is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request: the cube has a report of the name (HTTP 400, "Report 'x' already exists."), the name is not one it takes (HTTP 400,
+        /// "Invalid report name. ..."), or the user may not save reports (see <see cref="IEssMdxReport"/>).</exception>
+        /// <remarks>The report is saved as a report of MDX, and the server does not check that the cube exists: it keeps a report that is saved for a cube that it does not have.</remarks>
+        /// <param name="cancellationToken" />
+        public Task<IEssMdxReport> CreateMdxReportAsync( string name, string mdx, EssMdxReportOptions options = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Creates a smart list (text list) in the cube's outline.
         /// </summary>
         /// <param name="name">The name of the smart list.</param>
@@ -544,6 +571,42 @@ namespace EssSharp
         /// Gets a list of locked objects.
         /// </summary>
         public List<IEssLockObject> GetLockedObjects();
+
+        /// <summary>
+        /// Gets the MDX report of the cube with the given name.
+        /// </summary>
+        /// <param name="name">The name of the report, as the server keeps it: the server matches it exactly, whatever its case.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request: it has no report of the name (HTTP 400, "No query exists with this name"), or the user holds no role in the application.</exception>
+        public IEssMdxReport GetMdxReport( string name );
+
+        /// <summary>
+        /// Asynchronously gets the MDX report of the cube with the given name.
+        /// </summary>
+        /// <param name="name">The name of the report, as the server keeps it: the server matches it exactly, whatever its case.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request: it has no report of the name (HTTP 400, "No query exists with this name"), or the user holds no role in the application.</exception>
+        /// <param name="cancellationToken" />
+        public Task<IEssMdxReport> GetMdxReportAsync( string name, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the MDX reports that are saved in the cube.
+        /// </summary>
+        /// <param name="getDetails">Whether to read the MDX, the preferences and the question in natural language of each report, which is a request for each. The server lists
+        /// only the name, the kind, the description and whether it is AI generated.</param>
+        /// <exception cref="Exception">The server refuses the request, as the user holds no role in the application.</exception>
+        /// <remarks>The server lists every report of the cube in one answer, in no order that it keeps. It answers an empty list for a cube that it does not have.</remarks>
+        public List<IEssMdxReport> GetMdxReports( bool getDetails = false );
+
+        /// <summary>
+        /// Asynchronously gets the MDX reports that are saved in the cube.
+        /// </summary>
+        /// <param name="getDetails">Whether to read the MDX, the preferences and the question in natural language of each report, which is a request for each. The server lists
+        /// only the name, the kind, the description and whether it is AI generated.</param>
+        /// <exception cref="Exception">The server refuses the request, as the user holds no role in the application.</exception>
+        /// <remarks>The server lists every report of the cube in one answer, in no order that it keeps. It answers an empty list for a cube that it does not have.</remarks>
+        /// <param name="cancellationToken" />
+        public Task<List<IEssMdxReport>> GetMdxReportsAsync( bool getDetails = false, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Gets specified member using provided unique name.

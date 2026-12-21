@@ -182,6 +182,14 @@ tag_untagged_operations({
     "application/json;charset=UTF-8": {"schema": {"type": "object"}}
   })
 
+# Running an MDX report that is saved in a cube answers as the execution of a query does, and the document gives it no
+# content either, so it needs the same three media types.
+| set_response_content("/applications/{application}/databases/{database}/mdx/{name}"; "get"; "200"; {
+    "application/octet-stream": {"schema": {"type": "object"}},
+    "text/html": {"schema": {"type": "object"}},
+    "application/json;charset=UTF-8": {"schema": {"type": "object"}}
+  })
+
 # Downloads that the document leaves without any content.
 | set_response_content("/applications/{applicationName}/logs/all"; "get"; "200"; {
     "application/zip": {"schema": {"type": "string", "format": "binary"}},
