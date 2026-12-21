@@ -31,6 +31,7 @@
         Lock,
         Layout,
         SmartList,
-        ScriptPermission
+        ScriptPermission,
+        SavedLayout
     }
 }
