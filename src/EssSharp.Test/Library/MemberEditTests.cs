@@ -277,6 +277,86 @@ namespace EssSharp.Test.Library
             Assert.DoesNotContain(stub.Requests, request => request.StartsWith("POST "));
         }
 
+        [Theory(DisplayName = "MemberEditTests - AddMembersAsync_WhenTheServerRefusesTheDataStorageName_SendsItAgainByTheNameTheServerReads")]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task AddMembersAsync_WhenTheServerRefusesTheDataStorageName_SendsItAgainByTheNameTheServerReads( bool declaredInstanceNames )
+        {
+            // Essbase 26.1 words the refusal one way and 21.3 another, and both list the names the server reads, which are in upper case on 21.5 and 21.3.
+            using var stub = RefusingStub(Refused("storeData", "LABEL_ONLY, DYNAMIC_STORE, NEVER_SHARE, SHARED, STORE_DATA, DYNAMIC", declaredInstanceNames), Answer("Total member added : 3\n"));
+
+            var result = await (await CubeAsync(stub)).AddMembersAsync(new[]
+            {
+                new EssMemberCreationOptions("Atlantis", "Market") { DataStorage = EssMemberDataStorage.StoreData },
+                new EssMemberCreationOptions("Lemuria", "Market") { DataStorage = EssMemberDataStorage.NeverShare, Comment = "x" },
+                new EssMemberCreationOptions("Mu", "Lemuria")
+            }, cancellationToken: TestContext.Current.CancellationToken);
+
+            var posts = stub.Requests.Where(request => request.StartsWith("POST ")).Select(Body).ToList();
+
+            // The second request is the first with each data storage named as the server reads it, and nothing else changed.
+            Assert.Equal(2, posts.Count);
+            Assert.Equal(new[] { "storeData", "neverShare", null }, posts[0]["editActions"].Select(action => (string)action["mbrAdd"]["mbrInfo"]?["dataStorage"]));
+            Assert.Equal(new[] { "STORE_DATA", "NEVER_SHARE", null }, posts[1]["editActions"].Select(action => (string)action["mbrAdd"]["mbrInfo"]?["dataStorage"]));
+            Assert.Equal(new[] { "Atlantis", "Lemuria", "Mu" }, posts[1]["editActions"].Select(action => (string)action["mbrAdd"]["mbrName"]));
+            Assert.Equal("x", (string)posts[1]["editActions"][1]["mbrAdd"]["mbrInfo"]["comment"]);
+            Assert.Empty(result.Errors);
+        }
+
+        [Theory(DisplayName = "MemberEditTests - UpdateMembersAsync_WhenTheServerRefusesTheDataStorageName_SendsItAgainByTheNameTheServerReads")]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task UpdateMembersAsync_WhenTheServerRefusesTheDataStorageName_SendsItAgainByTheNameTheServerReads( bool declaredInstanceNames )
+        {
+            using var stub = RefusingStub(Refused("storeData", "LABEL_ONLY, DYNAMIC_STORE, NEVER_SHARE, SHARED, STORE_DATA, DYNAMIC", declaredInstanceNames), Answer("Total member updated : 2\n"));
+
+            var result = await (await CubeAsync(stub)).UpdateMembersAsync(new[]
+            {
+                new EssMemberUpdateOptions("East") { DataStorage = EssMemberDataStorage.StoreData },
+                new EssMemberUpdateOptions("West") { DataStorage = EssMemberDataStorage.NeverShare, Comment = "x" }
+            }, cancellationToken: TestContext.Current.CancellationToken);
+
+            var posts = stub.Requests.Where(request => request.StartsWith("POST ")).Select(Body).ToList();
+
+            Assert.Equal(2, posts.Count);
+            Assert.Equal(new[] { "storeData", "neverShare" }, posts[0]["editActions"].Select(action => (string)action["mbrUpdate"]["mbrInfo"]["dataStorage"]));
+            Assert.Equal(new[] { "STORE_DATA", "NEVER_SHARE" }, posts[1]["editActions"].Select(action => (string)action["mbrUpdate"]["mbrInfo"]["dataStorage"]));
+            Assert.Equal(new[] { "East", "West" }, posts[1]["editActions"].Select(action => (string)action["mbrUpdate"]["thisMbr"]));
+            Assert.Empty(result.Errors);
+        }
+
+        [Fact(DisplayName = "MemberEditTests - AddMembersAsync_WhenTheServerReadsNoNameForTheDataStorage_ThrowsNamingTheMember")]
+        public async Task AddMembersAsync_WhenTheServerReadsNoNameForTheDataStorage_ThrowsNamingTheMember()
+        {
+            using var stub = RefusingStub(Refused("storeData", "LABEL_ONLY, SHARED"));
+
+            // The refusal reaches the caller inside the exception that says which cube the edit failed on, and nothing is sent again.
+            var exception = await Assert.ThrowsAsync<Exception>(async () => await (await CubeAsync(stub)).AddMembersAsync(new[]
+            {
+                new EssMemberCreationOptions("Atlantis", "Market") { DataStorage = EssMemberDataStorage.StoreData }
+            }, cancellationToken: TestContext.Current.CancellationToken));
+
+            Assert.IsType<ArgumentException>(exception.InnerException);
+            Assert.Contains(@"""Atlantis""", exception.Message);
+            Assert.Contains("LABEL_ONLY, SHARED", exception.Message);
+            Assert.Single(stub.Requests, request => request.StartsWith("POST "));
+        }
+
+        [Fact(DisplayName = "MemberEditTests - AddMembersAsync_WhenTheServerRefusesAValueThatIsNotADataStorageInTheBatch_ThrowsAsItIs")]
+        public async Task AddMembersAsync_WhenTheServerRefusesAValueThatIsNotADataStorageInTheBatch_ThrowsAsItIs()
+        {
+            // The server refuses another enumeration's value in the same words, which no data storage of the batch is, so the batch is not sent again.
+            using var stub = RefusingStub(Refused("sometimes", "ALWAYS, NEVER"));
+
+            var exception = await Assert.ThrowsAsync<EssOutlineEditException>(async () => await (await CubeAsync(stub)).AddMembersAsync(new[]
+            {
+                new EssMemberCreationOptions("Atlantis", "Market") { DataStorage = EssMemberDataStorage.StoreData }
+            }, cancellationToken: TestContext.Current.CancellationToken));
+
+            Assert.Contains("ALWAYS, NEVER", exception.Message);
+            Assert.Single(stub.Requests, request => request.StartsWith("POST "));
+        }
+
         [Fact(DisplayName = "MemberEditTests - Constructor_WithoutANameOrAParent_Throws")]
         public void Constructor_WithoutANameOrAParent_Throws()
         {
@@ -729,6 +809,46 @@ namespace EssSharp.Test.Library
         /// </summary>
         /// <param name="messages">The messages of the batch.</param>
         private static (HttpStatusCode, string) Answer( string messages ) => (HttpStatusCode.OK, new JObject { ["messages"] = messages }.ToString());
+
+        /// <summary>
+        /// Returns the server's refusal of a value that is not one of the names it reads for an enumeration, as Essbase words it. The body is JSON, with
+        /// the quotes around the value escaped. Essbase 26.1 does not escape them, and so gives a body the client cannot read the message from, which is
+        /// why it is not used here: the client then throws no text of the refusal to read the names from.
+        /// </summary>
+        /// <param name="value">The value the server refused.</param>
+        /// <param name="names">The names the server reads, separated by commas.</param>
+        /// <param name="declaredInstanceNames">Whether to word it as Essbase 21.3 does ("value not one of declared Enum instance names"), and not as 26.1 does.</param>
+        private static (HttpStatusCode, string) Refused( string value, string names, bool declaredInstanceNames = false )
+        {
+            var wording = declaredInstanceNames ? "value not one of declared Enum instance names" : "not one of the values accepted for Enum class";
+
+            return (HttpStatusCode.BadRequest, new JObject { ["errorMessage"] = $"Cannot deserialize value of type `oracle.essbase.outline.DatastorageT` from String \"{value}\": {wording}: [{names}]" }.ToString());
+        }
+
+        /// <summary>
+        /// Returns a stub that answers the first batch outline edit with the given refusal, and the application and cube requests and the batch outline
+        /// edits after it as <see cref="Stub"/> does.
+        /// </summary>
+        /// <param name="refusal">The server's refusal of the first batch outline edit.</param>
+        /// <param name="answer">(optional) The server's answer to the batch outline edit it does not refuse, when it is not the default of <see cref="Stub"/>.</param>
+        private static LoopbackEssbaseStub RefusingStub( (HttpStatusCode, string) refusal, (HttpStatusCode, string)? answer = null )
+        {
+            var stub     = Stub(answer);
+            var provider = stub.ResponseProvider;
+            var refused  = false;
+
+            stub.ResponseProvider = requestLine =>
+            {
+                if ( !requestLine.StartsWith("POST ") || refused )
+                    return provider(requestLine);
+
+                refused = true;
+
+                return refusal;
+            };
+
+            return stub;
+        }
 
         /// <summary>
         /// Returns a stub that answers the application and cube requests, and the batch outline edit with the given answer.

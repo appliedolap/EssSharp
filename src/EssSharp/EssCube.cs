@@ -1573,7 +1573,7 @@ namespace EssSharp
 
             try
             {
-                output = await GetApi<BatchOutlineEditingApi>().BatchOutlineEditingExecuteJsonAsync(_application.Name, Name, body, cancellationToken: cancellationToken).ConfigureAwait(false);
+                output = await ExecuteBatchOutlineEditAsync(body, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception e) when (IsBadRequest(e))
             {
@@ -1618,6 +1618,32 @@ namespace EssSharp
         #endregion
 
         #region Private Methods
+
+        /// <summary>
+        /// Posts a batch outline edit, and posts it again with the data storage names the server reads when it refuses the names that were sent. Essbase
+        /// 26.1 and 21.7 read <c>storeData</c>, <c>dynamic</c>, and so on, where 21.5 and 21.3 read <c>STORE_DATA</c>, <c>DYNAMIC</c>, and so on, and the refusal
+        /// lists the names the server reads. Any other bad request is thrown as it is.
+        /// </summary>
+        /// <param name="body">The batch outline edit, whose data storage names are changed when it is sent again.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The server refused a data storage and reads no name that matches it.</exception>
+        private async Task<BOEOutput> ExecuteBatchOutlineEditAsync( JObject body, CancellationToken cancellationToken )
+        {
+            var api = GetApi<BatchOutlineEditingApi>();
+
+            try
+            {
+                return await api.BatchOutlineEditingExecuteJsonAsync(_application.Name, Name, body, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception e) when (IsBadRequest(e))
+            {
+                // Any other bad request is the server's answer to the batch, and is thrown as it is.
+                if (!body.TryUseTheServersDataStorageNames(e))
+                    throw;
+            }
+
+            return await api.BatchOutlineEditingExecuteJsonAsync(_application.Name, Name, body, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
 
         /// <summary>
         /// Returns whether a request failed because the server refused it as a bad request.

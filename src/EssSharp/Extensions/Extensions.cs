@@ -918,6 +918,66 @@ namespace EssSharp
         }
 
         /// <summary>
+        /// What Essbase says when it does not read the name of an enumeration's value (a data storage, say): the value it refused, and the values it
+        /// reads. The quotes around the value may follow a backslash, when the text is the JSON of the response as it was sent. Essbase words it as the
+        /// version of its JSON library words it: 26.1 says "not one of the values accepted for Enum class", and 21.3 says "value not one of declared
+        /// Enum instance names".
+        /// </summary>
+        private static readonly Regex RefusedEnumerationValue = new Regex(@"from String\s+\\?""(?<value>[^""\\]*)\\?"":\s*(?:value\s+)?not one of (?:the values accepted for Enum class|declared Enum instance names):\s*\[(?<names>[^\]]*)\]", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+        /// <summary>
+        /// Changes each data storage in a batch outline edit to the name the server reads, as its refusal of one of them lists the names it reads. Essbase
+        /// 26.1 and 21.7 read <c>storeData</c>, <c>dynamic</c>, and so on, where 21.5 and 21.3 read <c>STORE_DATA</c>, <c>DYNAMIC</c>, and so on. Returns false,
+        /// changing nothing, when the refusal is not of a data storage in the batch.
+        /// </summary>
+        /// <param name="body">The batch outline edit, with its <c>editActions</c> array.</param>
+        /// <param name="refusal">The exception the server's bad request threw.</param>
+        /// <exception cref="ArgumentException">The server reads no name that matches a data storage in the batch.</exception>
+        internal static bool TryUseTheServersDataStorageNames( this JObject body, Exception refusal )
+        {
+            var texts = new List<string>();
+
+            for (var exception = refusal; exception is not null; exception = exception.InnerException)
+            {
+                texts.Add(exception.Message);
+
+                if (exception is ApiException { ErrorContent: { } content })
+                    texts.Add(content.ToString());
+            }
+
+            var match = RefusedEnumerationValue.Match(string.Join(" ", texts));
+
+            if (!match.Success)
+                return false;
+
+            // The member information of each action that adds or updates a member, and the name of the member it is for.
+            var infos = (body[@"editActions"] ?? new JArray())
+                .Select(action => (action[@"mbrAdd"] ?? action[@"mbrUpdate"]) as JObject)
+                .Where(edit => edit?[@"mbrInfo"]?[@"dataStorage"] is { Type: JTokenType.String })
+                .ToList();
+
+            if (!infos.Any(edit => (string)edit[@"mbrInfo"][@"dataStorage"] == match.Groups[@"value"].Value))
+                return false;
+
+            var names = match.Groups[@"names"].Value.Split(',').Select(name => name.Trim()).Where(name => name.Length > 0).ToList();
+
+            // Look every name up before changing any, so that a batch that cannot be sent again is left as it was.
+            var changes = infos.Select(edit =>
+            {
+                var sent  = (string)edit[@"mbrInfo"][@"dataStorage"];
+                var named = names.FirstOrDefault(name => string.Equals(name.Replace(@"_", string.Empty), sent.Replace(@"_", string.Empty), StringComparison.OrdinalIgnoreCase)) ??
+                    throw new ArgumentException($@"The data storage ""{sent}"" of member ""{(string)(edit[@"mbrName"] ?? edit[@"thisMbr"])}"" is not one that this Essbase server reads. It reads {string.Join(", ", names)}.");
+
+                return (edit, named);
+            }).ToList();
+
+            foreach (var (edit, named) in changes)
+                edit[@"mbrInfo"][@"dataStorage"] = named;
+
+            return true;
+        }
+
+        /// <summary>
         /// Returns the <c>mbrInfo</c> of an add or an update action: each property that is given, by the names the server reads.
         /// </summary>
         /// <param name="name">The name of the member, which an exception names.</param>
