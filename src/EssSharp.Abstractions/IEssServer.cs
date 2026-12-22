@@ -812,5 +812,511 @@ namespace EssSharp
         public Task<bool> SupportsAsync( EssFeature feature, CancellationToken cancellationToken = default );
 
         #endregion
+
+        #region Server-Wide Settings
+
+        // Everything in this region acts on the whole server, for every user of it.
+
+        /// <summary>
+        /// Adds an entry to the centralized URL list: a name (an alias) for the URL of an Essbase server.
+        /// </summary>
+        /// <param name="name">The name of the entry.</param>
+        /// <param name="url">The URL of the Essbase server.</param>
+        /// <exception cref="ArgumentException">The name or the URL is null, empty or whitespace.</exception>
+        /// <returns>The entry, with the name and URL that were sent.</returns>
+        public IEssCentralizedUrl CreateCentralizedUrl( string name, string url );
+
+        /// <summary>
+        /// Asynchronously adds an entry to the centralized URL list: a name (an alias) for the URL of an Essbase server.
+        /// </summary>
+        /// <param name="name">The name of the entry.</param>
+        /// <param name="url">The URL of the Essbase server.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name or the URL is null, empty or whitespace.</exception>
+        /// <returns>The entry, with the name and URL that were sent.</returns>
+        public Task<IEssCentralizedUrl> CreateCentralizedUrlAsync( string name, string url, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Adds a Provider Services configuration property to the server.
+        /// </summary>
+        /// <param name="name">The name of the property.</param>
+        /// <param name="value">The value of the property.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or whitespace.</exception>
+        /// <exception cref="ArgumentNullException">The value is null.</exception>
+        public IEssServerProperty CreateProperty( string name, string value );
+
+        /// <summary>
+        /// Asynchronously adds a Provider Services configuration property to the server.
+        /// </summary>
+        /// <param name="name">The name of the property.</param>
+        /// <param name="value">The value of the property.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty or whitespace.</exception>
+        /// <exception cref="ArgumentNullException">The value is null.</exception>
+        public Task<IEssServerProperty> CreatePropertyAsync( string name, string value, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Makes a read-only cluster of cubes.
+        /// </summary>
+        /// <param name="name">The name of the cluster.</param>
+        /// <param name="nodes">The nodes of the cluster. Each needs an application, a cube, and the URL (or the machine name) of its server.</param>
+        /// <param name="description">The description of the cluster.</param>
+        /// <exception cref="ArgumentNullException">The nodes are null.</exception>
+        /// <exception cref="ArgumentException">The name is null, empty or whitespace, there are no nodes, or a node is incomplete or has a state other than enabled or disabled.</exception>
+        /// <returns>The cluster, with what was sent.</returns>
+        public IEssReadOnlyCluster CreateReadOnlyCluster( string name, IEnumerable<EssReadOnlyClusterNode> nodes, string description = null );
+
+        /// <summary>
+        /// Asynchronously makes a read-only cluster of cubes.
+        /// </summary>
+        /// <param name="name">The name of the cluster.</param>
+        /// <param name="nodes">The nodes of the cluster. Each needs an application, a cube, and the URL (or the machine name) of its server.</param>
+        /// <param name="description">The description of the cluster.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The nodes are null.</exception>
+        /// <exception cref="ArgumentException">The name is null, empty or whitespace, there are no nodes, or a node is incomplete or has a state other than enabled or disabled.</exception>
+        /// <returns>The cluster, with what was sent.</returns>
+        public Task<IEssReadOnlyCluster> CreateReadOnlyClusterAsync( string name, IEnumerable<EssReadOnlyClusterNode> nodes, string description = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Deletes the settings of the IMAP server.
+        /// </summary>
+        /// <remarks>A service administrator is required.</remarks>
+        public void DeleteImapSettings();
+
+        /// <summary>
+        /// Asynchronously deletes the settings of the IMAP server.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>A service administrator is required.</remarks>
+        public Task DeleteImapSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Removes the settings of the antivirus server.
+        /// </summary>
+        public void DeleteFileScannerSettings();
+
+        /// <summary>
+        /// Asynchronously removes the settings of the antivirus server.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task DeleteFileScannerSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Deletes all the data files of Performance Analyzer.
+        /// </summary>
+        /// <remarks>A service administrator is required.</remarks>
+        public void DeletePerformanceFiles();
+
+        /// <summary>
+        /// Asynchronously deletes all the data files of Performance Analyzer.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>A service administrator is required.</remarks>
+        public Task DeletePerformanceFilesAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Deletes the settings of the SMTP server.
+        /// </summary>
+        /// <remarks>A service administrator is required.</remarks>
+        public void DeleteSmtpSettings();
+
+        /// <summary>
+        /// Asynchronously deletes the settings of the SMTP server.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>A service administrator is required.</remarks>
+        public Task DeleteSmtpSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Downloads all the data files of Performance Analyzer as one zip file.
+        /// </summary>
+        /// <returns>A stream of the zip file, which is read into memory in full.</returns>
+        public Stream DownloadPerformanceFiles();
+
+        /// <summary>
+        /// Asynchronously downloads all the data files of Performance Analyzer as one zip file.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>A stream of the zip file, which is read into memory in full.</returns>
+        public Task<Stream> DownloadPerformanceFilesAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the entries of the centralized URL list.
+        /// </summary>
+        /// <param name="includeLocalServer">
+        /// Whether to include the entry that the server has for itself, named <c>Localhost</c>, which the server otherwise leaves out.
+        /// </param>
+        public List<IEssCentralizedUrl> GetCentralizedUrls( bool includeLocalServer = false );
+
+        /// <summary>
+        /// Asynchronously returns the entries of the centralized URL list.
+        /// </summary>
+        /// <param name="includeLocalServer">
+        /// Whether to include the entry that the server has for itself, named <c>Localhost</c>, which the server otherwise leaves out.
+        /// </param>
+        /// <param name="cancellationToken" />
+        public Task<List<IEssCentralizedUrl>> GetCentralizedUrlsAsync( bool includeLocalServer = false, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the settings of the object storage, or null when the server has none.
+        /// </summary>
+        /// <remarks>The server says that object storage applies only to a deployment on a cloud database.</remarks>
+        public EssCloudStorageSettings GetCloudStorageSettings();
+
+        /// <summary>
+        /// Asynchronously returns the settings of the object storage, or null when the server has none.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>The server says that object storage applies only to a deployment on a cloud database.</remarks>
+        public Task<EssCloudStorageSettings> GetCloudStorageSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the settings of the handlers of the diagnostic log of the server.
+        /// </summary>
+        public List<EssLogHandlerSettings> GetDiagnosticLogSettings();
+
+        /// <summary>
+        /// Asynchronously returns the settings of the handlers of the diagnostic log of the server.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task<List<EssLogHandlerSettings>> GetDiagnosticLogSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the addresses of the SMTP and IMAP settings, by name (<c>smtp</c> and <c>imap</c>).
+        /// </summary>
+        /// <remarks>The server gives both addresses whether or not the settings are made.</remarks>
+        public Dictionary<string, Uri> GetEmailLinks();
+
+        /// <summary>
+        /// Asynchronously returns the addresses of the SMTP and IMAP settings, by name (<c>smtp</c> and <c>imap</c>).
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>The server gives both addresses whether or not the settings are made.</remarks>
+        public Task<Dictionary<string, Uri>> GetEmailLinksAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the settings of the antivirus server. A server with none reports scanning as off.
+        /// </summary>
+        public EssFileScannerSettings GetFileScannerSettings();
+
+        /// <summary>
+        /// Asynchronously returns the settings of the antivirus server. A server with none reports scanning as off.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task<EssFileScannerSettings> GetFileScannerSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the settings of the IMAP server, or null when the server has none.
+        /// </summary>
+        /// <remarks>A service administrator is required.</remarks>
+        public EssEmailServerSettings GetImapSettings();
+
+        /// <summary>
+        /// Asynchronously returns the settings of the IMAP server, or null when the server has none.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>A service administrator is required.</remarks>
+        public Task<EssEmailServerSettings> GetImapSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the maintenance settings: the disk space and the memory of the machine of the server.
+        /// </summary>
+        public EssMaintenanceSettings GetMaintenanceSettings();
+
+        /// <summary>
+        /// Asynchronously returns the maintenance settings: the disk space and the memory of the machine of the server.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task<EssMaintenanceSettings> GetMaintenanceSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the settings of Performance Analyzer.
+        /// </summary>
+        /// <remarks>A service administrator is required.</remarks>
+        public EssPerformanceAnalyzerSettings GetPerformanceAnalyzerSettings();
+
+        /// <summary>
+        /// Asynchronously returns the settings of Performance Analyzer.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>A service administrator is required.</remarks>
+        public Task<EssPerformanceAnalyzerSettings> GetPerformanceAnalyzerSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the data files of Performance Analyzer.
+        /// </summary>
+        /// <remarks>A service administrator is required.</remarks>
+        public List<IEssPerformanceFile> GetPerformanceFiles();
+
+        /// <summary>
+        /// Asynchronously returns the data files of Performance Analyzer.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>A service administrator is required.</remarks>
+        public Task<List<IEssPerformanceFile>> GetPerformanceFilesAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the addresses of the groups of platform settings that the server offers, by name, such as <c>maintenance</c>.
+        /// </summary>
+        public Dictionary<string, Uri> GetPlatformSettingsLinks();
+
+        /// <summary>
+        /// Asynchronously returns the addresses of the groups of platform settings that the server offers, by name, such as <c>maintenance</c>.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task<Dictionary<string, Uri>> GetPlatformSettingsLinksAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the Provider Services configuration properties of the server.
+        /// </summary>
+        public List<IEssServerProperty> GetProperties();
+
+        /// <summary>
+        /// Asynchronously returns the Provider Services configuration properties of the server.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task<List<IEssServerProperty>> GetPropertiesAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns a Provider Services configuration property of the server.
+        /// </summary>
+        /// <param name="name">The name of the property.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or whitespace.</exception>
+        /// <remarks>The server answers HTTP 400, rather than 404, for a property that does not exist, and this throws.</remarks>
+        public IEssServerProperty GetProperty( string name );
+
+        /// <summary>
+        /// Asynchronously returns a Provider Services configuration property of the server.
+        /// </summary>
+        /// <param name="name">The name of the property.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty or whitespace.</exception>
+        /// <remarks>The server answers HTTP 400, rather than 404, for a property that does not exist, and this throws.</remarks>
+        public Task<IEssServerProperty> GetPropertyAsync( string name, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns a read-only cluster.
+        /// </summary>
+        /// <param name="name">The name of the cluster.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or whitespace.</exception>
+        /// <remarks>The server answers HTTP 500, rather than 404, for a cluster that does not exist, and this throws.</remarks>
+        public IEssReadOnlyCluster GetReadOnlyCluster( string name );
+
+        /// <summary>
+        /// Asynchronously returns a read-only cluster.
+        /// </summary>
+        /// <param name="name">The name of the cluster.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty or whitespace.</exception>
+        /// <remarks>The server answers HTTP 500, rather than 404, for a cluster that does not exist, and this throws.</remarks>
+        public Task<IEssReadOnlyCluster> GetReadOnlyClusterAsync( string name, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the read-only clusters of the server.
+        /// </summary>
+        public List<IEssReadOnlyCluster> GetReadOnlyClusters();
+
+        /// <summary>
+        /// Asynchronously returns the read-only clusters of the server.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task<List<IEssReadOnlyCluster>> GetReadOnlyClustersAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the settings of the SMTP server, or null when the server has none.
+        /// </summary>
+        /// <remarks>A service administrator is required.</remarks>
+        public EssEmailServerSettings GetSmtpSettings();
+
+        /// <summary>
+        /// Asynchronously returns the settings of the SMTP server, or null when the server has none.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>A service administrator is required.</remarks>
+        public Task<EssEmailServerSettings> GetSmtpSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Saves the settings of the object storage. A configured logger writes the request with the key and the passphrase masked.
+        /// </summary>
+        /// <param name="settings">The settings.</param>
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <remarks>
+        /// The server says that object storage applies only to a deployment on a cloud database. Give the key content and the
+        /// passphrase on every save, also when the settings were read first: what the server gives back for them may not be what was saved.
+        /// </remarks>
+        public void SetCloudStorageSettings( EssCloudStorageSettings settings );
+
+        /// <summary>
+        /// Asynchronously saves the settings of the object storage. A configured logger writes the request with the key and the passphrase masked.
+        /// </summary>
+        /// <param name="settings">The settings.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <remarks>
+        /// The server says that object storage applies only to a deployment on a cloud database. Give the key content and the
+        /// passphrase on every save, also when the settings were read first: what the server gives back for them may not be what was saved.
+        /// </remarks>
+        public Task SetCloudStorageSettingsAsync( EssCloudStorageSettings settings, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Changes the settings of handlers of the diagnostic log of the server.
+        /// </summary>
+        /// <param name="handlers">The handlers to change, each named by <see cref="EssLogHandlerSettings.HandlerName"/>.</param>
+        /// <exception cref="ArgumentNullException">The handlers are null.</exception>
+        /// <exception cref="ArgumentException">There are no handlers, or one is null or has no name.</exception>
+        public void SetDiagnosticLogSettings( IEnumerable<EssLogHandlerSettings> handlers );
+
+        /// <summary>
+        /// Asynchronously changes the settings of handlers of the diagnostic log of the server.
+        /// </summary>
+        /// <param name="handlers">The handlers to change, each named by <see cref="EssLogHandlerSettings.HandlerName"/>.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The handlers are null.</exception>
+        /// <exception cref="ArgumentException">There are no handlers, or one is null or has no name.</exception>
+        public Task SetDiagnosticLogSettingsAsync( IEnumerable<EssLogHandlerSettings> handlers, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Saves the settings of the antivirus server.
+        /// </summary>
+        /// <param name="settings">The settings.</param>
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentException"><see cref="EssFileScannerSettings.Enabled"/> is not set.</exception>
+        public void SetFileScannerSettings( EssFileScannerSettings settings );
+
+        /// <summary>
+        /// Asynchronously saves the settings of the antivirus server.
+        /// </summary>
+        /// <param name="settings">The settings.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentException"><see cref="EssFileScannerSettings.Enabled"/> is not set.</exception>
+        public Task SetFileScannerSettingsAsync( EssFileScannerSettings settings, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Saves the settings of the IMAP server. A configured logger writes the request with the password masked.
+        /// </summary>
+        /// <param name="settings">The settings.</param>
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <remarks>
+        /// A service administrator is required. The server's documentation asks for an encoded password; the password is sent as it
+        /// is given. Give the password on every save, also when the settings were read first: what the server gives back for it may
+        /// not be the password.
+        /// </remarks>
+        public void SetImapSettings( EssEmailServerSettings settings );
+
+        /// <summary>
+        /// Asynchronously saves the settings of the IMAP server. A configured logger writes the request with the password masked.
+        /// </summary>
+        /// <param name="settings">The settings.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <remarks>
+        /// A service administrator is required. The server's documentation asks for an encoded password; the password is sent as it
+        /// is given. Give the password on every save, also when the settings were read first: what the server gives back for it may
+        /// not be the password.
+        /// </remarks>
+        public Task SetImapSettingsAsync( EssEmailServerSettings settings, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Changes the settings of Performance Analyzer.
+        /// </summary>
+        /// <param name="settings">The settings, such as those that <see cref="GetPerformanceAnalyzerSettings"/> gives, with changes.</param>
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentException"><see cref="EssPerformanceAnalyzerSettings.Enabled"/> is not set.</exception>
+        /// <remarks>A service administrator is required.</remarks>
+        public void SetPerformanceAnalyzerSettings( EssPerformanceAnalyzerSettings settings );
+
+        /// <summary>
+        /// Asynchronously changes the settings of Performance Analyzer.
+        /// </summary>
+        /// <param name="settings">The settings, such as those that <see cref="GetPerformanceAnalyzerSettingsAsync"/> gives, with changes.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentException"><see cref="EssPerformanceAnalyzerSettings.Enabled"/> is not set.</exception>
+        /// <remarks>A service administrator is required.</remarks>
+        public Task SetPerformanceAnalyzerSettingsAsync( EssPerformanceAnalyzerSettings settings, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Saves the settings of the SMTP server. A configured logger writes the request with the password masked.
+        /// </summary>
+        /// <param name="settings">The settings.</param>
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <remarks>
+        /// A service administrator is required. The server's documentation asks for an encoded password; the password is sent as it
+        /// is given. Give the password on every save, also when the settings were read first: what the server gives back for it may
+        /// not be the password.
+        /// </remarks>
+        public void SetSmtpSettings( EssEmailServerSettings settings );
+
+        /// <summary>
+        /// Asynchronously saves the settings of the SMTP server. A configured logger writes the request with the password masked.
+        /// </summary>
+        /// <param name="settings">The settings.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <remarks>
+        /// A service administrator is required. The server's documentation asks for an encoded password; the password is sent as it
+        /// is given. Give the password on every save, also when the settings were read first: what the server gives back for it may
+        /// not be the password.
+        /// </remarks>
+        public Task SetSmtpSettingsAsync( EssEmailServerSettings settings, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Has the server check settings of the object storage, without saving them. A configured logger writes the request with the key
+        /// and the passphrase masked.
+        /// </summary>
+        /// <param name="settings">The settings to check.</param>
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <remarks>This throws when the server does not verify the settings.</remarks>
+        public void TestCloudStorageSettings( EssCloudStorageSettings settings );
+
+        /// <summary>
+        /// Asynchronously has the server check settings of the object storage, without saving them. A configured logger writes the request
+        /// with the key and the passphrase masked.
+        /// </summary>
+        /// <param name="settings">The settings to check.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <remarks>This throws when the server does not verify the settings.</remarks>
+        public Task TestCloudStorageSettingsAsync( EssCloudStorageSettings settings, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Changes the values of several Provider Services configuration properties at once.
+        /// </summary>
+        /// <param name="values">The new values, by the name of the property.</param>
+        /// <exception cref="ArgumentNullException">The values are null.</exception>
+        /// <exception cref="ArgumentException">There are no values, a name is null, empty or whitespace, or a value is null.</exception>
+        public void UpdateProperties( IDictionary<string, string> values );
+
+        /// <summary>
+        /// Asynchronously changes the values of several Provider Services configuration properties at once.
+        /// </summary>
+        /// <param name="values">The new values, by the name of the property.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The values are null.</exception>
+        /// <exception cref="ArgumentException">There are no values, a name is null, empty or whitespace, or a value is null.</exception>
+        public Task UpdatePropertiesAsync( IDictionary<string, string> values, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Has the server check the settings of an antivirus server, without saving them.
+        /// </summary>
+        /// <param name="settings">The settings to check.</param>
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentException"><see cref="EssFileScannerSettings.Enabled"/> is not set.</exception>
+        /// <remarks>This throws when the server does not validate the settings.</remarks>
+        public void ValidateFileScannerSettings( EssFileScannerSettings settings );
+
+        /// <summary>
+        /// Asynchronously has the server check the settings of an antivirus server, without saving them.
+        /// </summary>
+        /// <param name="settings">The settings to check.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentException"><see cref="EssFileScannerSettings.Enabled"/> is not set.</exception>
+        /// <remarks>This throws when the server does not validate the settings.</remarks>
+        public Task ValidateFileScannerSettingsAsync( EssFileScannerSettings settings, CancellationToken cancellationToken = default );
+
+        #endregion
     }
 }

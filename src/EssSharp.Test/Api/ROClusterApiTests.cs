@@ -108,7 +108,7 @@ namespace EssSharp.Test.Api
         {
             // TODO uncomment below to test the method and replace null with proper value
             //var response = instance.ROClusterGetClusterList();
-            //Assert.IsType<List<ROCluster>>(response);
+            //Assert.IsType<Object>(response);
         }
 
         /// <summary>

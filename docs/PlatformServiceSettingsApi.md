@@ -191,7 +191,7 @@ This endpoint does not need any parameter.
 
 <a id="psmsettingsgetsystemmaintenancelimits"></a>
 # **PSMSettingsGetSystemMaintenanceLimits**
-> Limits PSMSettingsGetSystemMaintenanceLimits ()
+> Object PSMSettingsGetSystemMaintenanceLimits ()
 
 Get Maintenance Settings
 
@@ -224,7 +224,7 @@ namespace Example
             try
             {
                 // Get Maintenance Settings
-                Limits result = apiInstance.PSMSettingsGetSystemMaintenanceLimits();
+                Object result = apiInstance.PSMSettingsGetSystemMaintenanceLimits();
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -245,7 +245,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Maintenance Settings
-    ApiResponse<Limits> response = apiInstance.PSMSettingsGetSystemMaintenanceLimitsWithHttpInfo();
+    ApiResponse<Object> response = apiInstance.PSMSettingsGetSystemMaintenanceLimitsWithHttpInfo();
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -262,7 +262,7 @@ catch (ApiException e)
 This endpoint does not need any parameter.
 ### Return type
 
-[**Limits**](Limits.md)
+**Object**
 
 ### Authorization
 

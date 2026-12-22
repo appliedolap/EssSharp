@@ -2028,14 +2028,10 @@ paths:
           content:
             application/json:
               schema:
-                items:
-                  $ref: "#/components/schemas/CentralizedURLRes"
-                type: array
+                $ref: "#/components/schemas/CentralizedURLRes"
             application/xml:
               schema:
-                items:
-                  $ref: "#/components/schemas/CentralizedURLRes"
-                type: array
+                $ref: "#/components/schemas/CentralizedURLRes"
           description: <p><strong>OK</strong></p><p>Centralized URL List retrived
             sucessfully.</p>
         "400":
@@ -10718,6 +10714,11 @@ paths:
         style: simple
       responses:
         "200":
+          content:
+            application/octet-stream:
+              schema:
+                format: binary
+                type: string
           description: <p><strong>OK</strong></p><p>File downloaded successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to get Performance
@@ -10733,6 +10734,11 @@ paths:
       operationId: Performance.downloadall
       responses:
         "200":
+          content:
+            application/octet-stream:
+              schema:
+                format: binary
+                type: string
           description: <p><strong>OK</strong></p><p>File downloaded successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to get Performance
@@ -17197,14 +17203,10 @@ paths:
           content:
             application/json:
               schema:
-                items:
-                  $ref: "#/components/schemas/ROCluster"
-                type: array
+                type: object
             application/xml:
               schema:
-                items:
-                  $ref: "#/components/schemas/ROCluster"
-                type: array
+                type: object
           description: <p><strong>OK</strong><p><p>RO-Cluster List retrived sucessfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to retrive the
@@ -21134,10 +21136,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Limits"
+                type: object
             application/xml:
               schema:
-                $ref: "#/components/schemas/Limits"
+                type: object
           description: <p><strong>OK</strong></p><p>Saved platform service resource
             settings returned successfully.</p>
         "400":
@@ -35444,15 +35446,6 @@ components:
           type: array
       type: object
     Limit:
-      example:
-        unlimited: true
-        name: name
-        description: description
-        showUnlimited: true
-        maximum: 6
-        id: id
-        value: value
-        minimum: 0
       properties:
         id:
           type: string
@@ -35474,70 +35467,6 @@ components:
           type: integer
       type: object
     Limits:
-      example:
-        dataSegmentSize:
-          unlimited: true
-          name: name
-          description: description
-          showUnlimited: true
-          maximum: 6
-          id: id
-          value: value
-          minimum: 0
-        virtualMemorySize:
-          unlimited: true
-          name: name
-          description: description
-          showUnlimited: true
-          maximum: 6
-          id: id
-          value: value
-          minimum: 0
-        webLogicHeapSize:
-          unlimited: true
-          name: name
-          description: description
-          showUnlimited: true
-          maximum: 6
-          id: id
-          value: value
-          minimum: 0
-        openFiles:
-          unlimited: true
-          name: name
-          description: description
-          showUnlimited: true
-          maximum: 6
-          id: id
-          value: value
-          minimum: 0
-        maxMemory:
-          unlimited: true
-          name: name
-          description: description
-          showUnlimited: true
-          maximum: 6
-          id: id
-          value: value
-          minimum: 0
-        userMaxProcesses:
-          unlimited: true
-          name: name
-          description: description
-          showUnlimited: true
-          maximum: 6
-          id: id
-          value: value
-          minimum: 0
-        coreFileSize:
-          unlimited: true
-          name: name
-          description: description
-          showUnlimited: true
-          maximum: 6
-          id: id
-          value: value
-          minimum: 0
       properties:
         coreFileSize:
           $ref: "#/components/schemas/Limit"

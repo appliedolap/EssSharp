@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using Microsoft.Extensions.Logging;
+using Newtonsoft.Json.Linq;
 
 using EssSharp.Api;
 using EssSharp.Client;
@@ -1425,6 +1426,470 @@ namespace EssSharp
 
         #endregion
 
+        #region IEssServer Server-Wide Settings
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssCentralizedUrl"/> object.</returns>
+        public IEssCentralizedUrl CreateCentralizedUrl( string name, string url ) => CreateCentralizedUrlAsync(name, url).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssCentralizedUrl"/> object.</returns>
+        public async Task<IEssCentralizedUrl> CreateCentralizedUrlAsync( string name, string url, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException($"A name is required to create an {nameof(EssCentralizedUrl)}.", nameof(name));
+
+            if ( string.IsNullOrWhiteSpace(url) )
+                throw new ArgumentException($"A URL is required to create an {nameof(EssCentralizedUrl)}.", nameof(url));
+
+            try
+            {
+                var entry = new CentralizedURL(name: name, value: url);
+
+                await GetApi<CentralizedURLApi>().CentralizedUrlAddHostSingleURLAsync(entry, 0, cancellationToken).ConfigureAwait(false);
+
+                return new EssCentralizedUrl(entry, this);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create the centralized URL ""{name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssServerProperty"/> object.</returns>
+        public IEssServerProperty CreateProperty( string name, string value ) => CreatePropertyAsync(name, value).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssServerProperty"/> object.</returns>
+        public async Task<IEssServerProperty> CreatePropertyAsync( string name, string value, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException($"A name is required to create an {nameof(EssServerProperty)}.", nameof(name));
+
+            if ( value is null )
+                throw new ArgumentNullException(nameof(value), $"A value is required to create an {nameof(EssServerProperty)}.");
+
+            try
+            {
+                var response = await GetApi<PropertiesApi>().PropertiesAddPropertyAsync(new PropertyEntry(name: name, value: value), 0, cancellationToken).ConfigureAwait(false);
+
+                return new EssServerProperty(new PropertyEntry(name: name, value: response?.Value ?? value), this);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create the server property ""{name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssReadOnlyCluster"/> object.</returns>
+        public IEssReadOnlyCluster CreateReadOnlyCluster( string name, IEnumerable<EssReadOnlyClusterNode> nodes, string description = null ) =>
+            CreateReadOnlyClusterAsync(name, nodes, description).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssReadOnlyCluster"/> object.</returns>
+        public async Task<IEssReadOnlyCluster> CreateReadOnlyClusterAsync( string name, IEnumerable<EssReadOnlyClusterNode> nodes, string description = null, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException($"A name is required to create an {nameof(EssReadOnlyCluster)}.", nameof(name));
+
+            var items = nodes.ToClusterNodes(name);
+
+            try
+            {
+                var cluster = new ROCluster(name: name, desc: description ?? string.Empty, items: items);
+
+                await GetApi<ROClusterApi>().ROClusterCreateROClusterAsync(cluster, 0, cancellationToken).ConfigureAwait(false);
+
+                return new EssReadOnlyCluster(cluster, this);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create the read-only cluster ""{name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void DeleteFileScannerSettings() => DeleteFileScannerSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public Task DeleteFileScannerSettingsAsync( CancellationToken cancellationToken = default ) =>
+            SendAsync(() => GetApi<FileScannerApi>().FileScannerDeleteAsync(0, cancellationToken), "delete the file scanner settings");
+
+        /// <inheritdoc />
+        public void DeleteImapSettings() => DeleteImapSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public Task DeleteImapSettingsAsync( CancellationToken cancellationToken = default ) =>
+            SendAsync(() => GetApi<EmailApi>().EmailDeleteIMAPDetailsAsync(0, cancellationToken), "delete the IMAP settings");
+
+        /// <inheritdoc />
+        public void DeletePerformanceFiles() => DeletePerformanceFilesAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public Task DeletePerformanceFilesAsync( CancellationToken cancellationToken = default ) =>
+            SendAsync(() => GetApi<PerformanceAnalyzerApi>().PerformanceDeleteallAsync(0, cancellationToken), "delete the performance files");
+
+        /// <inheritdoc />
+        public void DeleteSmtpSettings() => DeleteSmtpSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public Task DeleteSmtpSettingsAsync( CancellationToken cancellationToken = default ) =>
+            SendAsync(() => GetApi<EmailApi>().EmailDeleteSMTPDetailsAsync(0, cancellationToken), "delete the SMTP settings");
+
+        /// <inheritdoc />
+        /// <returns>A stream of the zip file.</returns>
+        public Stream DownloadPerformanceFiles() => DownloadPerformanceFilesAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A stream of the zip file.</returns>
+        public Task<Stream> DownloadPerformanceFilesAsync( CancellationToken cancellationToken = default ) =>
+            ReadAsync(() => GetApi<PerformanceAnalyzerApi>().PerformanceDownloadallAsync(0, cancellationToken), "download the performance files");
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="IEssCentralizedUrl"/> objects.</returns>
+        public List<IEssCentralizedUrl> GetCentralizedUrls( bool includeLocalServer = false ) => GetCentralizedUrlsAsync(includeLocalServer).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="IEssCentralizedUrl"/> objects.</returns>
+        public async Task<List<IEssCentralizedUrl>> GetCentralizedUrlsAsync( bool includeLocalServer = false, CancellationToken cancellationToken = default )
+        {
+            // The filter "none" lists every entry, the server's own among them.
+            var response = await ReadAsync(() => GetApi<CentralizedURLApi>().CentraliazedurlGetSingleURLListAsync(includeLocalServer ? "none" : null, 0, cancellationToken), "get the centralized URLs").ConfigureAwait(false);
+
+            return response.Items?.Select(entry => (IEssCentralizedUrl) new EssCentralizedUrl(entry, this)).ToList() ?? new List<IEssCentralizedUrl>();
+        }
+
+        /// <inheritdoc />
+        /// <returns>The object storage settings, or null when the server has none.</returns>
+        public EssCloudStorageSettings GetCloudStorageSettings() => GetCloudStorageSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>The object storage settings, or null when the server has none.</returns>
+        public async Task<EssCloudStorageSettings> GetCloudStorageSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                // The specification gives the answer no content, so the generated operation discards it; it is read from the raw answer.
+                var response = await GetApi<ObjectStorageConfigurationApi>().CloudStorageGetConfigWithHttpInfoAsync(0, cancellationToken).ConfigureAwait(false);
+
+                return response?.RawContent.ToCloudStorageSettings();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the object storage settings of ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssLogHandlerSettings"/> objects.</returns>
+        public List<EssLogHandlerSettings> GetDiagnosticLogSettings() => GetDiagnosticLogSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssLogHandlerSettings"/> objects.</returns>
+        public async Task<List<EssLogHandlerSettings>> GetDiagnosticLogSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                // The specification gives the answer no content, so the generated operation discards it; it is read from the raw answer.
+                var response = await GetApi<PlatformServiceSettingsApi>().GetodllogsettingsWithHttpInfoAsync(0, cancellationToken).ConfigureAwait(false);
+
+                if ( string.IsNullOrWhiteSpace(response?.RawContent) )
+                    throw new Exception("Received an empty or invalid response.");
+
+                var handlers = (JObject.Parse(response.RawContent)["items"] as JArray)?.ToObject<List<ODLLogHandlerSetting>>();
+
+                return handlers?.Select(handler => handler.ToEssSettings()).ToList() ?? new List<EssLogHandlerSettings>();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the diagnostic log settings of ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>The addresses of the e-mail settings, by name.</returns>
+        public Dictionary<string, Uri> GetEmailLinks() => GetEmailLinksAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>The addresses of the e-mail settings, by name.</returns>
+        public async Task<Dictionary<string, Uri>> GetEmailLinksAsync( CancellationToken cancellationToken = default ) =>
+            (await ReadAsync(() => GetApi<EmailApi>().EmailGetEmailLinksAsync(0, cancellationToken), "get the e-mail links").ConfigureAwait(false)).Links.ToLinkDictionary();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssFileScannerSettings"/> object.</returns>
+        public EssFileScannerSettings GetFileScannerSettings() => GetFileScannerSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssFileScannerSettings"/> object.</returns>
+        public async Task<EssFileScannerSettings> GetFileScannerSettingsAsync( CancellationToken cancellationToken = default ) =>
+            (await ReadAsync(() => GetApi<FileScannerApi>().FileScannerGetAsync(0, cancellationToken), "get the file scanner settings").ConfigureAwait(false)).ToEssSettings();
+
+        /// <inheritdoc />
+        /// <returns>The IMAP settings, or null when the server has none.</returns>
+        public EssEmailServerSettings GetImapSettings() => GetImapSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>The IMAP settings, or null when the server has none.</returns>
+        public Task<EssEmailServerSettings> GetImapSettingsAsync( CancellationToken cancellationToken = default ) =>
+            GetEmailServerSettingsAsync(() => GetApi<EmailApi>().EmailGetIMAPServerDetailAsync(0, cancellationToken), "get the IMAP settings");
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssMaintenanceSettings"/> object.</returns>
+        public EssMaintenanceSettings GetMaintenanceSettings() => GetMaintenanceSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssMaintenanceSettings"/> object.</returns>
+        public async Task<EssMaintenanceSettings> GetMaintenanceSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            return await ReadAsync(async () =>
+                (await GetApi<PlatformServiceSettingsApi>().PSMSettingsGetSystemMaintenanceLimitsAsync(0, cancellationToken).ConfigureAwait(false) as JObject)?.ToMaintenanceSettings(),
+                "get the maintenance settings").ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssPerformanceAnalyzerSettings"/> object.</returns>
+        public EssPerformanceAnalyzerSettings GetPerformanceAnalyzerSettings() => GetPerformanceAnalyzerSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssPerformanceAnalyzerSettings"/> object.</returns>
+        public async Task<EssPerformanceAnalyzerSettings> GetPerformanceAnalyzerSettingsAsync( CancellationToken cancellationToken = default ) =>
+            (await ReadAsync(() => GetApi<PerformanceAnalyzerApi>().PerformanceGetConfigAsync(0, cancellationToken), "get the Performance Analyzer settings").ConfigureAwait(false)).ToEssSettings();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="IEssPerformanceFile"/> objects.</returns>
+        public List<IEssPerformanceFile> GetPerformanceFiles() => GetPerformanceFilesAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="IEssPerformanceFile"/> objects.</returns>
+        public async Task<List<IEssPerformanceFile>> GetPerformanceFilesAsync( CancellationToken cancellationToken = default )
+        {
+            var response = await ReadAsync(() => GetApi<PerformanceAnalyzerApi>().PerformanceGetFilesAsync(0, cancellationToken), "get the performance files").ConfigureAwait(false);
+
+            return response.Items?.Select(file => (IEssPerformanceFile) new EssPerformanceFile(file, this)).ToList() ?? new List<IEssPerformanceFile>();
+        }
+
+        /// <inheritdoc />
+        /// <returns>The addresses of the groups of platform settings, by name.</returns>
+        public Dictionary<string, Uri> GetPlatformSettingsLinks() => GetPlatformSettingsLinksAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>The addresses of the groups of platform settings, by name.</returns>
+        public async Task<Dictionary<string, Uri>> GetPlatformSettingsLinksAsync( CancellationToken cancellationToken = default ) =>
+            (await ReadAsync(() => GetApi<PlatformServiceSettingsApi>().PSMSettingsGetAllAsync(0, cancellationToken), "get the platform settings links").ConfigureAwait(false)).Links.ToLinkDictionary();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="IEssServerProperty"/> objects.</returns>
+        public List<IEssServerProperty> GetProperties() => GetPropertiesAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="IEssServerProperty"/> objects.</returns>
+        public async Task<List<IEssServerProperty>> GetPropertiesAsync( CancellationToken cancellationToken = default )
+        {
+            var response = await ReadAsync(() => GetApi<PropertiesApi>().PropertiesGetPropertiesAsync(0, cancellationToken), "get the server properties").ConfigureAwait(false);
+
+            return response.Items?.Select(property => (IEssServerProperty) new EssServerProperty(property, this)).ToList() ?? new List<IEssServerProperty>();
+        }
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssServerProperty"/> object.</returns>
+        public IEssServerProperty GetProperty( string name ) => GetPropertyAsync(name).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssServerProperty"/> object.</returns>
+        public async Task<IEssServerProperty> GetPropertyAsync( string name, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException($"A name is required to get an {nameof(EssServerProperty)}.", nameof(name));
+
+            var property = await ReadAsync(() => GetApi<PropertiesApi>().PropertiesGetPropertyAsync(name, 0, cancellationToken), $@"get the server property ""{name}""").ConfigureAwait(false);
+
+            return new EssServerProperty(property, this);
+        }
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssReadOnlyCluster"/> object.</returns>
+        public IEssReadOnlyCluster GetReadOnlyCluster( string name ) => GetReadOnlyClusterAsync(name).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssReadOnlyCluster"/> object.</returns>
+        public async Task<IEssReadOnlyCluster> GetReadOnlyClusterAsync( string name, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException($"A name is required to get an {nameof(EssReadOnlyCluster)}.", nameof(name));
+
+            var cluster = await ReadAsync(async () =>
+            {
+                var answer = await GetApi<ROClusterApi>().ROClusterGetROClusterAsync(name, 0, cancellationToken).ConfigureAwait(false);
+
+                return string.IsNullOrWhiteSpace(answer?.Name) ? null : answer;
+            }, $@"get the read-only cluster ""{name}""").ConfigureAwait(false);
+
+            return new EssReadOnlyCluster(cluster, this);
+        }
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="IEssReadOnlyCluster"/> objects.</returns>
+        public List<IEssReadOnlyCluster> GetReadOnlyClusters() => GetReadOnlyClustersAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="IEssReadOnlyCluster"/> objects.</returns>
+        public async Task<List<IEssReadOnlyCluster>> GetReadOnlyClustersAsync( CancellationToken cancellationToken = default )
+        {
+            var clusters = await ReadAsync(async () =>
+            {
+                var answer = await GetApi<ROClusterApi>().ROClusterGetClusterListAsync(0, cancellationToken).ConfigureAwait(false) as JObject;
+
+                return answer is null ? null : (answer["items"] as JArray)?.ToObject<List<ROCluster>>() ?? new List<ROCluster>();
+            }, "get the read-only clusters").ConfigureAwait(false);
+
+            return clusters.Select(cluster => (IEssReadOnlyCluster) new EssReadOnlyCluster(cluster, this)).ToList();
+        }
+
+        /// <inheritdoc />
+        /// <returns>The SMTP settings, or null when the server has none.</returns>
+        public EssEmailServerSettings GetSmtpSettings() => GetSmtpSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>The SMTP settings, or null when the server has none.</returns>
+        public Task<EssEmailServerSettings> GetSmtpSettingsAsync( CancellationToken cancellationToken = default ) =>
+            GetEmailServerSettingsAsync(() => GetApi<EmailApi>().EmailGetSMTPServerDetailAsync(0, cancellationToken), "get the SMTP settings");
+
+        /// <inheritdoc />
+        public void SetCloudStorageSettings( EssCloudStorageSettings settings ) => SetCloudStorageSettingsAsync(settings).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task SetCloudStorageSettingsAsync( EssCloudStorageSettings settings, CancellationToken cancellationToken = default )
+        {
+            if ( settings is null )
+                throw new ArgumentNullException(nameof(settings), "Settings are required to save the object storage settings.");
+
+            await SendAsync(() => GetApi<ObjectStorageConfigurationApi>().CloudStorageCreateOrUpdateConfigAsync(settings.ToModelObject(), 0, cancellationToken), "save the object storage settings").ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public void SetDiagnosticLogSettings( IEnumerable<EssLogHandlerSettings> handlers ) => SetDiagnosticLogSettingsAsync(handlers).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task SetDiagnosticLogSettingsAsync( IEnumerable<EssLogHandlerSettings> handlers, CancellationToken cancellationToken = default )
+        {
+            if ( handlers is null )
+                throw new ArgumentNullException(nameof(handlers), "Handlers are required to change the diagnostic log settings.");
+
+            var list = handlers.ToList();
+
+            if ( list.Count == 0 || list.Any(handler => string.IsNullOrWhiteSpace(handler?.HandlerName)) )
+                throw new ArgumentException("At least one handler, each with a name, is required to change the diagnostic log settings.", nameof(handlers));
+
+            await SendAsync(() => GetApi<PlatformServiceSettingsApi>().SetodllogsettingsAsync(list.Select(handler => handler.ToModelObject()).ToList(), 0, cancellationToken), "change the diagnostic log settings").ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public void SetFileScannerSettings( EssFileScannerSettings settings ) => SetFileScannerSettingsAsync(settings).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task SetFileScannerSettingsAsync( EssFileScannerSettings settings, CancellationToken cancellationToken = default )
+        {
+            if ( settings is null )
+                throw new ArgumentNullException(nameof(settings), "Settings are required to save the file scanner settings.");
+
+            if ( settings.Enabled is null )
+                throw new ArgumentException($"{nameof(EssFileScannerSettings.Enabled)} has to be set to save the file scanner settings.", nameof(settings));
+
+            await SendAsync(() => GetApi<FileScannerApi>().FileScannerSetAsync(settings.ToModelObject(), 0, cancellationToken), "save the file scanner settings").ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public void SetImapSettings( EssEmailServerSettings settings ) => SetImapSettingsAsync(settings).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task SetImapSettingsAsync( EssEmailServerSettings settings, CancellationToken cancellationToken = default )
+        {
+            if ( settings is null )
+                throw new ArgumentNullException(nameof(settings), "Settings are required to save the IMAP settings.");
+
+            await SendAsync(() => GetApi<EmailApi>().EmailAddIMAPDetailsAsync(settings.ToModelObject(), 0, cancellationToken), "save the IMAP settings").ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public void SetPerformanceAnalyzerSettings( EssPerformanceAnalyzerSettings settings ) => SetPerformanceAnalyzerSettingsAsync(settings).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task SetPerformanceAnalyzerSettingsAsync( EssPerformanceAnalyzerSettings settings, CancellationToken cancellationToken = default )
+        {
+            if ( settings is null )
+                throw new ArgumentNullException(nameof(settings), "Settings are required to change the Performance Analyzer settings.");
+
+            if ( settings.Enabled is null )
+                throw new ArgumentException($"{nameof(EssPerformanceAnalyzerSettings.Enabled)} has to be set to change the Performance Analyzer settings.", nameof(settings));
+
+            await SendAsync(() => GetApi<PerformanceAnalyzerApi>().PerformanceSetConfigAsync(settings.ToModelObject(), 0, cancellationToken), "change the Performance Analyzer settings").ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public void SetSmtpSettings( EssEmailServerSettings settings ) => SetSmtpSettingsAsync(settings).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task SetSmtpSettingsAsync( EssEmailServerSettings settings, CancellationToken cancellationToken = default )
+        {
+            if ( settings is null )
+                throw new ArgumentNullException(nameof(settings), "Settings are required to save the SMTP settings.");
+
+            await SendAsync(() => GetApi<EmailApi>().EmailAddSMTPDetailsAsync(settings.ToModelObject(), 0, cancellationToken), "save the SMTP settings").ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public void TestCloudStorageSettings( EssCloudStorageSettings settings ) => TestCloudStorageSettingsAsync(settings).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task TestCloudStorageSettingsAsync( EssCloudStorageSettings settings, CancellationToken cancellationToken = default )
+        {
+            if ( settings is null )
+                throw new ArgumentNullException(nameof(settings), "Settings are required to test the object storage settings.");
+
+            await SendAsync(() => GetApi<ObjectStorageConfigurationApi>().CloudStorageTestConfigAsync(settings.ToModelObject(), 0, cancellationToken), "test the object storage settings").ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public void UpdateProperties( IDictionary<string, string> values ) => UpdatePropertiesAsync(values).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task UpdatePropertiesAsync( IDictionary<string, string> values, CancellationToken cancellationToken = default )
+        {
+            if ( values is null )
+                throw new ArgumentNullException(nameof(values), "Values are required to update server properties.");
+
+            if ( values.Count == 0 || values.Any(pair => string.IsNullOrWhiteSpace(pair.Key) || pair.Value is null) )
+                throw new ArgumentException("At least one value, each with the name of a property and not null, is required to update server properties.", nameof(values));
+
+            var body = values.Select(pair => new PropertyEntry(name: pair.Key, value: pair.Value)).ToList();
+
+            await SendAsync(() => GetApi<PropertiesApi>().PropertiesSetPropertiesAsync(body, 0, cancellationToken), "update the server properties").ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public void ValidateFileScannerSettings( EssFileScannerSettings settings ) => ValidateFileScannerSettingsAsync(settings).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task ValidateFileScannerSettingsAsync( EssFileScannerSettings settings, CancellationToken cancellationToken = default )
+        {
+            if ( settings is null )
+                throw new ArgumentNullException(nameof(settings), "Settings are required to validate the file scanner settings.");
+
+            if ( settings.Enabled is null )
+                throw new ArgumentException($"{nameof(EssFileScannerSettings.Enabled)} has to be set to validate the file scanner settings.", nameof(settings));
+
+            await SendAsync(() => GetApi<FileScannerApi>().FileScannerValidateAsync(settings.ToModelObject(), 0, cancellationToken), "validate the file scanner settings").ConfigureAwait(false);
+        }
+
+        #endregion
+
         #region Private Methods
 
         /// <summary>
@@ -1437,6 +1902,67 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         private Task<T> RequestUsersAndGroupsAsync<T>( Func<Task<T>> request, string failure, CancellationToken cancellationToken ) =>
             RequestAsync(EssFeature.UserGroupManagement, request, failure, cancellationToken);
+
+        /// <summary>
+        /// Asynchronously sends a request that changes or checks a server-wide setting.
+        /// </summary>
+        /// <param name="request">Sends the request.</param>
+        /// <param name="what">What the request does, for the message of an exception.</param>
+        private async Task SendAsync( Func<Task> request, string what )
+        {
+            try
+            {
+                await request().ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to {what} of ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously reads a server-wide setting, which fails when the server answers with nothing.
+        /// </summary>
+        /// <typeparam name="T">The type of the answer.</typeparam>
+        /// <param name="request">Sends the request.</param>
+        /// <param name="what">What the request does, for the message of an exception.</param>
+        private async Task<T> ReadAsync<T>( Func<Task<T>> request, string what ) where T : class
+        {
+            try
+            {
+                return await request().ConfigureAwait(false) ?? throw new Exception("Received an empty or invalid response.");
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to {what} of ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously reads the settings of an e-mail server, which the server answers with HTTP 404 when it has none.
+        /// </summary>
+        /// <param name="request">Sends the request.</param>
+        /// <param name="what">What the request does, for the message of an exception.</param>
+        private async Task<EssEmailServerSettings> GetEmailServerSettingsAsync( Func<Task<ServerConfiguration>> request, string what )
+        {
+            try
+            {
+                var settings = await request().ConfigureAwait(false) ?? throw new Exception("Received an empty or invalid response.");
+
+                return settings.ToEssSettings();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e ) when ( EssFeatureSupport.GetStatusCode(e) == HttpStatusCode.NotFound )
+            {
+                return null;
+            }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to {what} of ""{Name}"". {e.Message}", e);
+            }
+        }
 
         #endregion
 

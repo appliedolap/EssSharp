@@ -2521,18 +2521,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CentralizedURLRes"
-                  }
+                  "$ref": "#/components/schemas/CentralizedURLRes"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CentralizedURLRes"
-                  }
+                  "$ref": "#/components/schemas/CentralizedURLRes"
                 }
               }
             }
@@ -13265,7 +13259,15 @@
         ],
         "responses": {
           "200": {
-            "description": "<p><strong>OK</strong></p><p>File downloaded successfully.</p>"
+            "description": "<p><strong>OK</strong></p><p>File downloaded successfully.</p>",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "400": {
             "description": "<p><strong>Bad Request</strong></p><p>Failed to get Performance Analyzer file.</p>"
@@ -13286,7 +13288,15 @@
         "operationId": "Performance.downloadall",
         "responses": {
           "200": {
-            "description": "<p><strong>OK</strong></p><p>File downloaded successfully.</p>"
+            "description": "<p><strong>OK</strong></p><p>File downloaded successfully.</p>",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "400": {
             "description": "<p><strong>Bad Request</strong></p><p>Failed to get Performance Analyzer file.</p>"
@@ -21095,18 +21105,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ROCluster"
-                  }
+                  "type": "object"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ROCluster"
-                  }
+                  "type": "object"
                 }
               }
             }
@@ -26085,12 +26089,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Limits"
+                  "type": "object"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/Limits"
+                  "type": "object"
                 }
               }
             }

@@ -402,7 +402,7 @@ catch (ApiException e)
 
 <a id="roclustergetclusterlist"></a>
 # **ROClusterGetClusterList**
-> List&lt;ROCluster&gt; ROClusterGetClusterList ()
+> Object ROClusterGetClusterList ()
 
 Get ReadOnly Cluster List
 
@@ -435,7 +435,7 @@ namespace Example
             try
             {
                 // Get ReadOnly Cluster List
-                List<ROCluster> result = apiInstance.ROClusterGetClusterList();
+                Object result = apiInstance.ROClusterGetClusterList();
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -456,7 +456,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get ReadOnly Cluster List
-    ApiResponse<List<ROCluster>> response = apiInstance.ROClusterGetClusterListWithHttpInfo();
+    ApiResponse<Object> response = apiInstance.ROClusterGetClusterListWithHttpInfo();
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -473,7 +473,7 @@ catch (ApiException e)
 This endpoint does not need any parameter.
 ### Return type
 
-[**List&lt;ROCluster&gt;**](ROCluster.md)
+**Object**
 
 ### Authorization
 

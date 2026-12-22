@@ -63,7 +63,7 @@ namespace EssSharp.Test.Api
             // TODO uncomment below to test the method and replace null with proper value
             //string filter = null;
             //var response = instance.CentraliazedurlGetSingleURLList(filter);
-            //Assert.IsType<List<CentralizedURLRes>>(response);
+            //Assert.IsType<CentralizedURLRes>(response);
         }
 
         /// <summary>
