@@ -144,6 +144,44 @@ namespace EssSharp
             }
         }
 
+        /// <inheritdoc />
+        public IEssDrillthroughReport Update( EssDrillthroughDetails details ) => UpdateAsync(details).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssDrillthroughReport> UpdateAsync( EssDrillthroughDetails details, CancellationToken cancellationToken = default )
+        {
+            if ( details is null )
+                throw new ArgumentNullException(nameof(details), "A definition is required to update a drill-through report.");
+
+            var name = Name;
+
+            // The server ignores the name of the definition, so a change of it would be lost without a word.
+            if ( details.Name is not null && !string.Equals(details.Name, name, StringComparison.OrdinalIgnoreCase) )
+                throw new ArgumentException($@"The definition is named ""{details.Name}"", and report ""{name}"" cannot be renamed.", nameof(details));
+
+            var definition = details.ToModelBean(name);
+
+            try
+            {
+                var api = GetApi<DrillThroughReportsApi>();
+
+                var updated = await api.DrillThroughReportsUpdateReportAsync(Cube.Application.Name, Cube.Name, name, definition, 0, cancellationToken).ConfigureAwait(false);
+
+                // What the server did not answer with is what was sent.
+                updated      ??= definition;
+                updated.Name ??= name;
+
+                _definition = updated;
+
+                return this;
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to update report ""{name}"". {e.Message}", e);
+            }
+        }
+
         #endregion
 
         #region Private Methods

@@ -9,7 +9,7 @@ namespace EssSharp.Api
 {
     /// <summary>
     /// Sends the users and groups requests that the generated layer cannot express: the ones that take or answer with a
-    /// file rather than JSON.
+    /// file rather than JSON. The import of an application's roles is such a request too.
     /// </summary>
     /// <remarks>
     /// The specification gives <c>POST /users/actions/delete</c> and <c>POST /groups/actions/delete</c> no request body, and
@@ -33,12 +33,16 @@ namespace EssSharp.Api
         /// <param name="file">The file to send, as the request body.</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken" />
-        internal static async Task<ApiResponse<byte[]>> PostAsync( IAsynchronousClient client, IReadableConfiguration configuration, ExceptionFactory exceptionFactory, string path, string operation, Stream file, int operationIndex, CancellationToken cancellationToken )
+        /// <param name="pathParameter">(optional) The name and value of a parameter of the path.</param>
+        internal static async Task<ApiResponse<byte[]>> PostAsync( IAsynchronousClient client, IReadableConfiguration configuration, ExceptionFactory exceptionFactory, string path, string operation, Stream file, int operationIndex, CancellationToken cancellationToken, (string Name, string Value)? pathParameter = null )
         {
             if ( file is null )
                 throw new ApiException(400, $"Missing required parameter 'file' when calling {operation}");
 
             var options = CreateOptions(configuration, operation, operationIndex);
+
+            if ( pathParameter is { } parameter )
+                options.PathParameters.Add(parameter.Name, ClientUtils.ParameterToString(parameter.Value));
 
             options.HeaderParameters.Add("Content-Type", _octetStream);
             options.Data = file;

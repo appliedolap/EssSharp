@@ -16,7 +16,6 @@ using System.Net;
 using System.Net.Mime;
 using EssSharp.Client;
 using EssSharp.Client.Auth;
-using EssSharp.Model;
 
 namespace EssSharp.Api
 {
@@ -59,8 +58,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>Link</returns>
-        Link ApplicationLogsDownloadAppLogFiles(string applicationName, int operationIndex = 0);
+        /// <returns>Object</returns>
+        Object ApplicationLogsDownloadAppLogFiles(string applicationName, int operationIndex = 0);
 
         /// <summary>
         /// Download Application Logs
@@ -71,8 +70,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Link</returns>
-        ApiResponse<Link> ApplicationLogsDownloadAppLogFilesWithHttpInfo(string applicationName, int operationIndex = 0);
+        /// <returns>ApiResponse of Object</returns>
+        ApiResponse<Object> ApplicationLogsDownloadAppLogFilesWithHttpInfo(string applicationName, int operationIndex = 0);
         /// <summary>
         /// Download Latest Application Log
         /// </summary>
@@ -140,8 +139,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of Link</returns>
-        System.Threading.Tasks.Task<Link> ApplicationLogsDownloadAppLogFilesAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of Object</returns>
+        System.Threading.Tasks.Task<Object> ApplicationLogsDownloadAppLogFilesAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Download Application Logs
@@ -153,8 +152,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (Link)</returns>
-        System.Threading.Tasks.Task<ApiResponse<Link>> ApplicationLogsDownloadAppLogFilesWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (Object)</returns>
+        System.Threading.Tasks.Task<ApiResponse<Object>> ApplicationLogsDownloadAppLogFilesWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Download Latest Application Log
         /// </summary>
@@ -497,10 +496,10 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>Link</returns>
-        public Link ApplicationLogsDownloadAppLogFiles(string applicationName, int operationIndex = 0)
+        /// <returns>Object</returns>
+        public Object ApplicationLogsDownloadAppLogFiles(string applicationName, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<Link> localVarResponse = ApplicationLogsDownloadAppLogFilesWithHttpInfo(applicationName);
+            EssSharp.Client.ApiResponse<Object> localVarResponse = ApplicationLogsDownloadAppLogFilesWithHttpInfo(applicationName);
             return localVarResponse.Data;
         }
 
@@ -510,8 +509,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Link</returns>
-        public EssSharp.Client.ApiResponse<Link> ApplicationLogsDownloadAppLogFilesWithHttpInfo(string applicationName, int operationIndex = 0)
+        /// <returns>ApiResponse of Object</returns>
+        public EssSharp.Client.ApiResponse<Object> ApplicationLogsDownloadAppLogFilesWithHttpInfo(string applicationName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -572,7 +571,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Link>("/applications/{applicationName}/logs", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<Object>("/applications/{applicationName}/logs", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("ApplicationLogsDownloadAppLogFiles", localVarResponse);
@@ -592,10 +591,10 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of Link</returns>
-        public async System.Threading.Tasks.Task<Link> ApplicationLogsDownloadAppLogFilesAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of Object</returns>
+        public async System.Threading.Tasks.Task<Object> ApplicationLogsDownloadAppLogFilesAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<Link> localVarResponse = await ApplicationLogsDownloadAppLogFilesWithHttpInfoAsync(applicationName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<Object> localVarResponse = await ApplicationLogsDownloadAppLogFilesWithHttpInfoAsync(applicationName, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -606,8 +605,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (Link)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Link>> ApplicationLogsDownloadAppLogFilesWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (Object)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> ApplicationLogsDownloadAppLogFilesWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -668,7 +667,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Link>("/applications/{applicationName}/logs", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/applications/{applicationName}/logs", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {

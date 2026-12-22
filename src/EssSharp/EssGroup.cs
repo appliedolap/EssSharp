@@ -205,6 +205,21 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public List<EssLink> GetMemberLinks() => GetMemberLinksAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssLink>> GetMemberLinksAsync( CancellationToken cancellationToken = default )
+        {
+            var api = GetApi<GroupsApi>();
+
+            var members = await _server.RequestAsync(EssFeature.UserGroupManagement,
+                () => api.GroupsGetMembersAsync(id: Name, cancellationToken: cancellationToken),
+                $@"Unable to get the member links of group ""{Name}"".", cancellationToken).ConfigureAwait(false);
+
+            return members?.Links.ToEssSharpLinks() ?? new List<EssLink>();
+        }
+
+        /// <inheritdoc />
         public EssGroupMembers GetMembers() => GetMembersAsync().GetAwaiter().GetResult();
 
         /// <inheritdoc />

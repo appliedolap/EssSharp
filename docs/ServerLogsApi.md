@@ -12,7 +12,7 @@ All URIs are relative to */essbase/rest/v1*
 
 <a id="serverlogsdownloadalllogfiles"></a>
 # **ServerLogsDownloadAllLogFiles**
-> void ServerLogsDownloadAllLogFiles (string serverType)
+> System.IO.Stream ServerLogsDownloadAllLogFiles (string serverType)
 
 Download All Logs
 
@@ -46,7 +46,8 @@ namespace Example
             try
             {
                 // Download All Logs
-                apiInstance.ServerLogsDownloadAllLogFiles(serverType);
+                System.IO.Stream result = apiInstance.ServerLogsDownloadAllLogFiles(serverType);
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -66,7 +67,10 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Download All Logs
-    apiInstance.ServerLogsDownloadAllLogFilesWithHttpInfo(serverType);
+    ApiResponse<System.IO.Stream> response = apiInstance.ServerLogsDownloadAllLogFilesWithHttpInfo(serverType);
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -84,7 +88,7 @@ catch (ApiException e)
 
 ### Return type
 
-void (empty response body)
+**System.IO.Stream**
 
 ### Authorization
 
@@ -93,7 +97,7 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: Not defined
+ - **Accept**: application/zip, application/octet-stream
 
 
 ### HTTP response details
@@ -107,7 +111,7 @@ void (empty response body)
 
 <a id="serverlogsdownloadlatestlogfile"></a>
 # **ServerLogsDownloadLatestLogFile**
-> void ServerLogsDownloadLatestLogFile (string serverType)
+> System.IO.Stream ServerLogsDownloadLatestLogFile (string serverType)
 
 Download Latest Log
 
@@ -141,7 +145,8 @@ namespace Example
             try
             {
                 // Download Latest Log
-                apiInstance.ServerLogsDownloadLatestLogFile(serverType);
+                System.IO.Stream result = apiInstance.ServerLogsDownloadLatestLogFile(serverType);
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -161,7 +166,10 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Download Latest Log
-    apiInstance.ServerLogsDownloadLatestLogFileWithHttpInfo(serverType);
+    ApiResponse<System.IO.Stream> response = apiInstance.ServerLogsDownloadLatestLogFileWithHttpInfo(serverType);
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -179,7 +187,7 @@ catch (ApiException e)
 
 ### Return type
 
-void (empty response body)
+**System.IO.Stream**
 
 ### Authorization
 
@@ -188,7 +196,7 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: Not defined
+ - **Accept**: application/octet-stream
 
 
 ### HTTP response details
@@ -202,7 +210,7 @@ void (empty response body)
 
 <a id="serverlogsdownloadserverlogfiles"></a>
 # **ServerLogsDownloadServerLogFiles**
-> Link ServerLogsDownloadServerLogFiles (string serverType)
+> Object ServerLogsDownloadServerLogFiles (string serverType)
 
 Download Logs for Server Type
 
@@ -236,7 +244,7 @@ namespace Example
             try
             {
                 // Download Logs for Server Type
-                Link result = apiInstance.ServerLogsDownloadServerLogFiles(serverType);
+                Object result = apiInstance.ServerLogsDownloadServerLogFiles(serverType);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -257,7 +265,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Download Logs for Server Type
-    ApiResponse<Link> response = apiInstance.ServerLogsDownloadServerLogFilesWithHttpInfo(serverType);
+    ApiResponse<Object> response = apiInstance.ServerLogsDownloadServerLogFilesWithHttpInfo(serverType);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -278,7 +286,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**Link**](Link.md)
+**Object**
 
 ### Authorization
 
@@ -301,7 +309,7 @@ catch (ApiException e)
 
 <a id="serverlogsgetserverloglinks"></a>
 # **ServerLogsGetServerLogLinks**
-> Link ServerLogsGetServerLogLinks ()
+> Object ServerLogsGetServerLogLinks ()
 
 Get All Server Types
 
@@ -334,7 +342,7 @@ namespace Example
             try
             {
                 // Get All Server Types
-                Link result = apiInstance.ServerLogsGetServerLogLinks();
+                Object result = apiInstance.ServerLogsGetServerLogLinks();
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -355,7 +363,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get All Server Types
-    ApiResponse<Link> response = apiInstance.ServerLogsGetServerLogLinksWithHttpInfo();
+    ApiResponse<Object> response = apiInstance.ServerLogsGetServerLogLinksWithHttpInfo();
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -372,7 +380,7 @@ catch (ApiException e)
 This endpoint does not need any parameter.
 ### Return type
 
-[**Link**](Link.md)
+**Object**
 
 ### Authorization
 
@@ -395,7 +403,7 @@ This endpoint does not need any parameter.
 
 <a id="serverlogsstream"></a>
 # **ServerLogsStream**
-> void ServerLogsStream (List<string> msgtype = null, string user = null, long? after = null, long? before = null, int? tail = null, List<string> filetype = null, List<string> application = null, string contains = null, bool? details = null)
+> System.IO.Stream ServerLogsStream (List<string> msgtype = null, string user = null, long? after = null, long? before = null, int? tail = null, List<string> filetype = null, List<string> application = null, string contains = null, bool? details = null)
 
 Return Filtered Logs
 
@@ -437,7 +445,8 @@ namespace Example
             try
             {
                 // Return Filtered Logs
-                apiInstance.ServerLogsStream(msgtype, user, after, before, tail, filetype, application, contains, details);
+                System.IO.Stream result = apiInstance.ServerLogsStream(msgtype, user, after, before, tail, filetype, application, contains, details);
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -457,7 +466,10 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Return Filtered Logs
-    apiInstance.ServerLogsStreamWithHttpInfo(msgtype, user, after, before, tail, filetype, application, contains, details);
+    ApiResponse<System.IO.Stream> response = apiInstance.ServerLogsStreamWithHttpInfo(msgtype, user, after, before, tail, filetype, application, contains, details);
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -483,7 +495,7 @@ catch (ApiException e)
 
 ### Return type
 
-void (empty response body)
+**System.IO.Stream**
 
 ### Authorization
 
@@ -492,7 +504,7 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: Not defined
+ - **Accept**: application/octet-stream, application/json;charset=UTF-8, text/plain
 
 
 ### HTTP response details

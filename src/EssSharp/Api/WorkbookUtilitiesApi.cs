@@ -16,6 +16,7 @@ using System.Net;
 using System.Net.Mime;
 using EssSharp.Client;
 using EssSharp.Client.Auth;
+using EssSharp.Model;
 
 namespace EssSharp.Api
 {
@@ -35,8 +36,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="path">&lt;p&gt;Catalog path of the workbook file.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void ExcelUtilitiesAnalyzeDataFormat(string path, int operationIndex = 0);
+        /// <returns>WorkbookDataFormat</returns>
+        WorkbookDataFormat ExcelUtilitiesAnalyzeDataFormat(string path, int operationIndex = 0);
 
         /// <summary>
         /// Get Workbook Format
@@ -47,8 +48,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="path">&lt;p&gt;Catalog path of the workbook file.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> ExcelUtilitiesAnalyzeDataFormatWithHttpInfo(string path, int operationIndex = 0);
+        /// <returns>ApiResponse of WorkbookDataFormat</returns>
+        ApiResponse<WorkbookDataFormat> ExcelUtilitiesAnalyzeDataFormatWithHttpInfo(string path, int operationIndex = 0);
         #endregion Synchronous Operations
     }
 
@@ -68,8 +69,8 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the workbook file.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task ExcelUtilitiesAnalyzeDataFormatAsync(string path, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of WorkbookDataFormat</returns>
+        System.Threading.Tasks.Task<WorkbookDataFormat> ExcelUtilitiesAnalyzeDataFormatAsync(string path, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Workbook Format
@@ -81,8 +82,8 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the workbook file.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> ExcelUtilitiesAnalyzeDataFormatWithHttpInfoAsync(string path, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (WorkbookDataFormat)</returns>
+        System.Threading.Tasks.Task<ApiResponse<WorkbookDataFormat>> ExcelUtilitiesAnalyzeDataFormatWithHttpInfoAsync(string path, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         #endregion Asynchronous Operations
     }
 
@@ -209,10 +210,11 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="path">&lt;p&gt;Catalog path of the workbook file.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void ExcelUtilitiesAnalyzeDataFormat(string path, int operationIndex = 0)
+        /// <returns>WorkbookDataFormat</returns>
+        public WorkbookDataFormat ExcelUtilitiesAnalyzeDataFormat(string path, int operationIndex = 0)
         {
-            ExcelUtilitiesAnalyzeDataFormatWithHttpInfo(path);
+            EssSharp.Client.ApiResponse<WorkbookDataFormat> localVarResponse = ExcelUtilitiesAnalyzeDataFormatWithHttpInfo(path);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -221,8 +223,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="path">&lt;p&gt;Catalog path of the workbook file.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> ExcelUtilitiesAnalyzeDataFormatWithHttpInfo(string path, int operationIndex = 0)
+        /// <returns>ApiResponse of WorkbookDataFormat</returns>
+        public EssSharp.Client.ApiResponse<WorkbookDataFormat> ExcelUtilitiesAnalyzeDataFormatWithHttpInfo(string path, int operationIndex = 0)
         {
             // verify the required parameter 'path' is set
             if (path == null)
@@ -237,6 +239,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/json"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -281,7 +284,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Object>("/excel/utils/dataformat", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<WorkbookDataFormat>("/excel/utils/dataformat", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("ExcelUtilitiesAnalyzeDataFormat", localVarResponse);
@@ -301,10 +304,11 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the workbook file.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task ExcelUtilitiesAnalyzeDataFormatAsync(string path, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of WorkbookDataFormat</returns>
+        public async System.Threading.Tasks.Task<WorkbookDataFormat> ExcelUtilitiesAnalyzeDataFormatAsync(string path, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await ExcelUtilitiesAnalyzeDataFormatWithHttpInfoAsync(path, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<WorkbookDataFormat> localVarResponse = await ExcelUtilitiesAnalyzeDataFormatWithHttpInfoAsync(path, operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -314,8 +318,8 @@ namespace EssSharp.Api
         /// <param name="path">&lt;p&gt;Catalog path of the workbook file.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> ExcelUtilitiesAnalyzeDataFormatWithHttpInfoAsync(string path, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (WorkbookDataFormat)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<WorkbookDataFormat>> ExcelUtilitiesAnalyzeDataFormatWithHttpInfoAsync(string path, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'path' is set
             if (path == null)
@@ -331,6 +335,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/json"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -374,7 +379,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/excel/utils/dataformat", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<WorkbookDataFormat>("/excel/utils/dataformat", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {

@@ -269,6 +269,35 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public List<EssBulkResult> ImportPermissions( Stream csv ) => ImportPermissionsAsync(csv).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssBulkResult>> ImportPermissionsAsync( Stream csv, CancellationToken cancellationToken = default )
+        {
+            if ( csv is null )
+                throw new ArgumentNullException(nameof(csv), "A stream of CSV is required to import permissions.");
+
+            try
+            {
+                var api = GetApi<ApplicationRoleProvisioningApi>();
+
+                var response = await api.ApplicationRoleProvisioningImportProvisionFileWithHttpInfoAsync(Name, csv, 0, cancellationToken).ConfigureAwait(false);
+
+                // The server quotes some messages, as a CSV quotes a value.
+                return response?.Data.ToEssBulkResults(hasStatus: true).Select(result => Unquote(result)).ToList() ?? new List<EssBulkResult>();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to import permissions to application ""{Name}"". {e.Message}", e);
+            }
+
+            static EssBulkResult Unquote( EssBulkResult result ) => result.Message is { Length: > 1 } message && message[0] == '"' && message[message.Length - 1] == '"'
+                ? new EssBulkResult(result.Id, result.Succeeded, message.Substring(1, message.Length - 2).Replace("\"\"", "\""))
+                : result;
+        }
+
+        /// <inheritdoc />
         /// <returns>Returns an <see cref="EssApplicationVariable"/> object.</returns>
         public IEssApplicationVariable CreateApplicationVariable( string varName, string value ) => CreateApplicationVariableAsync( varName, value ).GetAwaiter().GetResult();
 
@@ -387,6 +416,44 @@ namespace EssSharp
         /// <inheritdoc />
         /// <returns>A <see cref="Stream"/>.</returns>
         public Stream DownloadLatestLogFile() => DownloadLatestLogFileAsync()?.GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public Stream DownloadLogFiles() => DownloadLogFilesAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<Stream> DownloadLogFilesAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<ApplicationLogsApi>();
+
+                return await api.ApplicationLogsDownloadAllLogFilesAsync(Name, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to download the log files of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<EssLink> GetLogLinks() => GetLogLinksAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssLink>> GetLogLinksAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<ApplicationLogsApi>();
+
+                return LinkExtensions.ReadLinks(await api.ApplicationLogsDownloadAppLogFilesAsync(Name, 0, cancellationToken).ConfigureAwait(false));
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the log links of application ""{Name}"". {e.Message}", e);
+            }
+        }
 
         /// <inheritdoc />
         /// <returns>A <see cref="Stream"/>.</returns>

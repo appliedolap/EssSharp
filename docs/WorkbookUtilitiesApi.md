@@ -8,7 +8,7 @@ All URIs are relative to */essbase/rest/v1*
 
 <a id="excelutilitiesanalyzedataformat"></a>
 # **ExcelUtilitiesAnalyzeDataFormat**
-> void ExcelUtilitiesAnalyzeDataFormat (string path)
+> WorkbookDataFormat ExcelUtilitiesAnalyzeDataFormat (string path)
 
 Get Workbook Format
 
@@ -42,7 +42,8 @@ namespace Example
             try
             {
                 // Get Workbook Format
-                apiInstance.ExcelUtilitiesAnalyzeDataFormat(path);
+                WorkbookDataFormat result = apiInstance.ExcelUtilitiesAnalyzeDataFormat(path);
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -62,7 +63,10 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Workbook Format
-    apiInstance.ExcelUtilitiesAnalyzeDataFormatWithHttpInfo(path);
+    ApiResponse<WorkbookDataFormat> response = apiInstance.ExcelUtilitiesAnalyzeDataFormatWithHttpInfo(path);
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -80,7 +84,7 @@ catch (ApiException e)
 
 ### Return type
 
-void (empty response body)
+[**WorkbookDataFormat**](WorkbookDataFormat.md)
 
 ### Authorization
 
@@ -89,7 +93,7 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: Not defined
+ - **Accept**: application/json
 
 
 ### HTTP response details

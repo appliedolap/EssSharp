@@ -785,6 +785,163 @@ namespace EssSharp
         public Task SignOutAsync( bool allSessions = false, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Gets the links by which the server serves its own log files: those of each type of server, or, for a type that is
+        /// given, those of that type.
+        /// </summary>
+        /// <param name="serverType">(optional) The type of server, as the links of the types name it.</param>
+        public List<EssLink> GetLogLinks( string serverType = null );
+
+        /// <summary>
+        /// Asynchronously gets the links by which the server serves its own log files: those of each type of server, or, for a
+        /// type that is given, those of that type.
+        /// </summary>
+        /// <param name="serverType">(optional) The type of server, as the links of the types name it.</param>
+        /// <param name="cancellationToken" />
+        public Task<List<EssLink>> GetLogLinksAsync( string serverType = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Downloads every log file of a type of server, as a zip archive.
+        /// </summary>
+        /// <param name="serverType">The type of server, as <see cref="GetLogLinks"/> names it.</param>
+        public Stream DownloadLogFiles( string serverType );
+
+        /// <summary>
+        /// Asynchronously downloads every log file of a type of server, as a zip archive.
+        /// </summary>
+        /// <param name="serverType">The type of server, as <see cref="GetLogLinksAsync"/> names it.</param>
+        /// <param name="cancellationToken" />
+        public Task<Stream> DownloadLogFilesAsync( string serverType, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Downloads the latest log file of a type of server.
+        /// </summary>
+        /// <param name="serverType">The type of server, as <see cref="GetLogLinks"/> names it.</param>
+        public Stream DownloadLatestLogFile( string serverType );
+
+        /// <summary>
+        /// Asynchronously downloads the latest log file of a type of server.
+        /// </summary>
+        /// <param name="serverType">The type of server, as <see cref="GetLogLinksAsync"/> names it.</param>
+        /// <param name="cancellationToken" />
+        public Task<Stream> DownloadLatestLogFileAsync( string serverType, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Downloads the server's log records that pass a filter.
+        /// </summary>
+        /// <param name="filter">(optional) Which records to return.</param>
+        /// <exception cref="ArgumentOutOfRangeException">The filter's <see cref="EssServerLogFilter.Tail"/> is less than 1.</exception>
+        public Stream DownloadFilteredLogs( EssServerLogFilter filter = null );
+
+        /// <summary>
+        /// Asynchronously downloads the server's log records that pass a filter.
+        /// </summary>
+        /// <param name="filter">(optional) Which records to return.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentOutOfRangeException">The filter's <see cref="EssServerLogFilter.Tail"/> is less than 1.</exception>
+        public Task<Stream> DownloadFilteredLogsAsync( EssServerLogFilter filter = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the links that the server gives for the preferences of the connected user.
+        /// </summary>
+        /// <returns>The links, of which the server gives an administrator one to the grid preferences and another user none.</returns>
+        public List<EssLink> GetPreferenceLinks();
+
+        /// <summary>
+        /// Asynchronously gets the links that the server gives for the preferences of the connected user.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The links, of which the server gives an administrator one to the grid preferences and another user none.</returns>
+        public Task<List<EssLink>> GetPreferenceLinksAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets how much room the data of each block storage cube takes on the server.
+        /// </summary>
+        public List<EssDatabaseSize> GetDatabaseSizes();
+
+        /// <summary>
+        /// Asynchronously gets how much room the data of each block storage cube takes on the server.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task<List<EssDatabaseSize>> GetDatabaseSizesAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the server's configuration, as text.
+        /// </summary>
+        /// <remarks>Essbase 26.1.0.0.0 in a container does not serve this, and answers HTTP 404, which this throws.</remarks>
+        public string GetEssbaseConfiguration();
+
+        /// <summary>
+        /// Asynchronously gets the server's configuration, as text.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>Essbase 26.1.0.0.0 in a container does not serve this, and answers HTTP 404, which this throws.</remarks>
+        public Task<string> GetEssbaseConfigurationAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the roles that users and groups can be given.
+        /// </summary>
+        /// <param name="type">The type of role to get, or null for both.</param>
+        public List<EssRoleSet> GetRoles( EssRoleType? type = null );
+
+        /// <summary>
+        /// Asynchronously gets the roles that users and groups can be given.
+        /// </summary>
+        /// <param name="type">The type of role to get, or null for both.</param>
+        /// <param name="cancellationToken" />
+        public Task<List<EssRoleSet>> GetRolesAsync( EssRoleType? type = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets how many of a user's jobs succeeded, failed or are running.
+        /// </summary>
+        /// <param name="userId">The ID of the user, in the case that the server has it.</param>
+        /// <remarks>
+        /// Another user's statistics are refused to a user who is not an administrator. A user that does not exist has none, as
+        /// does an ID in another case than the server's when an administrator asks.
+        /// </remarks>
+        public EssJobStatistics GetJobStatistics( string userId );
+
+        /// <summary>
+        /// Asynchronously gets how many of a user's jobs succeeded, failed or are running.
+        /// </summary>
+        /// <param name="userId">The ID of the user, in the case that the server has it.</param>
+        /// <param name="cancellationToken" />
+        /// <remarks>
+        /// Another user's statistics are refused to a user who is not an administrator. A user that does not exist has none, as
+        /// does an ID in another case than the server's when an administrator asks.
+        /// </remarks>
+        public Task<EssJobStatistics> GetJobStatisticsAsync( string userId, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Deletes the records of jobs on the whole server that match the options. This cannot be undone.
+        /// </summary>
+        /// <param name="options">Which records to delete. At least one property must be set.</param>
+        public void PurgeJobs( EssJobPurgeOptions options );
+
+        /// <summary>
+        /// Asynchronously deletes the records of jobs on the whole server that match the options. This cannot be undone.
+        /// </summary>
+        /// <param name="options">Which records to delete. At least one property must be set.</param>
+        /// <param name="cancellationToken" />
+        public Task PurgeJobsAsync( EssJobPurgeOptions options, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Changes the password of the connected user, and connects with the new password from then on.
+        /// </summary>
+        /// <param name="currentPassword">The password that the user has.</param>
+        /// <param name="newPassword">The password that the user is to have.</param>
+        /// <remarks>The server refuses a password of fewer than 8 characters. Other connections of the user keep the old password.</remarks>
+        public void ChangePassword( string currentPassword, string newPassword );
+
+        /// <summary>
+        /// Asynchronously changes the password of the connected user, and connects with the new password from then on.
+        /// </summary>
+        /// <param name="currentPassword">The password that the user has.</param>
+        /// <param name="newPassword">The password that the user is to have.</param>
+        /// <param name="cancellationToken" />
+        /// <remarks>The server refuses a password of fewer than 8 characters. Other connections of the user keep the old password.</remarks>
+        public Task ChangePasswordAsync( string currentPassword, string newPassword, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Returns whether the server supports the given <see cref="EssFeature"/>.
         /// </summary>
         /// <param name="feature">The feature to check.</param>

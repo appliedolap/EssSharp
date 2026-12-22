@@ -167,6 +167,13 @@ tag_untagged_operations({
 | set_response_schema("/outline/{app}/{cube}/ancestors/{memberUniqueName}"; "get"; "200"; schema_ref("AncestorsList"))
 | set_response_schema("/sessions"; "get"; "200"; {"type": "array", "items": schema_ref("SessionAttributes")})
 | set_response_schema("/urls"; "get"; "200"; schema_ref("EssbaseURLList"))
+# The log listings are given as a single link. An application's is an array of links, and the server's own has not been seen, so
+# they are read as whatever they come as. A response typed as an array would also lose the message of a refusal.
+| set_response_schema("/applications/{applicationName}/logs"; "get"; "200"; {"type": "object"})
+| set_response_schema("/logs"; "get"; "200"; {"type": "object"})
+| set_response_schema("/logs/{serverType}"; "get"; "200"; {"type": "object"})
+# A count of descendants is in plain text. A response typed as a number would lose the message of a refusal.
+| set_response_schema("/outline/{app}/{cube}/descendantsCount/{memberUniqueName}"; "get"; "200"; {"type": "string"})
 | use_json_response("/applications/{applicationName}/databases/{databaseName}/scripts"; "post"; "200")
 | use_json_response("/applications/{applicationName}/databases/{databaseName}/scripts/{scriptName}"; "put"; "200")
 | use_json_response("/applications/{applicationName}/databases/{databaseName}/locks/objects/lock"; "post"; "200")
@@ -189,6 +196,20 @@ tag_untagged_operations({
   })
 | set_response_content("/applications/{applicationName}/logs/latest"; "get"; "200"; {
     "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+  })
+| set_response_content("/logs/{serverType}/all"; "get"; "200"; {
+    "application/zip": {"schema": {"type": "string", "format": "binary"}},
+    "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+  })
+| set_response_content("/logs/{serverType}/latest"; "get"; "200"; {
+    "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+  })
+# The document does not say what the filtered logs come as, so what a log could come as is accepted. The JSON type carries its
+# charset parameter for the same reason as that of Execute MDX.
+| set_response_content("/logs/stream"; "get"; "200"; {
+    "application/octet-stream": {"schema": {"type": "string", "format": "binary"}},
+    "application/json;charset=UTF-8": {"schema": {"type": "string", "format": "binary"}},
+    "text/plain": {"schema": {"type": "string", "format": "binary"}}
   })
 | set_response_content("/utilities/{id}"; "get"; "200"; {
     "application/zip": {"schema": {"type": "string", "format": "binary"}},
@@ -307,6 +328,16 @@ tag_untagged_operations({
       "dimensions": {"type": "array", "items": schema_ref("GridDimension")}
     }
   })
+| define_schema("WorkbookDataFormat"; {
+    "type": "object",
+    "properties": {
+      "dataFormat": {"type": "string"},
+      "appName": {"type": "string"},
+      "cubeName": {"type": "string"},
+      "sheetNames": {"type": "array", "items": {"type": "string"}}
+    }
+  })
+| set_response_content("/excel/utils/dataformat"; "get"; "200"; {"application/json": {"schema": schema_ref("WorkbookDataFormat")}})
 
 # ---- Schema corrections ----
 

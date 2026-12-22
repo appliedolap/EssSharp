@@ -18,8 +18,6 @@ using Xunit;
 
 using EssSharp.Client;
 using EssSharp.Api;
-// uncomment below to import models
-//using EssSharp.Model;
 
 namespace EssSharp.Test.Api
 {
@@ -75,7 +73,7 @@ namespace EssSharp.Test.Api
             // TODO uncomment below to test the method and replace null with proper value
             //string applicationName = null;
             //var response = instance.ApplicationLogsDownloadAppLogFiles(applicationName);
-            //Assert.IsType<Link>(response);
+            //Assert.IsType<Object>(response);
         }
 
         /// <summary>

@@ -263,6 +263,19 @@ namespace EssSharp
         public Task<List<IEssMember>> GetDescendantsAsync( EssMemberFields? fields = null, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Gets the number of members below this one in the outline, without getting them.
+        /// </summary>
+        /// <returns>The number of descendants, which includes shared members.</returns>
+        public int GetDescendantsCount();
+
+        /// <summary>
+        /// Asynchronously gets the number of members below this one in the outline, without getting them.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The number of descendants, which includes shared members.</returns>
+        public Task<int> GetDescendantsCountAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Gets members of the same generation level.
         /// </summary>
         /// <param name="levelNumber"></param>

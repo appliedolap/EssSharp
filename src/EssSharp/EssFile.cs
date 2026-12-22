@@ -124,6 +124,28 @@ namespace EssSharp
             }
         }
 
+        /// <inheritdoc />
+        public EssWorkbookDataFormat GetWorkbookDataFormat() => GetWorkbookDataFormatAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssWorkbookDataFormat> GetWorkbookDataFormatAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<WorkbookUtilitiesApi>();
+
+                if ( await api.ExcelUtilitiesAnalyzeDataFormatAsync(FullPath, 0, cancellationToken).ConfigureAwait(false) is not { } format )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return new EssWorkbookDataFormat(format.DataFormat, format.AppName, format.CubeName, format.SheetNames);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the data format of workbook ""{Name}"". {e.Message}", e);
+            }
+        }
+
         /// <inheritdoc/>
         public void Delete() => DeleteAsync().GetAwaiter().GetResult();
 

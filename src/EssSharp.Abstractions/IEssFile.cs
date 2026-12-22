@@ -60,6 +60,21 @@ namespace EssSharp
         /// <summary>
         /// Delete a specific file
         /// </summary>
+        /// <summary>
+        /// Gets what the server reads of this workbook: whether it is an application workbook or a tabular one, and the names of
+        /// the application and cube that it would make.
+        /// </summary>
+        /// <remarks>The server reads .xlsx, .xlsm and .csv files, and refuses other files.</remarks>
+        public EssWorkbookDataFormat GetWorkbookDataFormat();
+
+        /// <summary>
+        /// Asynchronously gets what the server reads of this workbook: whether it is an application workbook or a tabular one, and
+        /// the names of the application and cube that it would make.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>The server reads .xlsx, .xlsm and .csv files, and refuses other files.</remarks>
+        public Task<EssWorkbookDataFormat> GetWorkbookDataFormatAsync( CancellationToken cancellationToken = default );
+
         public void Delete();
 
         /// <summary>
