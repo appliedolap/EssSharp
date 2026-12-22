@@ -190,6 +190,12 @@ namespace EssSharp.Integration.Setup
         public bool KeepEnvironment { get; set; }
 
         /// <summary>
+        /// Whether to run the test that makes credentials, chat profiles, an AI connection and vector index jobs through the server.
+        /// Off by default, since it writes to the AI database that the server uses, and a vector index job can be left in progress.
+        /// </summary>
+        public bool ConnectionWriteTests { get; set; }
+
+        /// <summary>
         /// The Oracle AI Database image used in <see cref="IntegrationTestAiQueryMode.Managed" /> mode. It must be the
         /// full flavor: the slim flavor has no Oracle Text, so DBMS_VECTOR_CHAIN, which Essbase calls, does not exist.
         /// </summary>

@@ -64,6 +64,8 @@ The same gateway runs in the scoop `essbase` stack, in model mode by default. To
 against that stack, switch its gateway to canned answers first (`essbase ai canned`, and `essbase ai local` to switch
 back).
 
+`AiWriteTests` 03 makes credentials, an AI connection and vector index jobs in the server under test. It is skipped unless `AiQuery:ConnectionWriteTests` is `true`.
+
 To run them locally, add a complete `AiQuery` section to `appsettings.local.json`:
 
 ```json

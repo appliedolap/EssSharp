@@ -24,7 +24,8 @@ namespace EssSharp.Integration
     /// The AI members that change something, against Essbase with an AI connection named <c>ess_ai_genai</c>. The tests work on an
     /// application, an AI connection, credentials and chat profiles that they make themselves and delete, and only read the AI
     /// connection of the server. They are skipped on a server without that connection, and what needs the chat model is skipped when
-    /// the model does not answer.
+    /// the model does not answer. The test of credentials, chat profiles and vector indexes runs only when the test settings set
+    /// <c>AiQuery:ConnectionWriteTests</c>.
     /// </summary>
     /// <remarks>
     /// Deleting an AI connection drops the credentials that it names from the database, whatever else names them. The connection of
@@ -169,6 +170,9 @@ namespace EssSharp.Integration
         [Fact(DisplayName = @"AiWriteTests - 03 - Essbase_CredentialsProfilesAndVectorIndexes_OfAnAiConnection_CanBeMadeAndDeleted"), Priority(03)]
         public async Task Essbase_CredentialsProfilesAndVectorIndexes_OfAnAiConnection_CanBeMadeAndDeleted()
         {
+            Assert.SkipUnless(IntegrationTestFactory.AiQuery?.ConnectionWriteTests is true,
+                @"The test makes credentials in the AI database and an AI connection on the server, and can leave a job behind. Set AiQuery:ConnectionWriteTests to true to run it.");
+
             var server   = await GetAiServerAsync();
             var token    = TestContext.Current.CancellationToken;
             var database = await GetConnectionOrSkipAsync(server, SharedDatabase);
@@ -381,7 +385,13 @@ namespace EssSharp.Integration
             var connection = JObject.Parse(await found.Content.ReadAsStringAsync(cancellationToken));
 
             foreach ( var credential in new[] { "chat_credential", "vector_credential" } )
-                Assert.StartsWith(OwnPrefix, (string)connection[credential] ?? OwnPrefix, StringComparison.OrdinalIgnoreCase);
+            {
+                var named = (string)connection[credential];
+
+                // An answer without the name says nothing about what would be dropped, so the connection is then left.
+                Assert.NotNull(named);
+                Assert.StartsWith(OwnPrefix, named, StringComparison.OrdinalIgnoreCase);
+            }
 
             using var deleted = await http.DeleteAsync($@"connections/{OwnConnection}", cancellationToken);
         }

@@ -5,7 +5,7 @@ namespace EssSharp
     /// credential both hold.
     /// </summary>
     /// <remarks>Every property is required. The values are sent to the server as they are, and the server does not give them back.
-    /// A logger that is set on the connection to the server is given the request's body, which holds the private key.</remarks>
+    /// A logger that is set on the connection to the server is given the request's body, with the private key masked.</remarks>
     public abstract class EssAiSigningKeyCredential
     {
         /// <summary>

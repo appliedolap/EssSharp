@@ -133,12 +133,14 @@ namespace EssSharp
         /// <summary>
         /// Delete a connection
         /// </summary>
+        /// <remarks>Deleting an AI connection also drops the database credentials that it names, even when another connection names them.</remarks>
         public void DeleteConnection();
 
         /// <summary>
         /// Delete a connection
         /// </summary>
         /// <param name="cancellationToken"></param>
+        /// <remarks>Deleting an AI connection also drops the database credentials that it names, even when another connection names them.</remarks>
         public Task DeleteConnectionAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
