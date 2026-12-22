@@ -624,6 +624,25 @@ namespace EssSharp
         public Task<List<IEssServerVariable>> GetVariablesAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Gets a rules file of the file catalog as JSON text.
+        /// </summary>
+        /// <param name="path">The catalog path of the rules file, such as <c>/applications/Sample/Basic/Data.rul</c>.</param>
+        /// <returns>The JSON the server writes for the rules file, which has only the values that are set. It can be changed and given to <see cref="SaveRules(string, string, bool)"/>.</returns>
+        /// <exception cref="ArgumentException">The path is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request, for example because there is no file at the path, or the file is not a rules file.</exception>
+        public string GetRules( string path );
+
+        /// <summary>
+        /// Asynchronously gets a rules file of the file catalog as JSON text.
+        /// </summary>
+        /// <param name="path">The catalog path of the rules file, such as <c>/applications/Sample/Basic/Data.rul</c>.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The JSON the server writes for the rules file, which has only the values that are set. It can be changed and given to <see cref="SaveRules(string, string, bool)"/>.</returns>
+        /// <exception cref="ArgumentException">The path is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request, for example because there is no file at the path, or the file is not a rules file.</exception>
+        public Task<string> GetRulesAsync( string path, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Returns the service roles that users and groups hold directly, as <see cref="EssServiceRoleAssignment"/> objects.
         /// A user or group that holds no service role is not returned.
         /// </summary>
@@ -703,6 +722,27 @@ namespace EssSharp
         public Task<List<EssBulkResult>> ImportGroupsAsync( Stream csv, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Creates a rules file in the file catalog from a JSON file that is in the catalog.
+        /// </summary>
+        /// <param name="sourcePath">The catalog path of the JSON file, whose name ends in <c>.json</c>.</param>
+        /// <param name="destinationPath">The catalog path of the rules file to create, whose name ends in <c>.rul</c>.</param>
+        /// <param name="overwrite">(optional) Whether to replace a rules file that is already there.</param>
+        /// <exception cref="ArgumentException">A path is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request: it has no file at the source path, the file is not JSON it can read as rules, a name does not have its extension, or there is a file at the destination and it is not to be replaced.</exception>
+        public void ImportRules( string sourcePath, string destinationPath, bool overwrite = false );
+
+        /// <summary>
+        /// Asynchronously creates a rules file in the file catalog from a JSON file that is in the catalog.
+        /// </summary>
+        /// <param name="sourcePath">The catalog path of the JSON file, whose name ends in <c>.json</c>.</param>
+        /// <param name="destinationPath">The catalog path of the rules file to create, whose name ends in <c>.rul</c>.</param>
+        /// <param name="overwrite">(optional) Whether to replace a rules file that is already there.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">A path is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request: it has no file at the source path, the file is not JSON it can read as rules, a name does not have its extension, or there is a file at the destination and it is not to be replaced.</exception>
+        public Task ImportRulesAsync( string sourcePath, string destinationPath, bool overwrite = false, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Imports users from CSV, with the columns <c>id,name,email,password,role,groups</c>, such as an export from <see cref="ExportUsers()"/>
         /// with the passwords filled in. A user that exists is edited and one that does not is created; several groups in one cell are quoted and
         /// separated by commas.
@@ -745,6 +785,52 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         /// <remarks>Administrative privilege is required in order to perform this operation.</remarks>
         public Task KillSessionsAsync( string applicationName = null, string cubeName = null, string userId = null, bool disconnect = false, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Shows what a rules file makes of rows of data, without loading anything.
+        /// </summary>
+        /// <param name="rules">The rules file, as its JSON text.</param>
+        /// <param name="data">The rows of data, each a list of the values of its columns.</param>
+        /// <returns>The rows as the rules file makes them, with one column for each field the file has.</returns>
+        /// <exception cref="ArgumentNullException">The data or one of its rows is null.</exception>
+        /// <exception cref="ArgumentException">The rules are null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request. It refuses a row that has no values.</exception>
+        /// <remarks>Essbase 26.1 applied what the fields of a file do to their values, such as a prefix, a suffix and a replacement, but not the case conversion of a field, nor what rejects a record.</remarks>
+        public List<List<string>> PreviewRules( string rules, IEnumerable<IEnumerable<string>> data );
+
+        /// <summary>
+        /// Asynchronously shows what a rules file makes of rows of data, without loading anything.
+        /// </summary>
+        /// <param name="rules">The rules file, as its JSON text.</param>
+        /// <param name="data">The rows of data, each a list of the values of its columns.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The rows as the rules file makes them, with one column for each field the file has.</returns>
+        /// <exception cref="ArgumentNullException">The data or one of its rows is null.</exception>
+        /// <exception cref="ArgumentException">The rules are null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request. It refuses a row that has no values.</exception>
+        /// <remarks>Essbase 26.1 applied what the fields of a file do to their values, such as a prefix, a suffix and a replacement, but not the case conversion of a field, nor what rejects a record.</remarks>
+        public Task<List<List<string>>> PreviewRulesAsync( string rules, IEnumerable<IEnumerable<string>> data, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Saves a rules file in the file catalog.
+        /// </summary>
+        /// <param name="path">The catalog path of the rules file, such as <c>/applications/Sample/Basic/New.rul</c>. Its folder has to be there.</param>
+        /// <param name="rules">The rules file, as its JSON text.</param>
+        /// <param name="overwrite">(optional) Whether to replace a file that is already there.</param>
+        /// <exception cref="ArgumentException">The path or the rules are null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request, for example because there is a file at the path and it is not to be replaced, the folder of the path is not there, or the name has a space in it.</exception>
+        public void SaveRules( string path, string rules, bool overwrite = false );
+
+        /// <summary>
+        /// Asynchronously saves a rules file in the file catalog.
+        /// </summary>
+        /// <param name="path">The catalog path of the rules file, such as <c>/applications/Sample/Basic/New.rul</c>. Its folder has to be there.</param>
+        /// <param name="rules">The rules file, as its JSON text.</param>
+        /// <param name="overwrite">(optional) Whether to replace a file that is already there.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The path or the rules are null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request, for example because there is a file at the path and it is not to be replaced, the folder of the path is not there, or the name has a space in it.</exception>
+        public Task SaveRulesAsync( string path, string rules, bool overwrite = false, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Signs into the server and returns a user session for the connected user as an <see cref="IEssUserSession"/> object.
@@ -810,6 +896,27 @@ namespace EssSharp
         /// reported as supported until a member that needs it has thrown a <see cref="NotSupportedException"/>.
         /// </remarks>
         public Task<bool> SupportsAsync( EssFeature feature, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Asks the server what is wrong with a rules file, with the older of its two checks, which is deprecated. Use <see cref="IEssCube.VerifyRules(string)"/> instead.
+        /// </summary>
+        /// <param name="rules">The rules file, as its JSON text.</param>
+        /// <returns>What the server says is wrong, or an empty list when it says nothing.</returns>
+        /// <exception cref="ArgumentException">The rules are null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request, for example because the text is not JSON.</exception>
+        /// <remarks>Essbase 26.1 reported nothing for any JSON tried, including rules files that <see cref="IEssCube.VerifyRules(string)"/> reports errors for.</remarks>
+        public List<EssRuleError> VerifyRules( string rules );
+
+        /// <summary>
+        /// Asynchronously asks the server what is wrong with a rules file, with the older of its two checks, which is deprecated. Use <see cref="IEssCube.VerifyRules(string)"/> instead.
+        /// </summary>
+        /// <param name="rules">The rules file, as its JSON text.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>What the server says is wrong, or an empty list when it says nothing.</returns>
+        /// <exception cref="ArgumentException">The rules are null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request, for example because the text is not JSON.</exception>
+        /// <remarks>Essbase 26.1 reported nothing for any JSON tried, including rules files that <see cref="IEssCube.VerifyRules(string)"/> reports errors for.</remarks>
+        public Task<List<EssRuleError>> VerifyRulesAsync( string rules, CancellationToken cancellationToken = default );
 
         #endregion
     }

@@ -191,6 +191,11 @@ namespace EssSharp.Api
 
         /// <summary />
         public HttpStatusCode? StatusCode => _response?.StatusCode;
+
+        /// <summary>
+        /// The body of the response.
+        /// </summary>
+        internal string Content => _response?.Content;
     }
     
 }

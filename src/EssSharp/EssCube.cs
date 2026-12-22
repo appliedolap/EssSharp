@@ -359,6 +359,49 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public void CreateLoadBuffer( long bufferId, EssLoadBufferDuplicates duplicates = EssLoadBufferDuplicates.Add, EssLoadBufferIgnore ignore = EssLoadBufferIgnore.None, int resourceUsage = 0 ) =>
+            CreateLoadBufferAsync(bufferId, duplicates, ignore, resourceUsage).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task CreateLoadBufferAsync( long bufferId, EssLoadBufferDuplicates duplicates = EssLoadBufferDuplicates.Add, EssLoadBufferIgnore ignore = EssLoadBufferIgnore.None, int resourceUsage = 0, CancellationToken cancellationToken = default )
+        {
+            if (bufferId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(bufferId), bufferId, $@"A load buffer ID is greater than 0.");
+
+            if (resourceUsage is < 0 or > 100)
+                throw new ArgumentOutOfRangeException(nameof(resourceUsage), resourceUsage, $@"A resource usage is a percentage from 0 to 100.");
+
+            var method = duplicates switch
+            {
+                EssLoadBufferDuplicates.Add         => DataLoadBuffer.DuplicateAggregationMethodEnum.ADD,
+                EssLoadBufferDuplicates.AssumeEqual => DataLoadBuffer.DuplicateAggregationMethodEnum.ASSUMEEQUAL,
+                EssLoadBufferDuplicates.UseLast     => DataLoadBuffer.DuplicateAggregationMethodEnum.USELAST,
+                _                                   => throw new ArgumentOutOfRangeException(nameof(duplicates), duplicates, $@"Unknown option.")
+            };
+
+            var option = ignore switch
+            {
+                EssLoadBufferIgnore.None                 => DataLoadBuffer.LoadBufferOptionsEnum.IGNORENONE,
+                EssLoadBufferIgnore.MissingValues        => DataLoadBuffer.LoadBufferOptionsEnum.IGNOREMISSINGVALUES,
+                EssLoadBufferIgnore.ZeroValues           => DataLoadBuffer.LoadBufferOptionsEnum.IGNOREZEROVALUES,
+                EssLoadBufferIgnore.MissingAndZeroValues => DataLoadBuffer.LoadBufferOptionsEnum.IGNOREMISSINGANDZEROVALUES,
+                _                                        => throw new ArgumentOutOfRangeException(nameof(ignore), ignore, $@"Unknown option.")
+            };
+
+            try
+            {
+                var body = new DataLoadBuffer(bufferId, method, option, resourceUsage);
+
+                await GetApi<AggregateStorageLoadBuffersApi>().ASOLoadBuffersCreateBufferAsync(_application.Name, Name, body, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e)
+            {
+                throw new Exception($@"Unable to create the load buffer {bufferId} in the cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>An <see cref="IEssScript"/> object of the specified type <typeparam name="T" />.</returns>
         public T CreateScript<T>( string name, string content = null, bool saveToCube = true ) where T : class, IEssScript => CreateScriptAsync<T>(name, content, saveToCube).GetAwaiter().GetResult();
 
@@ -495,6 +538,32 @@ namespace EssSharp
             catch (Exception e)
             {
                 throw new Exception($@"Unable to delete members from cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void DestroyLoadBuffers( IEnumerable<long> bufferIds ) => DestroyLoadBuffersAsync(bufferIds).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task DestroyLoadBuffersAsync( IEnumerable<long> bufferIds, CancellationToken cancellationToken = default )
+        {
+            var ids = bufferIds?.ToList() ??
+                throw new ArgumentNullException(nameof(bufferIds), $@"Load buffer IDs are required to destroy load buffers.");
+
+            if (ids.Any(id => id <= 0))
+                throw new ArgumentOutOfRangeException(nameof(bufferIds), $@"A load buffer ID is greater than 0.");
+
+            if (ids.Count is 0)
+                return;
+
+            try
+            {
+                await GetApi<AggregateStorageLoadBuffersApi>().ASOLoadBuffersDestroyBuffersAsync(_application.Name, Name, new DestroyBuffer(ids), cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e)
+            {
+                throw new Exception($@"Unable to destroy load buffers of the cube ""{Name}"". {e.Message}", e);
             }
         }
 
@@ -912,6 +981,25 @@ namespace EssSharp
         /// 
         public Task<IEssLayout> GetGridLayoutAsync( IEssGrid layout, CancellationToken cancellationToken = default ) =>
             layout.GetGridLayoutAsync(cancellationToken: cancellationToken);
+
+        /// <inheritdoc />
+        public List<EssLoadBuffer> GetLoadBuffers() => GetLoadBuffersAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssLoadBuffer>> GetLoadBuffersAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var buffers = await GetApi<AggregateStorageLoadBuffersApi>().ASOLoadBuffersListBuffersAsync(_application.Name, Name, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                return buffers?.Items?.Select(ToEssLoadBuffer).ToList() ?? new List<EssLoadBuffer>();
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e)
+            {
+                throw new Exception($@"Unable to get the load buffers of the cube ""{Name}"". {e.Message}", e);
+            }
+        }
 
         /// <inheritdoc />
         /// <returns>An <see cref="IEssLockObject"/> object.</returns>
@@ -1558,6 +1646,30 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public void MergeDataSlices( EssSliceMergeOption option ) => MergeDataSlicesAsync(option).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task MergeDataSlicesAsync( EssSliceMergeOption option, CancellationToken cancellationToken = default )
+        {
+            var merge = option switch
+            {
+                EssSliceMergeOption.All         => MergeSilceOption.MergeOptionEnum.ALL,
+                EssSliceMergeOption.Incremental => MergeSilceOption.MergeOptionEnum.INCREMENTAL,
+                _                               => throw new ArgumentOutOfRangeException(nameof(option), option, $@"Unknown option.")
+            };
+
+            try
+            {
+                await GetApi<AggregateStorageLoadBuffersApi>().ASOLoadBuffersMergeAsync(_application.Name, Name, new MergeSilceOption(merge), cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e)
+            {
+                throw new Exception($@"Unable to merge the data slices of the cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public void Rename( string newName ) => RenameAsync(newName).GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -1586,6 +1698,64 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public IEssDataLoadStream StartDataLoadStream( string ruleFileName = null, string delimiter = null ) =>
+            StartDataLoadStreamAsync(ruleFileName, delimiter).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssDataLoadStream> StartDataLoadStreamAsync( string ruleFileName = null, string delimiter = null, CancellationToken cancellationToken = default )
+        {
+            if (ruleFileName is not null && string.IsNullOrWhiteSpace(ruleFileName))
+                throw new ArgumentException($@"A rules file name cannot be empty. Give none to load without a rules file.", nameof(ruleFileName));
+
+            if (delimiter is { Length: 0 })
+                throw new ArgumentException($@"A delimiter cannot be empty. Give none for the server's own.", nameof(delimiter));
+
+            try
+            {
+                var session  = new EssStreamSession(Configuration, Client);
+                var response = await session.RequestAsync<StreamingDataLoadApi, StreamProcessStartResponse>(api => api.DataloadStartAsync(_application.Name, Name, new DataLoadStartPayload(ruleFileName, delimiter), cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+                return new EssDataLoadStream(GetStreamId(response), session, this);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e)
+            {
+                throw new Exception($@"Unable to start a data load stream of the cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public IEssDimensionBuildStream StartDimensionBuildStream( EssRestructureOption? restructureOption = null ) =>
+            StartDimensionBuildStreamAsync(restructureOption).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssDimensionBuildStream> StartDimensionBuildStreamAsync( EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default )
+        {
+            DimBuildStartPayload.RestructureOptionEnum? option = restructureOption switch
+            {
+                null                                         => null,
+                EssRestructureOption.PRESERVE_ALL_DATA       => DimBuildStartPayload.RestructureOptionEnum.PRESERVEALLDATA,
+                EssRestructureOption.PRESERVE_NO_DATA        => DimBuildStartPayload.RestructureOptionEnum.PRESERVENODATA,
+                EssRestructureOption.PRESERVE_LEAFLEVEL_DATA => DimBuildStartPayload.RestructureOptionEnum.PRESERVELEAFLEVELDATA,
+                EssRestructureOption.PRESERVE_INPUT_DATA     => DimBuildStartPayload.RestructureOptionEnum.PRESERVEINPUTDATA,
+                _                                            => throw new ArgumentOutOfRangeException(nameof(restructureOption), restructureOption, $@"Unknown option.")
+            };
+
+            try
+            {
+                var session  = new EssStreamSession(Configuration, Client);
+                var response = await session.RequestAsync<StreamingDimensionBuildApi, StreamProcessStartResponse>(api => api.DimensionBuildStartAsync(_application.Name, Name, new DimBuildStartPayload(option), cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+                return new EssDimensionBuildStream(GetStreamId(response), session, this);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e)
+            {
+                throw new Exception($@"Unable to start a dimension build stream of the cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public void Start() => StartAsync().GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -1596,6 +1766,26 @@ namespace EssSharp
 
         /// <inheritdoc />
         public Task StopAsync( CancellationToken cancellationToken = default ) => PerformOperationAsync(CubeAction.Stop, cancellationToken);
+
+        /// <inheritdoc />
+        public List<EssRuleError> VerifyRules( string rules ) => VerifyRulesAsync(rules).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssRuleError>> VerifyRulesAsync( string rules, CancellationToken cancellationToken = default )
+        {
+            if (string.IsNullOrWhiteSpace(rules))
+                throw new ArgumentException($@"Rules are required to verify a rules file.", nameof(rules));
+
+            try
+            {
+                return await EssRulesVerification.RunAsync(() => GetApi<RulesApi>().RulesVerifyRuleAsync(_application.Name, Name, rules, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e)
+            {
+                throw new Exception($@"Unable to verify rules for the cube ""{Name}"". {e.Message}", e);
+            }
+        }
 
         #endregion
 
@@ -1766,6 +1956,30 @@ namespace EssSharp
 
             return false;
         }
+
+        /// <summary />
+        private static EssLoadBuffer ToEssLoadBuffer( DataLoadBuffer buffer ) =>
+            new EssLoadBuffer(buffer.BufferId,
+                buffer.DuplicateAggregationMethod switch
+                {
+                    DataLoadBuffer.DuplicateAggregationMethodEnum.ADD         => EssLoadBufferDuplicates.Add,
+                    DataLoadBuffer.DuplicateAggregationMethodEnum.ASSUMEEQUAL => EssLoadBufferDuplicates.AssumeEqual,
+                    DataLoadBuffer.DuplicateAggregationMethodEnum.USELAST     => EssLoadBufferDuplicates.UseLast,
+                    _                                                         => (EssLoadBufferDuplicates?)null
+                },
+                buffer.LoadBufferOptions switch
+                {
+                    DataLoadBuffer.LoadBufferOptionsEnum.IGNORENONE                 => EssLoadBufferIgnore.None,
+                    DataLoadBuffer.LoadBufferOptionsEnum.IGNOREMISSINGVALUES        => EssLoadBufferIgnore.MissingValues,
+                    DataLoadBuffer.LoadBufferOptionsEnum.IGNOREZEROVALUES           => EssLoadBufferIgnore.ZeroValues,
+                    DataLoadBuffer.LoadBufferOptionsEnum.IGNOREMISSINGANDZEROVALUES => EssLoadBufferIgnore.MissingAndZeroValues,
+                    _                                                         => (EssLoadBufferIgnore?)null
+                },
+                buffer.ResourceUsage);
+
+        /// <summary />
+        private static string GetStreamId( StreamProcessStartResponse response ) =>
+            response?.StreamId is { Length: > 0 } streamId ? streamId : throw new Exception($@"The server gave no stream ID.");
 
         #endregion
     }

@@ -12,6 +12,9 @@ using EssSharp.Api;
 using EssSharp.Client;
 using EssSharp.Model;
 
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
 namespace EssSharp
 {
     /// <summary />
@@ -1020,6 +1023,29 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public string GetRules( string path ) => GetRulesAsync(path).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<string> GetRulesAsync( string path, CancellationToken cancellationToken = default )
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                throw new ArgumentException($@"A catalog path is required to get a rules file.", nameof(path));
+
+            try
+            {
+                // The JSON is returned as the server writes it: the generated model would write a false for every boolean the server leaves out.
+                var response = await GetApi<RulesApi>().RulesGetWithHttpInfoAsync(path, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                return response.RawContent;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e)
+            {
+                throw new Exception($@"Unable to get the rules file ""{path}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>A list of <see cref="EssServiceRoleAssignment"/> objects.</returns>
         public List<EssServiceRoleAssignment> GetServiceRoleAssignments( string idPattern = null, EssPermissionType type = EssPermissionType.All, EssServerRole[] roles = null ) =>
             GetServiceRoleAssignmentsAsync(idPattern, type, roles).GetAwaiter().GetResult();
@@ -1332,6 +1358,29 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public void ImportRules( string sourcePath, string destinationPath, bool overwrite = false ) => ImportRulesAsync(sourcePath, destinationPath, overwrite).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task ImportRulesAsync( string sourcePath, string destinationPath, bool overwrite = false, CancellationToken cancellationToken = default )
+        {
+            if (string.IsNullOrWhiteSpace(sourcePath))
+                throw new ArgumentException($@"A source path is required to import a rules file.", nameof(sourcePath));
+
+            if (string.IsNullOrWhiteSpace(destinationPath))
+                throw new ArgumentException($@"A destination path is required to import a rules file.", nameof(destinationPath));
+
+            try
+            {
+                await GetApi<RulesApi>().RulesImportRuleAsync(overwrite, new FilePathDetail(to: destinationPath, from: sourcePath), cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e)
+            {
+                throw new Exception($@"Unable to import the rules file ""{destinationPath}"" from ""{sourcePath}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>A list of <see cref="EssBulkResult"/> objects, one for each user in the CSV.</returns>
         public List<EssBulkResult> ImportUsers( Stream csv ) => ImportUsersAsync(csv).GetAwaiter().GetResult();
 
@@ -1368,6 +1417,64 @@ namespace EssSharp
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to kill the active sessions on ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<List<string>> PreviewRules( string rules, IEnumerable<IEnumerable<string>> data ) => PreviewRulesAsync(rules, data).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<List<string>>> PreviewRulesAsync( string rules, IEnumerable<IEnumerable<string>> data, CancellationToken cancellationToken = default )
+        {
+            if (string.IsNullOrWhiteSpace(rules))
+                throw new ArgumentException($@"Rules are required to preview data.", nameof(rules));
+
+            var rows = data?.Select(row => row?.ToList()).ToList() ??
+                throw new ArgumentNullException(nameof(data), $@"Data is required to preview a rules file.");
+
+            if (rows.Any(row => row is null))
+                throw new ArgumentNullException(nameof(data), $@"A row of data cannot be null.");
+
+            try
+            {
+                // The rules are put into the body as they are.
+                var body = new JObject
+                {
+                    [@"data"]  = new JArray(rows.Select(row => new JArray(row.Cast<object>().ToArray()))),
+                    [@"rules"] = new JRaw(rules)
+                };
+
+                var preview = await GetApi<RulesApi>().RulesGetPreviewDataAsync(body.ToString(Formatting.None), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                return preview?.Data ?? new List<List<string>>();
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e)
+            {
+                throw new Exception($@"Unable to preview data with the rules. {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void SaveRules( string path, string rules, bool overwrite = false ) => SaveRulesAsync(path, rules, overwrite).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task SaveRulesAsync( string path, string rules, bool overwrite = false, CancellationToken cancellationToken = default )
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                throw new ArgumentException($@"A catalog path is required to save a rules file.", nameof(path));
+
+            if (string.IsNullOrWhiteSpace(rules))
+                throw new ArgumentException($@"Rules are required to save a rules file.", nameof(rules));
+
+            try
+            {
+                await GetApi<RulesApi>().RulesSaveAsync(path, overwrite, rules, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e)
+            {
+                throw new Exception($@"Unable to save the rules file ""{path}"". {e.Message}", e);
             }
         }
 
@@ -1422,6 +1529,26 @@ namespace EssSharp
         /// <inheritdoc />
         public Task<bool> SupportsAsync( EssFeature feature, CancellationToken cancellationToken = default ) =>
             FeatureSupport.SupportsAsync(feature, cancellationToken);
+
+        /// <inheritdoc />
+        public List<EssRuleError> VerifyRules( string rules ) => VerifyRulesAsync(rules).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssRuleError>> VerifyRulesAsync( string rules, CancellationToken cancellationToken = default )
+        {
+            if (string.IsNullOrWhiteSpace(rules))
+                throw new ArgumentException($@"Rules are required to verify a rules file.", nameof(rules));
+
+            try
+            {
+                return await EssRulesVerification.RunAsync(() => GetApi<RulesApi>().RulesVerifyAsync(rules, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e)
+            {
+                throw new Exception($@"Unable to verify rules. {e.Message}", e);
+            }
+        }
 
         #endregion
 

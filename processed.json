@@ -21413,12 +21413,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Rules"
+                "type": "string"
               }
             },
             "application/xml": {
               "schema": {
-                "$ref": "#/components/schemas/Rules"
+                "type": "string"
               }
             }
           },
@@ -21450,12 +21450,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RulePreviewInput"
+                "type": "string"
               }
             },
             "application/xml": {
               "schema": {
-                "$ref": "#/components/schemas/RulePreviewInput"
+                "type": "string"
               }
             }
           },
@@ -21547,12 +21547,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Rules"
+                "type": "string"
               }
             },
             "application/xml": {
               "schema": {
-                "$ref": "#/components/schemas/Rules"
+                "type": "string"
               }
             }
           },
@@ -21614,12 +21614,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Rules"
+                "type": "string"
               }
             },
             "application/xml": {
               "schema": {
-                "$ref": "#/components/schemas/Rules"
+                "type": "string"
               }
             }
           },
