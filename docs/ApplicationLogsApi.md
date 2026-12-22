@@ -109,7 +109,7 @@ catch (ApiException e)
 
 <a id="applicationlogsdownloadapplogfiles"></a>
 # **ApplicationLogsDownloadAppLogFiles**
-> Link ApplicationLogsDownloadAppLogFiles (string applicationName)
+> Object ApplicationLogsDownloadAppLogFiles (string applicationName)
 
 Download Application Logs
 
@@ -143,7 +143,7 @@ namespace Example
             try
             {
                 // Download Application Logs
-                Link result = apiInstance.ApplicationLogsDownloadAppLogFiles(applicationName);
+                Object result = apiInstance.ApplicationLogsDownloadAppLogFiles(applicationName);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -164,7 +164,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Download Application Logs
-    ApiResponse<Link> response = apiInstance.ApplicationLogsDownloadAppLogFilesWithHttpInfo(applicationName);
+    ApiResponse<Object> response = apiInstance.ApplicationLogsDownloadAppLogFilesWithHttpInfo(applicationName);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -185,7 +185,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**Link**](Link.md)
+**Object**
 
 ### Authorization
 

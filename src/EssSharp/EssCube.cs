@@ -122,6 +122,27 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public void AddSandboxMembers( int? size = null ) => AddSandboxMembersAsync(size).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task AddSandboxMembersAsync( int? size = null, CancellationToken cancellationToken = default )
+        {
+            var body = ToSandboxRequest(size);
+
+            try
+            {
+                var api = GetApi<SandboxDimensionApi>();
+
+                await api.SandboxDimensionAddMembersAsync(_application.Name, Name, body, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to add sandbox members to cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public IEssJob BuildDimensionOnCube( EssJobBuildDimensionOptions options ) => BuildDimensionOnCubeAsync(options).GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -339,6 +360,38 @@ namespace EssSharp
         public IEssLockObject CreateLockObject( EssLockOptions lockOptions ) => CreateLockObjectAsync(lockOptions).GetAwaiter().GetResult();
 
         /// <inheritdoc />
+        public IEssDrillthroughReport CreateDrillthroughReport( EssDrillthroughDetails details ) => CreateDrillthroughReportAsync(details).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssDrillthroughReport> CreateDrillthroughReportAsync( EssDrillthroughDetails details, CancellationToken cancellationToken = default )
+        {
+            if ( details is null )
+                throw new ArgumentNullException(nameof(details), "A definition is required to create a drill-through report.");
+
+            if ( string.IsNullOrWhiteSpace(details.Name) )
+                throw new ArgumentException("A name is required to create a drill-through report.", nameof(details));
+
+            var definition = details.ToModelBean(details.Name);
+
+            try
+            {
+                var api = GetApi<DrillThroughReportsApi>();
+
+                if ( await api.DrillThroughReportsCreateAsync(_application.Name, Name, definition, 0, cancellationToken).ConfigureAwait(false) is not { } created )
+                    throw new Exception("Received an empty or invalid response.");
+
+                created.Name ??= definition.Name;
+
+                return new EssDrillthroughReport(created, this);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create drill-through report ""{details.Name}"" in cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns><see cref="IEssLockObject"/></returns>
         public async Task<IEssLockObject> CreateLockObjectAsync( EssLockOptions lockOptions, CancellationToken cancellationToken = default )
         {
@@ -355,6 +408,27 @@ namespace EssSharp
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to lock object {lockOptions.LockObjectName} on cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void CreateSandbox( int? size = null ) => CreateSandboxAsync(size).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task CreateSandboxAsync( int? size = null, CancellationToken cancellationToken = default )
+        {
+            var body = ToSandboxRequest(size);
+
+            try
+            {
+                var api = GetApi<SandboxDimensionApi>();
+
+                await api.SandboxDimensionCreateAsync(_application.Name, Name, body, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create the sandbox dimension of cube ""{Name}"". {e.Message}", e);
             }
         }
 
@@ -495,6 +569,25 @@ namespace EssSharp
             catch (Exception e)
             {
                 throw new Exception($@"Unable to delete members from cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void DeleteSandbox() => DeleteSandboxAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task DeleteSandboxAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<SandboxDimensionApi>();
+
+                await api.SandboxDimensionDeleteAsync(_application.Name, Name, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to delete the sandbox dimension of cube ""{Name}"". {e.Message}", e);
             }
         }
 
@@ -724,6 +817,28 @@ namespace EssSharp
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to get Active Alias for cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public string GetAuditData( long? fetchCount = null ) => GetAuditDataAsync(fetchCount).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<string> GetAuditDataAsync( long? fetchCount = null, CancellationToken cancellationToken = default )
+        {
+            if ( fetchCount is < 1 )
+                throw new ArgumentOutOfRangeException(nameof(fetchCount), fetchCount, "A number of records to get must be at least 1.");
+
+            try
+            {
+                var api = GetApi<AuditTrailApi>();
+
+                return await api.AuditTrailGetDataAuditAsync(_application.Name, Name, fetchCount, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the audit trail of cube ""{Name}"". {e.Message}", e);
             }
         }
 
@@ -1250,6 +1365,28 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public List<EssLink> GetLockLinks() => GetLockLinksAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssLink>> GetLockLinksAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<LocksApi>();
+
+                if ( await api.LocksGetLocksAsync(_application.Name, Name, 0, cancellationToken).ConfigureAwait(false) is not { } locks )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return locks.Links.ToEssSharpLinks();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the lock links of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public EssOutlineSettings GetOutlineSettings() => GetOutlineSettingsAsync().GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -1268,6 +1405,50 @@ namespace EssSharp
             catch (Exception e)
             {
                 throw new Exception($@"Unable to get the outline settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public string GetPivotDimension() => GetPivotDimensionAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<string> GetPivotDimensionAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<OutlineViewerApi>();
+
+                var name = await api.OutlineGetPivotDimensionAsync(_application.Name, Name, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                // A member name has no quotation marks, so any around it are those of a JSON string.
+                return name?.Trim().Trim('"');
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the pivot dimension of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssSandboxDetails GetSandbox() => GetSandboxAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssSandboxDetails> GetSandboxAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<SandboxDimensionApi>();
+
+                if ( await api.SandboxDimensionGetAsync(_application.Name, Name, 0, cancellationToken).ConfigureAwait(false) is not { } sandbox )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return new EssSandboxDetails(sandbox.Total, sandbox.Available, sandbox.Assigned);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the sandbox dimension of cube ""{Name}"". {e.Message}", e);
             }
         }
 
@@ -1558,6 +1739,25 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public void PurgeAuditData( DateTimeOffset olderThan ) => PurgeAuditDataAsync(olderThan).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task PurgeAuditDataAsync( DateTimeOffset olderThan, CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<AuditTrailApi>();
+
+                await api.AuditTrailPurgeAsync(_application.Name, Name, olderThan.ToUnixTimeMilliseconds(), 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to delete records from the audit trail of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public void Rename( string newName ) => RenameAsync(newName).GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -1669,6 +1869,20 @@ namespace EssSharp
 
         /// <summary />
         private enum CubeAction { Start, Stop }
+
+        /// <summary>
+        /// Returns the body of a request that creates a sandbox or adds members to one: none for a size that is left to the server.
+        /// </summary>
+        /// <param name="size">The number of sandbox members, if one is given.</param>
+        /// <exception cref="ArgumentOutOfRangeException">The size is less than 1.</exception>
+        private static SandboxRequestPayload ToSandboxRequest( int? size )
+        {
+            // The server fails a smaller size, and leaves a dimension build unfinished that stops every later one.
+            if ( size is < 1 )
+                throw new ArgumentOutOfRangeException(nameof(size), size, "A number of sandbox members must be at least 1.");
+
+            return size is { } count ? new SandboxRequestPayload(count) : null;
+        }
 
         /// <summary>
         /// Starts or stops the cube, which the server does before it answers, and then reads the status the server has left it in.

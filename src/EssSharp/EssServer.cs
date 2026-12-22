@@ -1417,6 +1417,303 @@ namespace EssSharp
             FeatureSupport.GetSecurityModeAsync(cancellationToken);
 
         /// <inheritdoc />
+        public List<EssLink> GetLogLinks( string serverType = null ) => GetLogLinksAsync(serverType).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssLink>> GetLogLinksAsync( string serverType = null, CancellationToken cancellationToken = default )
+        {
+            if ( serverType is not null && string.IsNullOrWhiteSpace(serverType) )
+                throw new ArgumentException("A type of server to get the log links of is not blank.", nameof(serverType));
+
+            try
+            {
+                var api = GetApi<ServerLogsApi>();
+
+                var links = serverType is null
+                    ? await api.ServerLogsGetServerLogLinksAsync(0, cancellationToken).ConfigureAwait(false)
+                    : await api.ServerLogsDownloadServerLogFilesAsync(serverType, 0, cancellationToken).ConfigureAwait(false);
+
+                return LinkExtensions.ReadLinks(links);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the server's log links. {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public Stream DownloadLogFiles( string serverType ) => DownloadLogFilesAsync(serverType).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<Stream> DownloadLogFilesAsync( string serverType, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(serverType) )
+                throw new ArgumentException("A type of server is required to download its log files.", nameof(serverType));
+
+            try
+            {
+                var api = GetApi<ServerLogsApi>();
+
+                return await api.ServerLogsDownloadAllLogFilesAsync(serverType, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to download the log files of server type ""{serverType}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public Stream DownloadLatestLogFile( string serverType ) => DownloadLatestLogFileAsync(serverType).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<Stream> DownloadLatestLogFileAsync( string serverType, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(serverType) )
+                throw new ArgumentException("A type of server is required to download its latest log file.", nameof(serverType));
+
+            try
+            {
+                var api = GetApi<ServerLogsApi>();
+
+                return await api.ServerLogsDownloadLatestLogFileAsync(serverType, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to download the latest log file of server type ""{serverType}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public Stream DownloadFilteredLogs( EssServerLogFilter filter = null ) => DownloadFilteredLogsAsync(filter).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<Stream> DownloadFilteredLogsAsync( EssServerLogFilter filter = null, CancellationToken cancellationToken = default )
+        {
+            if ( filter?.Tail is < 1 )
+                throw new ArgumentOutOfRangeException(nameof(filter), filter.Tail, "A number of log records to return must be at least 1.");
+
+            try
+            {
+                var api = GetApi<ServerLogsApi>();
+
+                return await api.ServerLogsStreamAsync(
+                    msgtype:           filter?.MessageTypes,
+                    user:              filter?.UserId,
+                    after:             filter?.After?.ToUnixTimeMilliseconds(),
+                    before:            filter?.Before?.ToUnixTimeMilliseconds(),
+                    tail:              filter?.Tail,
+                    filetype:          filter?.FileTypes,
+                    application:       filter?.ApplicationNames,
+                    contains:          filter?.Contains,
+                    details:           filter?.IncludeDetails,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to download the server's filtered logs. {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<EssLink> GetPreferenceLinks() => GetPreferenceLinksAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssLink>> GetPreferenceLinksAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<PreferencesApi>();
+
+                var response = await api.PreferencesGetWithHttpInfoAsync(0, cancellationToken).ConfigureAwait(false);
+
+                return LinkExtensions.ReadLinks(response?.Data);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the preference links. {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<EssDatabaseSize> GetDatabaseSizes() => GetDatabaseSizesAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssDatabaseSize>> GetDatabaseSizesAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSizeStatisticsApi>();
+
+                if ( await api.DatabaseSizeStatisticsGetDBSizesAsync(0, cancellationToken).ConfigureAwait(false) is not { } sizes )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return sizes.Items?.Select(size => new EssDatabaseSize(size.Name, size.PageSize, size.IndexSize)).ToList() ?? new List<EssDatabaseSize>();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the database sizes. {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public string GetEssbaseConfiguration() => GetEssbaseConfigurationAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<string> GetEssbaseConfigurationAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<EssbaseConfigurationApi>();
+
+                return await api.EssbaseConfigurationGetAsync(0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the server's configuration. {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<EssRoleSet> GetRoles( EssRoleType? type = null ) => GetRolesAsync(type).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssRoleSet>> GetRolesAsync( EssRoleType? type = null, CancellationToken cancellationToken = default )
+        {
+            if ( type is { } given && !Enum.IsDefined(typeof(EssRoleType), given) )
+                throw new ArgumentOutOfRangeException(nameof(type), type, "The type of role is not known.");
+
+            try
+            {
+                var api = GetApi<RolesApi>();
+
+                if ( await api.RolesGetRolesAsync(type?.ToString().ToLowerInvariant(), 0, cancellationToken).ConfigureAwait(false) is not { } roles )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return roles.Items?.Select(set => new EssRoleSet((EssRoleType)Enum.Parse(typeof(EssRoleType), set.Type, ignoreCase: true), set.Roles, set.DefaultRole)).ToList() ?? new List<EssRoleSet>();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the roles. {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssJobStatistics GetJobStatistics( string userId ) => GetJobStatisticsAsync(userId).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssJobStatistics> GetJobStatisticsAsync( string userId, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(userId) )
+                throw new ArgumentException("A user ID is required to get job statistics.", nameof(userId));
+
+            try
+            {
+                var api = GetApi<JobsApi>();
+
+                if ( await api.JobsGetJobStatisticsAsync(userId, 0, cancellationToken).ConfigureAwait(false) is not { } statistics )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return new EssJobStatistics(statistics.SuccesCt, statistics.ErrCt, statistics.WarningCt, statistics.RunningCt);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the job statistics of user ""{userId}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void PurgeJobs( EssJobPurgeOptions options ) => PurgeJobsAsync(options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task PurgeJobsAsync( EssJobPurgeOptions options, CancellationToken cancellationToken = default )
+        {
+            if ( options is null )
+                throw new ArgumentNullException(nameof(options), "Options are required to purge jobs.");
+
+            var application = options.ApplicationName;
+            var cube        = options.CubeName;
+            var jobType     = options.JobType?.ToModelEnum().ToMemberValue();
+
+            // A purge cannot be undone, so nothing is left out of it, or left to the server to make sense of.
+            if ( application is not null && string.IsNullOrWhiteSpace(application) )
+                throw new ArgumentException("The application name is blank. Leave it null to name no application.", nameof(options));
+
+            if ( cube is not null && string.IsNullOrWhiteSpace(cube) )
+                throw new ArgumentException("The cube name is blank. Leave it null to name no cube.", nameof(options));
+
+            if ( cube is not null && application is null )
+                throw new ArgumentException("A cube name needs the name of its application.", nameof(options));
+
+            if ( options.From is null != options.To is null )
+                throw new ArgumentException("The start and the end of a range of time are given together.", nameof(options));
+
+            int? status = options.Status switch
+            {
+                null                               => null,
+                EssJobStatus.InProgress            => 100,
+                EssJobStatus.Completed             => 200,
+                EssJobStatus.CompletedWithWarnings => 300,
+                EssJobStatus.Failed                => 400,
+                _                                  => throw new ArgumentException($@"Jobs cannot be purged by the status {options.Status}.", nameof(options))
+            };
+
+            // A purge that names nothing would be left to the server to read, which might take it for every job.
+            if ( options.OlderThan is null && options.From is null && options.To is null && application is null && cube is null && jobType is null && status is null )
+                throw new ArgumentException("At least one option is required to purge jobs.", nameof(options));
+
+            try
+            {
+                var api = GetApi<JobsApi>();
+
+                await api.JobsPurgeAsync(options.OlderThan?.ToUnixTimeMilliseconds(), options.From?.ToUnixTimeMilliseconds(), options.To?.ToUnixTimeMilliseconds(),
+                    application, cube, jobType, status, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to purge jobs. {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void ChangePassword( string currentPassword, string newPassword ) => ChangePasswordAsync(currentPassword, newPassword).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task ChangePasswordAsync( string currentPassword, string newPassword, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(currentPassword) )
+                throw new ArgumentException("The current password is required to change a password.", nameof(currentPassword));
+
+            if ( string.IsNullOrWhiteSpace(newPassword) )
+                throw new ArgumentException("A new password is required to change a password.", nameof(newPassword));
+
+            try
+            {
+                var api = GetApi<UserSessionApi>();
+
+                await api.UserSessionResetPasswordAsync(new ResetPasswordBean(oldPassword: currentPassword, newPassword: newPassword), 0, cancellationToken).ConfigureAwait(false);
+
+                // The objects of this server share its configuration, so they all sign in with the new password from here.
+                if ( string.Equals(Configuration.Password, currentPassword, StringComparison.Ordinal) )
+                    Configuration.Password = newPassword;
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to change the password of user ""{Configuration.Username}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public bool Supports( EssFeature feature ) => SupportsAsync(feature).GetAwaiter().GetResult();
 
         /// <inheritdoc />

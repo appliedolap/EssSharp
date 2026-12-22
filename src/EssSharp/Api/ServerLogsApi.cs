@@ -16,7 +16,6 @@ using System.Net;
 using System.Net.Mime;
 using EssSharp.Client;
 using EssSharp.Client.Auth;
-using EssSharp.Model;
 
 namespace EssSharp.Api
 {
@@ -36,8 +35,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void ServerLogsDownloadAllLogFiles(string serverType, int operationIndex = 0);
+        /// <returns>System.IO.Stream</returns>
+        System.IO.Stream ServerLogsDownloadAllLogFiles(string serverType, int operationIndex = 0);
 
         /// <summary>
         /// Download All Logs
@@ -48,8 +47,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> ServerLogsDownloadAllLogFilesWithHttpInfo(string serverType, int operationIndex = 0);
+        /// <returns>ApiResponse of System.IO.Stream</returns>
+        ApiResponse<System.IO.Stream> ServerLogsDownloadAllLogFilesWithHttpInfo(string serverType, int operationIndex = 0);
         /// <summary>
         /// Download Latest Log
         /// </summary>
@@ -59,8 +58,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void ServerLogsDownloadLatestLogFile(string serverType, int operationIndex = 0);
+        /// <returns>System.IO.Stream</returns>
+        System.IO.Stream ServerLogsDownloadLatestLogFile(string serverType, int operationIndex = 0);
 
         /// <summary>
         /// Download Latest Log
@@ -71,8 +70,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> ServerLogsDownloadLatestLogFileWithHttpInfo(string serverType, int operationIndex = 0);
+        /// <returns>ApiResponse of System.IO.Stream</returns>
+        ApiResponse<System.IO.Stream> ServerLogsDownloadLatestLogFileWithHttpInfo(string serverType, int operationIndex = 0);
         /// <summary>
         /// Download Logs for Server Type
         /// </summary>
@@ -82,8 +81,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="serverType">&lt;p&gt;Server type.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>Link</returns>
-        Link ServerLogsDownloadServerLogFiles(string serverType, int operationIndex = 0);
+        /// <returns>Object</returns>
+        Object ServerLogsDownloadServerLogFiles(string serverType, int operationIndex = 0);
 
         /// <summary>
         /// Download Logs for Server Type
@@ -94,8 +93,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="serverType">&lt;p&gt;Server type.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Link</returns>
-        ApiResponse<Link> ServerLogsDownloadServerLogFilesWithHttpInfo(string serverType, int operationIndex = 0);
+        /// <returns>ApiResponse of Object</returns>
+        ApiResponse<Object> ServerLogsDownloadServerLogFilesWithHttpInfo(string serverType, int operationIndex = 0);
         /// <summary>
         /// Get All Server Types
         /// </summary>
@@ -104,8 +103,8 @@ namespace EssSharp.Api
         /// </remarks>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>Link</returns>
-        Link ServerLogsGetServerLogLinks(int operationIndex = 0);
+        /// <returns>Object</returns>
+        Object ServerLogsGetServerLogLinks(int operationIndex = 0);
 
         /// <summary>
         /// Get All Server Types
@@ -115,8 +114,8 @@ namespace EssSharp.Api
         /// </remarks>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Link</returns>
-        ApiResponse<Link> ServerLogsGetServerLogLinksWithHttpInfo(int operationIndex = 0);
+        /// <returns>ApiResponse of Object</returns>
+        ApiResponse<Object> ServerLogsGetServerLogLinksWithHttpInfo(int operationIndex = 0);
         /// <summary>
         /// Return Filtered Logs
         /// </summary>
@@ -134,8 +133,8 @@ namespace EssSharp.Api
         /// <param name="contains">&lt;p&gt;Check if message contains this value.&lt;/p&gt; (optional)</param>
         /// <param name="details">&lt;p&gt;Include supporting details in the response.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void ServerLogsStream(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0);
+        /// <returns>System.IO.Stream</returns>
+        System.IO.Stream ServerLogsStream(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0);
 
         /// <summary>
         /// Return Filtered Logs
@@ -154,8 +153,8 @@ namespace EssSharp.Api
         /// <param name="contains">&lt;p&gt;Check if message contains this value.&lt;/p&gt; (optional)</param>
         /// <param name="details">&lt;p&gt;Include supporting details in the response.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> ServerLogsStreamWithHttpInfo(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0);
+        /// <returns>ApiResponse of System.IO.Stream</returns>
+        ApiResponse<System.IO.Stream> ServerLogsStreamWithHttpInfo(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0);
         #endregion Synchronous Operations
     }
 
@@ -175,8 +174,8 @@ namespace EssSharp.Api
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task ServerLogsDownloadAllLogFilesAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of System.IO.Stream</returns>
+        System.Threading.Tasks.Task<System.IO.Stream> ServerLogsDownloadAllLogFilesAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Download All Logs
@@ -188,8 +187,8 @@ namespace EssSharp.Api
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> ServerLogsDownloadAllLogFilesWithHttpInfoAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (System.IO.Stream)</returns>
+        System.Threading.Tasks.Task<ApiResponse<System.IO.Stream>> ServerLogsDownloadAllLogFilesWithHttpInfoAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Download Latest Log
         /// </summary>
@@ -200,8 +199,8 @@ namespace EssSharp.Api
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task ServerLogsDownloadLatestLogFileAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of System.IO.Stream</returns>
+        System.Threading.Tasks.Task<System.IO.Stream> ServerLogsDownloadLatestLogFileAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Download Latest Log
@@ -213,8 +212,8 @@ namespace EssSharp.Api
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> ServerLogsDownloadLatestLogFileWithHttpInfoAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (System.IO.Stream)</returns>
+        System.Threading.Tasks.Task<ApiResponse<System.IO.Stream>> ServerLogsDownloadLatestLogFileWithHttpInfoAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Download Logs for Server Type
         /// </summary>
@@ -225,8 +224,8 @@ namespace EssSharp.Api
         /// <param name="serverType">&lt;p&gt;Server type.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of Link</returns>
-        System.Threading.Tasks.Task<Link> ServerLogsDownloadServerLogFilesAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of Object</returns>
+        System.Threading.Tasks.Task<Object> ServerLogsDownloadServerLogFilesAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Download Logs for Server Type
@@ -238,8 +237,8 @@ namespace EssSharp.Api
         /// <param name="serverType">&lt;p&gt;Server type.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (Link)</returns>
-        System.Threading.Tasks.Task<ApiResponse<Link>> ServerLogsDownloadServerLogFilesWithHttpInfoAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (Object)</returns>
+        System.Threading.Tasks.Task<ApiResponse<Object>> ServerLogsDownloadServerLogFilesWithHttpInfoAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get All Server Types
         /// </summary>
@@ -249,8 +248,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of Link</returns>
-        System.Threading.Tasks.Task<Link> ServerLogsGetServerLogLinksAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of Object</returns>
+        System.Threading.Tasks.Task<Object> ServerLogsGetServerLogLinksAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get All Server Types
@@ -261,8 +260,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (Link)</returns>
-        System.Threading.Tasks.Task<ApiResponse<Link>> ServerLogsGetServerLogLinksWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (Object)</returns>
+        System.Threading.Tasks.Task<ApiResponse<Object>> ServerLogsGetServerLogLinksWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Return Filtered Logs
         /// </summary>
@@ -281,8 +280,8 @@ namespace EssSharp.Api
         /// <param name="details">&lt;p&gt;Include supporting details in the response.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task ServerLogsStreamAsync(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of System.IO.Stream</returns>
+        System.Threading.Tasks.Task<System.IO.Stream> ServerLogsStreamAsync(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Return Filtered Logs
@@ -302,8 +301,8 @@ namespace EssSharp.Api
         /// <param name="details">&lt;p&gt;Include supporting details in the response.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> ServerLogsStreamWithHttpInfoAsync(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (System.IO.Stream)</returns>
+        System.Threading.Tasks.Task<ApiResponse<System.IO.Stream>> ServerLogsStreamWithHttpInfoAsync(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         #endregion Asynchronous Operations
     }
 
@@ -430,10 +429,11 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void ServerLogsDownloadAllLogFiles(string serverType, int operationIndex = 0)
+        /// <returns>System.IO.Stream</returns>
+        public System.IO.Stream ServerLogsDownloadAllLogFiles(string serverType, int operationIndex = 0)
         {
-            ServerLogsDownloadAllLogFilesWithHttpInfo(serverType);
+            EssSharp.Client.ApiResponse<System.IO.Stream> localVarResponse = ServerLogsDownloadAllLogFilesWithHttpInfo(serverType);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -442,8 +442,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> ServerLogsDownloadAllLogFilesWithHttpInfo(string serverType, int operationIndex = 0)
+        /// <returns>ApiResponse of System.IO.Stream</returns>
+        public EssSharp.Client.ApiResponse<System.IO.Stream> ServerLogsDownloadAllLogFilesWithHttpInfo(string serverType, int operationIndex = 0)
         {
             // verify the required parameter 'serverType' is set
             if (serverType == null)
@@ -458,6 +458,8 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/zip",
+                "application/octet-stream"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -502,7 +504,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Object>("/logs/{serverType}/all", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<System.IO.Stream>("/logs/{serverType}/all", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("ServerLogsDownloadAllLogFiles", localVarResponse);
@@ -522,10 +524,11 @@ namespace EssSharp.Api
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task ServerLogsDownloadAllLogFilesAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of System.IO.Stream</returns>
+        public async System.Threading.Tasks.Task<System.IO.Stream> ServerLogsDownloadAllLogFilesAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await ServerLogsDownloadAllLogFilesWithHttpInfoAsync(serverType, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<System.IO.Stream> localVarResponse = await ServerLogsDownloadAllLogFilesWithHttpInfoAsync(serverType, operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -535,8 +538,8 @@ namespace EssSharp.Api
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> ServerLogsDownloadAllLogFilesWithHttpInfoAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (System.IO.Stream)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<System.IO.Stream>> ServerLogsDownloadAllLogFilesWithHttpInfoAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'serverType' is set
             if (serverType == null)
@@ -552,6 +555,8 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/zip",
+                "application/octet-stream"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -595,7 +600,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/logs/{serverType}/all", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<System.IO.Stream>("/logs/{serverType}/all", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -615,10 +620,11 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void ServerLogsDownloadLatestLogFile(string serverType, int operationIndex = 0)
+        /// <returns>System.IO.Stream</returns>
+        public System.IO.Stream ServerLogsDownloadLatestLogFile(string serverType, int operationIndex = 0)
         {
-            ServerLogsDownloadLatestLogFileWithHttpInfo(serverType);
+            EssSharp.Client.ApiResponse<System.IO.Stream> localVarResponse = ServerLogsDownloadLatestLogFileWithHttpInfo(serverType);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -627,8 +633,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> ServerLogsDownloadLatestLogFileWithHttpInfo(string serverType, int operationIndex = 0)
+        /// <returns>ApiResponse of System.IO.Stream</returns>
+        public EssSharp.Client.ApiResponse<System.IO.Stream> ServerLogsDownloadLatestLogFileWithHttpInfo(string serverType, int operationIndex = 0)
         {
             // verify the required parameter 'serverType' is set
             if (serverType == null)
@@ -643,6 +649,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -687,7 +694,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Object>("/logs/{serverType}/latest", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<System.IO.Stream>("/logs/{serverType}/latest", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("ServerLogsDownloadLatestLogFile", localVarResponse);
@@ -707,10 +714,11 @@ namespace EssSharp.Api
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task ServerLogsDownloadLatestLogFileAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of System.IO.Stream</returns>
+        public async System.Threading.Tasks.Task<System.IO.Stream> ServerLogsDownloadLatestLogFileAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await ServerLogsDownloadLatestLogFileWithHttpInfoAsync(serverType, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<System.IO.Stream> localVarResponse = await ServerLogsDownloadLatestLogFileWithHttpInfoAsync(serverType, operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -720,8 +728,8 @@ namespace EssSharp.Api
         /// <param name="serverType">Server type</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> ServerLogsDownloadLatestLogFileWithHttpInfoAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (System.IO.Stream)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<System.IO.Stream>> ServerLogsDownloadLatestLogFileWithHttpInfoAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'serverType' is set
             if (serverType == null)
@@ -737,6 +745,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -780,7 +789,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/logs/{serverType}/latest", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<System.IO.Stream>("/logs/{serverType}/latest", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -800,10 +809,10 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="serverType">&lt;p&gt;Server type.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>Link</returns>
-        public Link ServerLogsDownloadServerLogFiles(string serverType, int operationIndex = 0)
+        /// <returns>Object</returns>
+        public Object ServerLogsDownloadServerLogFiles(string serverType, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<Link> localVarResponse = ServerLogsDownloadServerLogFilesWithHttpInfo(serverType);
+            EssSharp.Client.ApiResponse<Object> localVarResponse = ServerLogsDownloadServerLogFilesWithHttpInfo(serverType);
             return localVarResponse.Data;
         }
 
@@ -813,8 +822,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="serverType">&lt;p&gt;Server type.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Link</returns>
-        public EssSharp.Client.ApiResponse<Link> ServerLogsDownloadServerLogFilesWithHttpInfo(string serverType, int operationIndex = 0)
+        /// <returns>ApiResponse of Object</returns>
+        public EssSharp.Client.ApiResponse<Object> ServerLogsDownloadServerLogFilesWithHttpInfo(string serverType, int operationIndex = 0)
         {
             // verify the required parameter 'serverType' is set
             if (serverType == null)
@@ -875,7 +884,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Link>("/logs/{serverType}", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<Object>("/logs/{serverType}", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("ServerLogsDownloadServerLogFiles", localVarResponse);
@@ -895,10 +904,10 @@ namespace EssSharp.Api
         /// <param name="serverType">&lt;p&gt;Server type.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of Link</returns>
-        public async System.Threading.Tasks.Task<Link> ServerLogsDownloadServerLogFilesAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of Object</returns>
+        public async System.Threading.Tasks.Task<Object> ServerLogsDownloadServerLogFilesAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<Link> localVarResponse = await ServerLogsDownloadServerLogFilesWithHttpInfoAsync(serverType, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<Object> localVarResponse = await ServerLogsDownloadServerLogFilesWithHttpInfoAsync(serverType, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -909,8 +918,8 @@ namespace EssSharp.Api
         /// <param name="serverType">&lt;p&gt;Server type.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (Link)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Link>> ServerLogsDownloadServerLogFilesWithHttpInfoAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (Object)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> ServerLogsDownloadServerLogFilesWithHttpInfoAsync(string serverType, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'serverType' is set
             if (serverType == null)
@@ -971,7 +980,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Link>("/logs/{serverType}", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/logs/{serverType}", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -990,10 +999,10 @@ namespace EssSharp.Api
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>Link</returns>
-        public Link ServerLogsGetServerLogLinks(int operationIndex = 0)
+        /// <returns>Object</returns>
+        public Object ServerLogsGetServerLogLinks(int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<Link> localVarResponse = ServerLogsGetServerLogLinksWithHttpInfo();
+            EssSharp.Client.ApiResponse<Object> localVarResponse = ServerLogsGetServerLogLinksWithHttpInfo();
             return localVarResponse.Data;
         }
 
@@ -1002,8 +1011,8 @@ namespace EssSharp.Api
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Link</returns>
-        public EssSharp.Client.ApiResponse<Link> ServerLogsGetServerLogLinksWithHttpInfo(int operationIndex = 0)
+        /// <returns>ApiResponse of Object</returns>
+        public EssSharp.Client.ApiResponse<Object> ServerLogsGetServerLogLinksWithHttpInfo(int operationIndex = 0)
         {
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
@@ -1057,7 +1066,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Link>("/logs", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<Object>("/logs", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("ServerLogsGetServerLogLinks", localVarResponse);
@@ -1076,10 +1085,10 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of Link</returns>
-        public async System.Threading.Tasks.Task<Link> ServerLogsGetServerLogLinksAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of Object</returns>
+        public async System.Threading.Tasks.Task<Object> ServerLogsGetServerLogLinksAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<Link> localVarResponse = await ServerLogsGetServerLogLinksWithHttpInfoAsync(operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<Object> localVarResponse = await ServerLogsGetServerLogLinksWithHttpInfoAsync(operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -1089,8 +1098,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (Link)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Link>> ServerLogsGetServerLogLinksWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (Object)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> ServerLogsGetServerLogLinksWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
@@ -1144,7 +1153,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Link>("/logs", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/logs", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -1172,10 +1181,11 @@ namespace EssSharp.Api
         /// <param name="contains">&lt;p&gt;Check if message contains this value.&lt;/p&gt; (optional)</param>
         /// <param name="details">&lt;p&gt;Include supporting details in the response.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void ServerLogsStream(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0)
+        /// <returns>System.IO.Stream</returns>
+        public System.IO.Stream ServerLogsStream(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0)
         {
-            ServerLogsStreamWithHttpInfo(msgtype, user, after, before, tail, filetype, application, contains, details);
+            EssSharp.Client.ApiResponse<System.IO.Stream> localVarResponse = ServerLogsStreamWithHttpInfo(msgtype, user, after, before, tail, filetype, application, contains, details);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -1192,8 +1202,8 @@ namespace EssSharp.Api
         /// <param name="contains">&lt;p&gt;Check if message contains this value.&lt;/p&gt; (optional)</param>
         /// <param name="details">&lt;p&gt;Include supporting details in the response.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> ServerLogsStreamWithHttpInfo(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0)
+        /// <returns>ApiResponse of System.IO.Stream</returns>
+        public EssSharp.Client.ApiResponse<System.IO.Stream> ServerLogsStreamWithHttpInfo(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0)
         {
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
@@ -1202,6 +1212,9 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream",
+                "application/json;charset=UTF-8",
+                "text/plain"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -1281,7 +1294,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Object>("/logs/stream", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<System.IO.Stream>("/logs/stream", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("ServerLogsStream", localVarResponse);
@@ -1309,10 +1322,11 @@ namespace EssSharp.Api
         /// <param name="details">&lt;p&gt;Include supporting details in the response.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task ServerLogsStreamAsync(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of System.IO.Stream</returns>
+        public async System.Threading.Tasks.Task<System.IO.Stream> ServerLogsStreamAsync(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await ServerLogsStreamWithHttpInfoAsync(msgtype, user, after, before, tail, filetype, application, contains, details, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<System.IO.Stream> localVarResponse = await ServerLogsStreamWithHttpInfoAsync(msgtype, user, after, before, tail, filetype, application, contains, details, operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -1330,8 +1344,8 @@ namespace EssSharp.Api
         /// <param name="details">&lt;p&gt;Include supporting details in the response.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> ServerLogsStreamWithHttpInfoAsync(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (System.IO.Stream)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<System.IO.Stream>> ServerLogsStreamWithHttpInfoAsync(List<string> msgtype = default, string user = default, long? after = default, long? before = default, int? tail = default, List<string> filetype = default, List<string> application = default, string contains = default, bool? details = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
@@ -1341,6 +1355,9 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream",
+                "application/json;charset=UTF-8",
+                "text/plain"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -1419,7 +1436,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/logs/stream", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<System.IO.Stream>("/logs/stream", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {

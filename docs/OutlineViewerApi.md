@@ -224,7 +224,7 @@ catch (ApiException e)
 
 <a id="outlinegetdescendantscount"></a>
 # **OutlineGetDescendantsCount**
-> int OutlineGetDescendantsCount (string app, string cube, string memberUniqueName, string connection = null, string applicationNameForConnection = null)
+> string OutlineGetDescendantsCount (string app, string cube, string memberUniqueName, string connection = null, string applicationNameForConnection = null)
 
 Get Descendants Count
 
@@ -262,7 +262,7 @@ namespace Example
             try
             {
                 // Get Descendants Count
-                int result = apiInstance.OutlineGetDescendantsCount(app, cube, memberUniqueName, connection, applicationNameForConnection);
+                string result = apiInstance.OutlineGetDescendantsCount(app, cube, memberUniqueName, connection, applicationNameForConnection);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -283,7 +283,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Descendants Count
-    ApiResponse<int> response = apiInstance.OutlineGetDescendantsCountWithHttpInfo(app, cube, memberUniqueName, connection, applicationNameForConnection);
+    ApiResponse<string> response = apiInstance.OutlineGetDescendantsCountWithHttpInfo(app, cube, memberUniqueName, connection, applicationNameForConnection);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -308,7 +308,7 @@ catch (ApiException e)
 
 ### Return type
 
-**int**
+**string**
 
 ### Authorization
 

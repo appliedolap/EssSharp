@@ -18,6 +18,8 @@ using Xunit;
 
 using EssSharp.Client;
 using EssSharp.Api;
+// uncomment below to import models
+//using EssSharp.Model;
 
 namespace EssSharp.Test.Api
 {
@@ -60,7 +62,8 @@ namespace EssSharp.Test.Api
         {
             // TODO uncomment below to test the method and replace null with proper value
             //string path = null;
-            //instance.ExcelUtilitiesAnalyzeDataFormat(path);
+            //var response = instance.ExcelUtilitiesAnalyzeDataFormat(path);
+            //Assert.IsType<WorkbookDataFormat>(response);
         }
     }
 }

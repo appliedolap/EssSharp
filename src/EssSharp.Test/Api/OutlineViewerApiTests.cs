@@ -99,7 +99,7 @@ namespace EssSharp.Test.Api
             //string connection = null;
             //string applicationNameForConnection = null;
             //var response = instance.OutlineGetDescendantsCount(app, cube, memberUniqueName, connection, applicationNameForConnection);
-            //Assert.IsType<int>(response);
+            //Assert.IsType<string>(response);
         }
 
         /// <summary>

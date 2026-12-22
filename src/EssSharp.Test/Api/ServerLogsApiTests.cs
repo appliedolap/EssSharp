@@ -18,8 +18,6 @@ using Xunit;
 
 using EssSharp.Client;
 using EssSharp.Api;
-// uncomment below to import models
-//using EssSharp.Model;
 
 namespace EssSharp.Test.Api
 {
@@ -62,7 +60,8 @@ namespace EssSharp.Test.Api
         {
             // TODO uncomment below to test the method and replace null with proper value
             //string serverType = null;
-            //instance.ServerLogsDownloadAllLogFiles(serverType);
+            //var response = instance.ServerLogsDownloadAllLogFiles(serverType);
+            //Assert.IsType<System.IO.Stream>(response);
         }
 
         /// <summary>
@@ -73,7 +72,8 @@ namespace EssSharp.Test.Api
         {
             // TODO uncomment below to test the method and replace null with proper value
             //string serverType = null;
-            //instance.ServerLogsDownloadLatestLogFile(serverType);
+            //var response = instance.ServerLogsDownloadLatestLogFile(serverType);
+            //Assert.IsType<System.IO.Stream>(response);
         }
 
         /// <summary>
@@ -85,7 +85,7 @@ namespace EssSharp.Test.Api
             // TODO uncomment below to test the method and replace null with proper value
             //string serverType = null;
             //var response = instance.ServerLogsDownloadServerLogFiles(serverType);
-            //Assert.IsType<Link>(response);
+            //Assert.IsType<Object>(response);
         }
 
         /// <summary>
@@ -96,7 +96,7 @@ namespace EssSharp.Test.Api
         {
             // TODO uncomment below to test the method and replace null with proper value
             //var response = instance.ServerLogsGetServerLogLinks();
-            //Assert.IsType<Link>(response);
+            //Assert.IsType<Object>(response);
         }
 
         /// <summary>
@@ -115,7 +115,8 @@ namespace EssSharp.Test.Api
             //List<string> application = null;
             //string contains = null;
             //bool? details = null;
-            //instance.ServerLogsStream(msgtype, user, after, before, tail, filetype, application, contains, details);
+            //var response = instance.ServerLogsStream(msgtype, user, after, before, tail, filetype, application, contains, details);
+            //Assert.IsType<System.IO.Stream>(response);
         }
     }
 }

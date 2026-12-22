@@ -64,6 +64,31 @@ namespace EssSharp
         public Task<EssOutlineEditResult> AddMembersAsync( IEnumerable<EssMemberCreationOptions> members, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Adds members to the cube's sandbox dimension.
+        /// </summary>
+        /// <param name="size">(optional) The number of members to add, of at least 1. The server adds 100 when none is given.</param>
+        /// <exception cref="ArgumentOutOfRangeException">The size is less than 1.</exception>
+        /// <remarks>
+        /// The server refuses a cube without a sandbox dimension, which <see cref="CreateSandbox"/> gives it. A size of less than 1
+        /// is not sent: the server fails it and leaves a dimension build unfinished, which stops every later dimension build of the
+        /// application until the application is restarted.
+        /// </remarks>
+        public void AddSandboxMembers( int? size = null );
+
+        /// <summary>
+        /// Asynchronously adds members to the cube's sandbox dimension.
+        /// </summary>
+        /// <param name="size">(optional) The number of members to add, of at least 1. The server adds 100 when none is given.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentOutOfRangeException">The size is less than 1.</exception>
+        /// <remarks>
+        /// The server refuses a cube without a sandbox dimension, which <see cref="CreateSandbox"/> gives it. A size of less than 1
+        /// is not sent: the server fails it and leaves a dimension build unfinished, which stops every later dimension build of the
+        /// application until the application is restarted.
+        /// </remarks>
+        public Task AddSandboxMembersAsync( int? size = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// 
         /// </summary>
         /// <param name="options"></param>
@@ -166,6 +191,43 @@ namespace EssSharp
         public Task<IEssSmartList> CreateSmartListAsync( string name, IEnumerable<EssSmartListEntry> entries, string missingName, string outOfRangeName, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Saves a new drill-through report in the cube.
+        /// </summary>
+        /// <param name="details">
+        /// The definition of the report. It needs a <see cref="EssDrillthroughDetails.Name"/>, a <see cref="EssDrillthroughDetails.Type"/>,
+        /// such as URL or DATASOURCE, and at least one of <see cref="EssDrillthroughDetails.DrillableRegions"/>. A URL report needs a
+        /// <see cref="EssDrillthroughDetails.Url"/>, and a DATASOURCE report a <see cref="EssDrillthroughDetails.DataSourceName"/> and
+        /// <see cref="EssDrillthroughDetails.Columns"/>.
+        /// </param>
+        /// <returns>The report, with its <see cref="IEssDrillthroughReport.Details"/> as the server saved them.</returns>
+        /// <exception cref="ArgumentNullException">No definition is given.</exception>
+        /// <exception cref="ArgumentException">The definition lacks a name, a type, a drillable region or the URL of a URL report, or names a type of mapping that there is none of.</exception>
+        /// <remarks>
+        /// The server refuses a name that the cube has already, without regard to case, a name of more than 30 characters and a name with
+        /// anything other than letters, digits and underscores in it. It does not check the dimensions that the column mappings name.
+        /// </remarks>
+        public IEssDrillthroughReport CreateDrillthroughReport( EssDrillthroughDetails details );
+
+        /// <summary>
+        /// Asynchronously saves a new drill-through report in the cube.
+        /// </summary>
+        /// <param name="details">
+        /// The definition of the report. It needs a <see cref="EssDrillthroughDetails.Name"/>, a <see cref="EssDrillthroughDetails.Type"/>,
+        /// such as URL or DATASOURCE, and at least one of <see cref="EssDrillthroughDetails.DrillableRegions"/>. A URL report needs a
+        /// <see cref="EssDrillthroughDetails.Url"/>, and a DATASOURCE report a <see cref="EssDrillthroughDetails.DataSourceName"/> and
+        /// <see cref="EssDrillthroughDetails.Columns"/>.
+        /// </param>
+        /// <param name="cancellationToken" />
+        /// <returns>The report, with its <see cref="IEssDrillthroughReport.Details"/> as the server saved them.</returns>
+        /// <exception cref="ArgumentNullException">No definition is given.</exception>
+        /// <exception cref="ArgumentException">The definition lacks a name, a type, a drillable region or the URL of a URL report, or names a type of mapping that there is none of.</exception>
+        /// <remarks>
+        /// The server refuses a name that the cube has already, without regard to case, a name of more than 30 characters and a name with
+        /// anything other than letters, digits and underscores in it. It does not check the dimensions that the column mappings name.
+        /// </remarks>
+        public Task<IEssDrillthroughReport> CreateDrillthroughReportAsync( EssDrillthroughDetails details, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Lock an object on the server.
         /// </summary>
         /// <param name="lockOptions">Includes file name, and file type</param>
@@ -177,6 +239,31 @@ namespace EssSharp
         /// <param name="lockOptions">Includes file name, and file type</param>
         /// <param name="cancellationToken"></param>
         public Task<IEssLockObject> CreateLockObjectAsync( EssLockOptions lockOptions, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gives the cube a sandbox dimension, and the CellProperties dimension that goes with it, which enables scenarios for the cube.
+        /// </summary>
+        /// <param name="size">(optional) The number of sandbox members, of at least 1. The server creates 100 when none is given.</param>
+        /// <exception cref="ArgumentOutOfRangeException">The size is less than 1.</exception>
+        /// <remarks>
+        /// The server refuses a cube that has a sandbox dimension already. A size of less than 1 is not sent: the server fails it,
+        /// leaves the dimensions half made and leaves a dimension build unfinished, which stops every later dimension build of the
+        /// application until the application is restarted.
+        /// </remarks>
+        public void CreateSandbox( int? size = null );
+
+        /// <summary>
+        /// Asynchronously gives the cube a sandbox dimension, and the CellProperties dimension that goes with it, which enables scenarios for the cube.
+        /// </summary>
+        /// <param name="size">(optional) The number of sandbox members, of at least 1. The server creates 100 when none is given.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentOutOfRangeException">The size is less than 1.</exception>
+        /// <remarks>
+        /// The server refuses a cube that has a sandbox dimension already. A size of less than 1 is not sent: the server fails it,
+        /// leaves the dimensions half made and leaves a dimension build unfinished, which stops every later dimension build of the
+        /// application until the application is restarted.
+        /// </remarks>
+        public Task CreateSandboxAsync( int? size = null, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Creates a script with the given name (and type <typeparamref name="T"/>) on the cube.
@@ -240,6 +327,19 @@ namespace EssSharp
         /// that deletes it cannot be made. A name given twice is deleted once. Names are compared as they are given.
         /// </remarks>
         public Task<EssOutlineEditResult> DeleteMembersAsync( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Deletes the cube's sandbox and CellProperties dimensions, which disables scenarios for the cube.
+        /// </summary>
+        /// <remarks>The server refuses a cube that has no sandbox dimension.</remarks>
+        public void DeleteSandbox();
+
+        /// <summary>
+        /// Asynchronously deletes the cube's sandbox and CellProperties dimensions, which disables scenarios for the cube.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>The server refuses a cube that has no sandbox dimension.</remarks>
+        public Task DeleteSandboxAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Executes a report query.
@@ -432,6 +532,31 @@ namespace EssSharp
         /// <param name="reset">Reset flag to avoid saved grid layout.</param>
         /// <param name="cancellationToken"></param>
         public Task<IEssGrid> GetDefaultGridAsync( bool reset = true, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the cube's audit trail of data changes, as CSV.
+        /// </summary>
+        /// <param name="fetchCount">(optional) The number of records to get, of at least 1.</param>
+        /// <returns>The records in CSV, under a row of headings, which is all there is for a cube with no records.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The number of records is less than 1.</exception>
+        /// <remarks>
+        /// The server records changes for a cube whose application has the AUDITTRAIL DATA configuration setting, and keeps the
+        /// records in its repository database.
+        /// </remarks>
+        public string GetAuditData( long? fetchCount = null );
+
+        /// <summary>
+        /// Asynchronously gets the cube's audit trail of data changes, as CSV.
+        /// </summary>
+        /// <param name="fetchCount">(optional) The number of records to get, of at least 1.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The records in CSV, under a row of headings, which is all there is for a cube with no records.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The number of records is less than 1.</exception>
+        /// <remarks>
+        /// The server records changes for a cube whose application has the AUDITTRAIL DATA configuration setting, and keeps the
+        /// records in its repository database.
+        /// </remarks>
+        public Task<string> GetAuditDataAsync( long? fetchCount = null, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Gets the list of dimensions.
@@ -717,6 +842,19 @@ namespace EssSharp
         public Task<List<IEssLockBlock>> GetLockedBlocksAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Gets the links that the server gives for the locks of the cube, one to the locked objects and one to the locked blocks.
+        /// </summary>
+        /// <remarks><see cref="GetLockedObjects"/> and <see cref="GetLockedBlocks"/> get the locks themselves.</remarks>
+        public List<EssLink> GetLockLinks();
+
+        /// <summary>
+        /// Asynchronously gets the links that the server gives for the locks of the cube, one to the locked objects and one to the locked blocks.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks><see cref="GetLockedObjectsAsync"/> and <see cref="GetLockedBlocksAsync"/> get the locks themselves.</remarks>
+        public Task<List<EssLink>> GetLockLinksAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Gets the settings of the cube's outline that decide how its members are named.
         /// </summary>
         public EssOutlineSettings GetOutlineSettings();
@@ -726,6 +864,32 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task<EssOutlineSettings> GetOutlineSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the name of the cube's pivot dimension, which only a cube on Autonomous Database has.
+        /// </summary>
+        /// <remarks>The server refuses a cube that is not on Autonomous Database.</remarks>
+        public string GetPivotDimension();
+
+        /// <summary>
+        /// Asynchronously gets the name of the cube's pivot dimension, which only a cube on Autonomous Database has.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>The server refuses a cube that is not on Autonomous Database.</remarks>
+        public Task<string> GetPivotDimensionAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets how many members the cube's sandbox dimension has, and how many of them are free.
+        /// </summary>
+        /// <returns>The counts, which are all zero for a cube without a sandbox dimension.</returns>
+        public EssSandboxDetails GetSandbox();
+
+        /// <summary>
+        /// Asynchronously gets how many members the cube's sandbox dimension has, and how many of them are free.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The counts, which are all zero for a cube without a sandbox dimension.</returns>
+        public Task<EssSandboxDetails> GetSandboxAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Unlocks an object or block of type <typeparamref name="T"/>.
@@ -836,6 +1000,21 @@ namespace EssSharp
         /// Asynchronously returns true if this cube has scenarios are enabled, else false
         /// </summary>
         public Task<bool> IsScenariosEnabledAsync();
+
+        /// <summary>
+        /// Deletes the records of the cube's audit trail that are older than the given time.
+        /// </summary>
+        /// <param name="olderThan">The time before which records are deleted. Give the time now to delete them all.</param>
+        /// <remarks>The purge was tried against a server only on a cube that had no records, so that it deletes exactly the records older than the time is not verified.</remarks>
+        public void PurgeAuditData( DateTimeOffset olderThan );
+
+        /// <summary>
+        /// Asynchronously deletes the records of the cube's audit trail that are older than the given time.
+        /// </summary>
+        /// <param name="olderThan">The time before which records are deleted. Give the time now to delete them all.</param>
+        /// <param name="cancellationToken" />
+        /// <remarks>The purge was tried against a server only on a cube that had no records, so that it deletes exactly the records older than the time is not verified.</remarks>
+        public Task PurgeAuditDataAsync( DateTimeOffset olderThan, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Loads data to a cube from a file on the Server.

@@ -74,6 +74,35 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task DeleteAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Replaces the definition of this report.
+        /// </summary>
+        /// <param name="details">
+        /// The new definition, which replaces the whole of the old one: what it leaves out is lost. To change one thing, read the
+        /// <see cref="Details"/> with <see cref="GetDetails"/> and change them. Its <see cref="EssDrillthroughDetails.Name"/> is null or
+        /// the name of this report, since a report cannot be renamed.
+        /// </param>
+        /// <returns>This report, with its <see cref="Details"/> as the server saved them.</returns>
+        /// <exception cref="ArgumentNullException">No definition is given.</exception>
+        /// <exception cref="ArgumentException">The definition names another report, lacks a type, a drillable region or the URL of a URL report, or names a type of mapping that there is none of.</exception>
+        /// <remarks>Essbase 26.1 saves a URL report that is updated with <see cref="EssDrillthroughDetails.UseTempTables"/> off, whatever the definition says.</remarks>
+        public IEssDrillthroughReport Update( EssDrillthroughDetails details );
+
+        /// <summary>
+        /// Asynchronously replaces the definition of this report.
+        /// </summary>
+        /// <param name="details">
+        /// The new definition, which replaces the whole of the old one: what it leaves out is lost. To change one thing, read the
+        /// <see cref="Details"/> with <see cref="GetDetailsAsync(CancellationToken)"/> and change them. Its
+        /// <see cref="EssDrillthroughDetails.Name"/> is null or the name of this report, since a report cannot be renamed.
+        /// </param>
+        /// <param name="cancellationToken" />
+        /// <returns>This report, with its <see cref="Details"/> as the server saved them.</returns>
+        /// <exception cref="ArgumentNullException">No definition is given.</exception>
+        /// <exception cref="ArgumentException">The definition names another report, lacks a type, a drillable region or the URL of a URL report, or names a type of mapping that there is none of.</exception>
+        /// <remarks>Essbase 26.1 saves a URL report that is updated with <see cref="EssDrillthroughDetails.UseTempTables"/> off, whatever the definition says.</remarks>
+        public Task<IEssDrillthroughReport> UpdateAsync( EssDrillthroughDetails details, CancellationToken cancellationToken = default );
     }
 
     /// <summary>

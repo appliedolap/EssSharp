@@ -222,6 +222,28 @@ namespace EssSharp
         public Task DeleteCubeAsync( string cubeName, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Downloads every log file of this application, as a zip archive.
+        /// </summary>
+        public Stream DownloadLogFiles();
+
+        /// <summary>
+        /// Asynchronously downloads every log file of this application, as a zip archive.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task<Stream> DownloadLogFilesAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the links by which the server serves this application's log files.
+        /// </summary>
+        public List<EssLink> GetLogLinks();
+
+        /// <summary>
+        /// Asynchronously gets the links by which the server serves this application's log files.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        public Task<List<EssLink>> GetLogLinksAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Downloads the latest log file for this application.
         /// </summary>
         public Stream DownloadLatestLogFile();
@@ -418,6 +440,37 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task<List<IEssApplicationConfiguration>> GetConfigurationsAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Gives users and groups roles in the application, from a CSV of lines of <c>id,role</c>, or <c>id,role,TRUE</c> for a group,
+        /// with no line of headings. A role is one of db_access, db_update, db_manager and app_manager.
+        /// </summary>
+        /// <param name="csv">A stream of the CSV.</param>
+        /// <returns>
+        /// What the server reported for each line, in an order of its own. The server answers successfully even when it cannot give
+        /// some of the roles, so check each result. The ID of a result for a line with too few values is the number of the line.
+        /// </returns>
+        /// <remarks>
+        /// A role that a user or group has already is replaced. The server reads a byte order mark as part of the first ID, and does
+        /// not let the connected user change their own role.
+        /// </remarks>
+        public List<EssBulkResult> ImportPermissions( Stream csv );
+
+        /// <summary>
+        /// Asynchronously gives users and groups roles in the application, from a CSV of lines of <c>id,role</c>, or
+        /// <c>id,role,TRUE</c> for a group, with no line of headings. A role is one of db_access, db_update, db_manager and app_manager.
+        /// </summary>
+        /// <param name="csv">A stream of the CSV.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>
+        /// What the server reported for each line, in an order of its own. The server answers successfully even when it cannot give
+        /// some of the roles, so check each result. The ID of a result for a line with too few values is the number of the line.
+        /// </returns>
+        /// <remarks>
+        /// A role that a user or group has already is replaced. The server reads a byte order mark as part of the first ID, and does
+        /// not let the connected user change their own role.
+        /// </remarks>
+        public Task<List<EssBulkResult>> ImportPermissionsAsync( Stream csv, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Get list of user permissions on an application.

@@ -4279,6 +4279,10 @@ paths:
         style: form
       responses:
         "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkbookDataFormat"
           description: <p><strong>OK</strong></p><p>The workbook information was retrieved
             successfully.</p>
         "400":
@@ -7695,10 +7699,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Link"
+                type: object
             application/xml:
               schema:
-                $ref: "#/components/schemas/Link"
+                type: object
           description: <p><strong>OK</strong></p><p>List of URI links returned successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to return downloadable
@@ -7753,6 +7757,15 @@ paths:
         style: simple
       responses:
         "200":
+          content:
+            application/zip:
+              schema:
+                format: binary
+                type: string
+            application/octet-stream:
+              schema:
+                format: binary
+                type: string
           description: <p><strong>OK</strong></p><p>Logs returned successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to return logs.</p>
@@ -7776,6 +7789,11 @@ paths:
         style: simple
       responses:
         "200":
+          content:
+            application/octet-stream:
+              schema:
+                format: binary
+                type: string
           description: <p><strong>OK</strong></p><p>Log returned successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to return log.</p>
@@ -7803,10 +7821,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Link"
+                type: object
             application/xml:
               schema:
-                $ref: "#/components/schemas/Link"
+                type: object
           description: <p><strong>OK</strong></p><p>Return list of URI links.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Platform security exception.</p>
@@ -7824,10 +7842,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Link"
+                type: object
             application/xml:
               schema:
-                $ref: "#/components/schemas/Link"
+                type: object
           description: <p><strong>OK</strong></p><p>Successfully returned URI links
             listing all server types.</p>
         "400":
@@ -7934,6 +7952,19 @@ paths:
         style: form
       responses:
         "200":
+          content:
+            application/octet-stream:
+              schema:
+                format: binary
+                type: string
+            application/json;charset=UTF-8:
+              schema:
+                format: binary
+                type: string
+            text/plain:
+              schema:
+                format: binary
+                type: string
           description: <p><strong>OK</strong></p><p>Logs returned successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to return logs.</p>
@@ -13948,8 +13979,7 @@ paths:
           content:
             text/plain:
               schema:
-                format: int32
-                type: integer
+                type: string
           description: <p><strong>OK</strong></p><p>Descendants count returned successfully.</p>
         "400":
           description: <p><strong>Bad Request</strong></p><p>Failed to get descendants
@@ -35924,6 +35954,26 @@ components:
         dimensions:
           items:
             $ref: "#/components/schemas/GridDimension"
+          type: array
+      type: object
+    WorkbookDataFormat:
+      example:
+        dataFormat: dataFormat
+        appName: appName
+        sheetNames:
+        - sheetNames
+        - sheetNames
+        cubeName: cubeName
+      properties:
+        dataFormat:
+          type: string
+        appName:
+          type: string
+        cubeName:
+          type: string
+        sheetNames:
+          items:
+            type: string
           type: array
       type: object
     Files_addFile_200_response_type:

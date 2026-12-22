@@ -5364,7 +5364,14 @@
         ],
         "responses": {
           "200": {
-            "description": "<p><strong>OK</strong></p><p>The workbook information was retrieved successfully.</p>"
+            "description": "<p><strong>OK</strong></p><p>The workbook information was retrieved successfully.</p>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbookDataFormat"
+                }
+              }
+            }
           },
           "400": {
             "description": "<p><strong>Bad Request</strong></p><p>Failed to get the workbook details. The file path may be incorrect.</p>"
@@ -9487,12 +9494,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Link"
+                  "type": "object"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/Link"
+                  "type": "object"
                 }
               }
             }
@@ -9567,7 +9574,21 @@
         ],
         "responses": {
           "200": {
-            "description": "<p><strong>OK</strong></p><p>Logs returned successfully.</p>"
+            "description": "<p><strong>OK</strong></p><p>Logs returned successfully.</p>",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "400": {
             "description": "<p><strong>Bad Request</strong></p><p>Failed to return logs.</p>"
@@ -9599,7 +9620,15 @@
         ],
         "responses": {
           "200": {
-            "description": "<p><strong>OK</strong></p><p>Log returned successfully.</p>"
+            "description": "<p><strong>OK</strong></p><p>Log returned successfully.</p>",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "400": {
             "description": "<p><strong>Bad Request</strong></p><p>Failed to return log.</p>"
@@ -9635,12 +9664,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Link"
+                  "type": "object"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/Link"
+                  "type": "object"
                 }
               }
             }
@@ -9668,12 +9697,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Link"
+                  "type": "object"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/Link"
+                  "type": "object"
                 }
               }
             }
@@ -9791,7 +9820,27 @@
         ],
         "responses": {
           "200": {
-            "description": "<p><strong>OK</strong></p><p>Logs returned successfully.</p>"
+            "description": "<p><strong>OK</strong></p><p>Logs returned successfully.</p>",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/json;charset=UTF-8": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "400": {
             "description": "<p><strong>Bad Request</strong></p><p>Failed to return logs.</p>"
@@ -17294,8 +17343,7 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "type": "integer",
-                  "format": "int32"
+                  "type": "string"
                 }
               }
             }
@@ -34518,6 +34566,26 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GridDimension"
+            }
+          }
+        }
+      },
+      "WorkbookDataFormat": {
+        "type": "object",
+        "properties": {
+          "dataFormat": {
+            "type": "string"
+          },
+          "appName": {
+            "type": "string"
+          },
+          "cubeName": {
+            "type": "string"
+          },
+          "sheetNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }

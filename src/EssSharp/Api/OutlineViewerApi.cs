@@ -104,8 +104,8 @@ namespace EssSharp.Api
         /// <param name="connection">&lt;p&gt;Essbase connection name.&lt;/p&gt; (optional)</param>
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>int</returns>
-        int OutlineGetDescendantsCount(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0);
+        /// <returns>string</returns>
+        string OutlineGetDescendantsCount(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0);
 
         /// <summary>
         /// Get Descendants Count
@@ -120,8 +120,8 @@ namespace EssSharp.Api
         /// <param name="connection">&lt;p&gt;Essbase connection name.&lt;/p&gt; (optional)</param>
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of int</returns>
-        ApiResponse<int> OutlineGetDescendantsCountWithHttpInfo(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0);
+        /// <returns>ApiResponse of string</returns>
+        ApiResponse<string> OutlineGetDescendantsCountWithHttpInfo(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0);
         /// <summary>
         /// Get Member Info
         /// </summary>
@@ -351,8 +351,8 @@ namespace EssSharp.Api
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of int</returns>
-        System.Threading.Tasks.Task<int> OutlineGetDescendantsCountAsync(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of string</returns>
+        System.Threading.Tasks.Task<string> OutlineGetDescendantsCountAsync(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Descendants Count
@@ -368,8 +368,8 @@ namespace EssSharp.Api
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (int)</returns>
-        System.Threading.Tasks.Task<ApiResponse<int>> OutlineGetDescendantsCountWithHttpInfoAsync(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (string)</returns>
+        System.Threading.Tasks.Task<ApiResponse<string>> OutlineGetDescendantsCountWithHttpInfoAsync(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get Member Info
         /// </summary>
@@ -1160,10 +1160,10 @@ namespace EssSharp.Api
         /// <param name="connection">&lt;p&gt;Essbase connection name.&lt;/p&gt; (optional)</param>
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>int</returns>
-        public int OutlineGetDescendantsCount(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0)
+        /// <returns>string</returns>
+        public string OutlineGetDescendantsCount(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<int> localVarResponse = OutlineGetDescendantsCountWithHttpInfo(app, cube, memberUniqueName, connection, applicationNameForConnection);
+            EssSharp.Client.ApiResponse<string> localVarResponse = OutlineGetDescendantsCountWithHttpInfo(app, cube, memberUniqueName, connection, applicationNameForConnection);
             return localVarResponse.Data;
         }
 
@@ -1177,8 +1177,8 @@ namespace EssSharp.Api
         /// <param name="connection">&lt;p&gt;Essbase connection name.&lt;/p&gt; (optional)</param>
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of int</returns>
-        public EssSharp.Client.ApiResponse<int> OutlineGetDescendantsCountWithHttpInfo(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0)
+        /// <returns>ApiResponse of string</returns>
+        public EssSharp.Client.ApiResponse<string> OutlineGetDescendantsCountWithHttpInfo(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0)
         {
             // verify the required parameter 'app' is set
             if (app == null)
@@ -1260,7 +1260,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<int>("/outline/{app}/{cube}/descendantsCount/{memberUniqueName}", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<string>("/outline/{app}/{cube}/descendantsCount/{memberUniqueName}", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("OutlineGetDescendantsCount", localVarResponse);
@@ -1284,10 +1284,10 @@ namespace EssSharp.Api
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of int</returns>
-        public async System.Threading.Tasks.Task<int> OutlineGetDescendantsCountAsync(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of string</returns>
+        public async System.Threading.Tasks.Task<string> OutlineGetDescendantsCountAsync(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<int> localVarResponse = await OutlineGetDescendantsCountWithHttpInfoAsync(app, cube, memberUniqueName, connection, applicationNameForConnection, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<string> localVarResponse = await OutlineGetDescendantsCountWithHttpInfoAsync(app, cube, memberUniqueName, connection, applicationNameForConnection, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -1302,8 +1302,8 @@ namespace EssSharp.Api
         /// <param name="applicationNameForConnection">&lt;p&gt;Application name for connection.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (int)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<int>> OutlineGetDescendantsCountWithHttpInfoAsync(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (string)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<string>> OutlineGetDescendantsCountWithHttpInfoAsync(string app, string cube, string memberUniqueName, string connection = default, string applicationNameForConnection = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'app' is set
             if (app == null)
@@ -1385,7 +1385,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<int>("/outline/{app}/{cube}/descendantsCount/{memberUniqueName}", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<string>("/outline/{app}/{cube}/descendantsCount/{memberUniqueName}", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {

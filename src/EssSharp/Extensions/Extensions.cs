@@ -45,6 +45,7 @@ namespace EssSharp
         internal static EssDrillthroughDetails ToEssSharpDetails( this DrillthroughBean dtb ) => new EssDrillthroughDetails()
         {
             ColumnMappings = dtb.ColumnMapping.ToEssSharpDictionary(),
+            ParameterMappings = dtb.ParameterMapping.ToEssSharpDictionary(),
             Columns = dtb.Columns,
             DataSourceName = dtb.DataSourceName,
             DrillableRegions = dtb.DrillableRegions,
@@ -73,10 +74,51 @@ namespace EssSharp
                     Generation = mappingInfo[key].Generation,
                     Level = mappingInfo[key].Level,
                     GenerationNumber = mappingInfo[key]?.GenerationNumber ?? 0,
+                    Type = mappingInfo[key].Type is { } type ? ToMappingTypeName((int)type) : null,
                 };
             }
 
             return essDictionary;
+        }
+
+        /// <summary>
+        /// Returns a <see cref="Dictionary{TKey, TValue}" /> of <see cref="EssDrillthroughDetails.ColumnMapping"/> objects with the given dictionary of <see cref="RunTimeParametersInfo" /> objects.
+        /// </summary>
+        /// <param name="parameterInfo" />
+        internal static Dictionary<string, EssDrillthroughDetails.ColumnMapping> ToEssSharpDictionary( this Dictionary<string, RunTimeParametersInfo> parameterInfo ) =>
+            parameterInfo?.Where(pair => pair.Value is not null).ToDictionary(pair => pair.Key, pair => new EssDrillthroughDetails.ColumnMapping()
+            {
+                Dimension        = pair.Value.Dimension,
+                Generation       = pair.Value.Generation,
+                Level            = pair.Value.Level,
+                GenerationNumber = pair.Value.GenerationNumber,
+                Type             = pair.Value.Type is { } type ? ToMappingTypeName((int)type) : null
+            }) ?? new Dictionary<string, EssDrillthroughDetails.ColumnMapping>();
+
+        /// <summary>
+        /// The names of the types of a drill-through mapping, in the order of the numbers that the API models give them, from 1.
+        /// </summary>
+        private static readonly string[] _mappingTypeNames = { "DIMENSION", "GENERATION", "LEVEL0", "PARENT_CHILD" };
+
+        /// <summary>
+        /// Returns the name of the type of a drill-through mapping, given the number an API model gives it.
+        /// </summary>
+        private static string ToMappingTypeName( int type ) => type > 0 && type <= _mappingTypeNames.Length ? _mappingTypeNames[type - 1] : null;
+
+        /// <summary>
+        /// Returns the number an API model gives the type of a drill-through mapping, or null if no type is named.
+        /// </summary>
+        /// <exception cref="ArgumentException">The name is not that of a type.</exception>
+        private static int? ToMappingTypeNumber( string name )
+        {
+            if ( string.IsNullOrEmpty(name) )
+                return null;
+
+            var index = Array.FindIndex(_mappingTypeNames, typeName => string.Equals(typeName, name, StringComparison.OrdinalIgnoreCase));
+
+            return index >= 0
+                ? index + 1
+                : throw new ArgumentException($@"""{name}"" is not a type of drill-through mapping. The types are {string.Join(", ", _mappingTypeNames)}.", "details");
         }
 
         /// <summary>
@@ -478,6 +520,42 @@ namespace EssSharp
         #endregion
 
         #region Migrations from EssSharp.Abstractions
+
+        /// <summary>
+        /// Returns the <see cref="DrillthroughBean"/> that saves the given definition under the given name.
+        /// </summary>
+        /// <param name="details">The definition of the report.</param>
+        /// <param name="name">The name of the report.</param>
+        /// <exception cref="ArgumentException">The definition lacks what the server needs, or names a type of mapping that there is none of.</exception>
+        internal static DrillthroughBean ToModelBean( this EssDrillthroughDetails details, string name )
+        {
+            // The server fails a definition without these, for most of them with no word of which is missing.
+            if ( string.IsNullOrWhiteSpace(details.Type) )
+                throw new ArgumentException("A drill-through report needs a type, such as URL or DATASOURCE.", nameof(details));
+
+            if ( details.DrillableRegions is not { Count: > 0 } )
+                throw new ArgumentException("A drill-through report needs at least one drillable region.", nameof(details));
+
+            if ( string.Equals(details.Type, "URL", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(details.Url) )
+                throw new ArgumentException("A drill-through report of type URL needs a URL.", nameof(details));
+
+            var columnMapping = details.ColumnMappings?.ToDictionary(pair => pair.Key, pair => new ColumnMappingInfo(
+                pair.Value.Dimension, pair.Value.Generation, pair.Value.Level, (ColumnMappingInfo.TypeEnum?)ToMappingTypeNumber(pair.Value.Type), pair.Value.GenerationNumber));
+
+            var parameterMapping = details.ParameterMappings?.ToDictionary(pair => pair.Key, pair => new RunTimeParametersInfo(
+                pair.Value.Dimension, pair.Value.Generation, pair.Value.Level, (RunTimeParametersInfo.TypeEnum?)ToMappingTypeNumber(pair.Value.Type), pair.Value.GenerationNumber));
+
+            return new DrillthroughBean(
+                columns:          details.Columns,
+                parameterMapping: parameterMapping is { Count: > 0 } ? parameterMapping : null,
+                columnMapping:    columnMapping    is { Count: > 0 } ? columnMapping    : null,
+                drillableRegions: details.DrillableRegions,
+                useTempTables:    details.UseTempTables,
+                dataSourceName:   details.DataSourceName,
+                url:              details.Url,
+                name:             name,
+                type:             details.Type);
+        }
 
         /// <summary>
         /// Returns a <see cref="DrillthroughMetadataBean"/> from the given <see cref="IEssDrillthroughRange"/> object
@@ -1530,8 +1608,22 @@ namespace EssSharp
                     formattedContent = content?.ToString();
             }
 
-            return formattedContent;
+            return MaskSecretProperties(formattedContent);
         }
+
+        /// <summary>
+        /// A JSON property that carries a secret, followed by its value. A name matches without regard to case, and with or without
+        /// underscores, and every name that ends in "password" matches. A value that is null, true or false is no secret, and a
+        /// string that the body breaks off in is matched to the end.
+        /// </summary>
+        private static readonly Regex SecretPropertyPattern = new Regex(
+            @"(?<property>""(?:[a-z_]*password|passphrase|key_?contents|private_?key|token)""\s*:\s*)" +
+            @"(?:""[^""\\]*(?:\\.[^""\\]*)*(?:""|\\?$)|(?!(?:null|true|false)\b)[^\s,{}\[\]""]+)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        /// <summary>Returns the given body with the values of the properties that carry secrets masked, to be logged.</summary>
+        private static string MaskSecretProperties( string content ) =>
+            content is null ? null : SecretPropertyPattern.Replace(content, $@"${{property}}""{MaskedHeaderValue}""");
 
         /// <summary>The HTTP headers whose values carry credentials.</summary>
         private static readonly List<string> SensitiveHeaderNames =

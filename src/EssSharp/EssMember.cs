@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using System.Threading;
 using EssSharp.Model;
@@ -248,6 +249,31 @@ namespace EssSharp
                 throw new Exception($@"{e.Message}", e);
             }
         }
+        /// <inheritdoc />
+        public int GetDescendantsCount() => GetDescendantsCountAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<int> GetDescendantsCountAsync( CancellationToken cancellationToken = default )
+        {
+            var member = !string.IsNullOrEmpty(UniqueName) ? UniqueName : Name;
+
+            try
+            {
+                var api = GetApi<OutlineViewerApi>();
+
+                var response = await api.OutlineGetDescendantsCountAsync(_cube.Application.Name, _cube.Name, member, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                return int.TryParse(response, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count)
+                    ? count
+                    : throw new Exception("Received an empty or invalid response.");
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to count the descendants of member ""{Name}"". {e.Message}", e);
+            }
+        }
+
         /// <inheritdoc />
         /// <returns>A List of <see cref="IEssMember"/> objects.</returns>
         public List<IEssMember> GetDescendants( EssMemberFields? fields = null ) => GetDescendantsAsync(fields).GetAwaiter().GetResult();

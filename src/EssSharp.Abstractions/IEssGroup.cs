@@ -166,6 +166,27 @@ namespace EssSharp
         public Task<EssGroupMembers> GetMembersAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Gets the links that the server gives for the members of the group, one to its users and one to its groups.
+        /// </summary>
+        /// <exception cref="NotSupportedException">The server does not support managing users and groups (<see cref="EssFeature.UserGroupManagement"/>).</exception>
+        /// <remarks>
+        /// The server encodes the slashes of the paths in these links, so they do not work as they are given. <see cref="GetMembers"/>
+        /// gets the members themselves. The server answers with links for a group that does not exist too.
+        /// </remarks>
+        public List<EssLink> GetMemberLinks();
+
+        /// <summary>
+        /// Asynchronously gets the links that the server gives for the members of the group, one to its users and one to its groups.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="NotSupportedException">The server does not support managing users and groups (<see cref="EssFeature.UserGroupManagement"/>).</exception>
+        /// <remarks>
+        /// The server encodes the slashes of the paths in these links, so they do not work as they are given. <see cref="GetMembersAsync"/>
+        /// gets the members themselves. The server answers with links for a group that does not exist too.
+        /// </remarks>
+        public Task<List<EssLink>> GetMemberLinksAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Returns what the group holds in one application: its roles, and its filters and scripts by cube.
         /// </summary>
         /// <param name="applicationName">The name of the application.</param>
