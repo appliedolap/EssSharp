@@ -145,6 +145,51 @@ namespace EssSharp
         public Task<IEssCubeVariable> CreateCubeVariableAsync( string name, string value, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Saves the layout of a grid in the cube, as a saved layout of the user, which is run by its name.
+        /// </summary>
+        /// <param name="name">The name of the layout. The server keeps it as it is given, refuses one of more than 255 characters, with special characters or with a space between
+        /// characters, and refuses one that the user has a layout of already. It matches names exactly, so a name that differs in case is another layout. It keeps names in a store of single
+        /// bytes, which holds the letters of the western alphabets, such as those with accents, and not those of others: a name of other letters is taken, and kept with a question mark for
+        /// each of them, so the layout is read, run, changed, marked and deleted by that name, and two such names of the same length are one name, the second of which is refused.</param>
+        /// <param name="grid">The grid to save the layout from: its alias, its dimensions and its cells.</param>
+        /// <param name="options">What else to save with the layout: the description and the grid preferences. Nothing else is saved without them.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or only white space, or the grid has no cells, or cells that are not in whole rows of its columns, which the server cannot run a layout from.</exception>
+        /// <exception cref="ArgumentNullException">The grid is null.</exception>
+        /// <exception cref="Exception">The server refuses the request: the user has a layout of the name (HTTP 400, with a message from its database that a key is not unique), the name is not
+        /// one it takes (HTTP 400, "Invalid layout name. ..."), or the user may not save layouts (see <see cref="IEssSavedLayout"/>).</exception>
+        /// <remarks>
+        /// <para>The server does not check the members in the grid's cells, so a layout that names a member that the cube does not have is saved, and refused when it is run.</para>
+        /// <para>The server reads each cell of a layout as the type that the layout gives it. A cell that the grid gives no type, or types as blank or as a member, is typed from its value, as an
+        /// operation on the grid types it, so a member that was typed into a blank cell, or a grid that was made without types, is saved with its members. A cell that the grid types as data
+        /// stays data whatever it holds, as the text of a text measure does, so a member that was written over a datum is passed over unless the cell is typed as a member too. A layout keeps
+        /// no comments: a comment, and other text in the data block, is saved as an empty cell or as data, as the server cannot run a layout that holds it.</para>
+        /// </remarks>
+        public IEssSavedLayout CreateSavedLayout( string name, IEssGrid grid, EssSavedLayoutOptions options = null );
+
+        /// <summary>
+        /// Asynchronously saves the layout of a grid in the cube, as a saved layout of the user, which is run by its name.
+        /// </summary>
+        /// <param name="name">The name of the layout. The server keeps it as it is given, refuses one of more than 255 characters, with special characters or with a space between
+        /// characters, and refuses one that the user has a layout of already. It matches names exactly, so a name that differs in case is another layout. It keeps names in a store of single
+        /// bytes, which holds the letters of the western alphabets, such as those with accents, and not those of others: a name of other letters is taken, and kept with a question mark for
+        /// each of them, so the layout is read, run, changed, marked and deleted by that name, and two such names of the same length are one name, the second of which is refused.</param>
+        /// <param name="grid">The grid to save the layout from: its alias, its dimensions and its cells.</param>
+        /// <param name="options">What else to save with the layout: the description and the grid preferences. Nothing else is saved without them.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty or only white space, or the grid has no cells, or cells that are not in whole rows of its columns, which the server cannot run a layout from.</exception>
+        /// <exception cref="ArgumentNullException">The grid is null.</exception>
+        /// <exception cref="Exception">The server refuses the request: the user has a layout of the name (HTTP 400, with a message from its database that a key is not unique), the name is not
+        /// one it takes (HTTP 400, "Invalid layout name. ..."), or the user may not save layouts (see <see cref="IEssSavedLayout"/>).</exception>
+        /// <remarks>
+        /// <para>The server does not check the members in the grid's cells, so a layout that names a member that the cube does not have is saved, and refused when it is run.</para>
+        /// <para>The server reads each cell of a layout as the type that the layout gives it. A cell that the grid gives no type, or types as blank or as a member, is typed from its value, as an
+        /// operation on the grid types it, so a member that was typed into a blank cell, or a grid that was made without types, is saved with its members. A cell that the grid types as data
+        /// stays data whatever it holds, as the text of a text measure does, so a member that was written over a datum is passed over unless the cell is typed as a member too. A layout keeps
+        /// no comments: a comment, and other text in the data block, is saved as an empty cell or as data, as the server cannot run a layout that holds it.</para>
+        /// </remarks>
+        public Task<IEssSavedLayout> CreateSavedLayoutAsync( string name, IEssGrid grid, EssSavedLayoutOptions options = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Creates a smart list (text list) in the cube's outline.
         /// </summary>
         /// <param name="name">The name of the smart list.</param>
@@ -740,6 +785,46 @@ namespace EssSharp
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
         public Task UnlockAsync<T>( List<T> lockedList, CancellationToken cancellationToken = default ) where T : class, IEssLock;
+
+        /// <summary>
+        /// Gets the saved layout of the cube with the given name.
+        /// </summary>
+        /// <param name="name">The name of the layout, as the server keeps it: the server matches it exactly, whatever its case.</param>
+        /// <param name="user">The user whose layout it is. Null, empty or white space is for a layout of the user who asks, which is the only one that a user may get without a role of manager.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request: it has no layout of the name for the user (HTTP 400, "No layout exists with this name"), or the user may not get it
+        /// (see <see cref="IEssSavedLayout"/>).</exception>
+        public IEssSavedLayout GetSavedLayout( string name, string user = null );
+
+        /// <summary>
+        /// Asynchronously gets the saved layout of the cube with the given name.
+        /// </summary>
+        /// <param name="name">The name of the layout, as the server keeps it: the server matches it exactly, whatever its case.</param>
+        /// <param name="user">The user whose layout it is. Null, empty or white space is for a layout of the user who asks, which is the only one that a user may get without a role of manager.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request: it has no layout of the name for the user (HTTP 400, "No layout exists with this name"), or the user may not get it
+        /// (see <see cref="IEssSavedLayout"/>).</exception>
+        public Task<IEssSavedLayout> GetSavedLayoutAsync( string name, string user = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the layouts that are saved in the cube: those of the user who asks, and, for a user who holds a role of manager, those of every user.
+        /// </summary>
+        /// <param name="getDetails">Whether to read the description, the dimensions, the cells and the preferences of each layout, which is a request for each. The server lists only the name,
+        /// the user and whether the layout is a default.</param>
+        /// <exception cref="Exception">The server refuses the request, as the user holds no role in the application.</exception>
+        /// <remarks>The server lists every layout in one answer, in no order that it keeps. It answers an empty list for a cube that it does not have.</remarks>
+        public List<IEssSavedLayout> GetSavedLayouts( bool getDetails = false );
+
+        /// <summary>
+        /// Asynchronously gets the layouts that are saved in the cube: those of the user who asks, and, for a user who holds a role of manager, those of every user.
+        /// </summary>
+        /// <param name="getDetails">Whether to read the description, the dimensions, the cells and the preferences of each layout, which is a request for each. The server lists only the name,
+        /// the user and whether the layout is a default.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, as the user holds no role in the application.</exception>
+        /// <remarks>The server lists every layout in one answer, in no order that it keeps. It answers an empty list for a cube that it does not have.</remarks>
+        public Task<List<IEssSavedLayout>> GetSavedLayoutsAsync( bool getDetails = false, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Gets the script with the given name (and type <typeparamref name="T"/>) from the cube.

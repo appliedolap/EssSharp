@@ -287,6 +287,46 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public IEssSavedLayout CreateSavedLayout( string name, IEssGrid grid, EssSavedLayoutOptions options = null ) => CreateSavedLayoutAsync(name, grid, options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssSavedLayout> CreateSavedLayoutAsync( string name, IEssGrid grid, EssSavedLayoutOptions options = null, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException("A name is required to create a saved layout.", nameof(name));
+
+            if ( grid is null )
+                throw new ArgumentNullException(nameof(grid), "A grid is required to create a saved layout.");
+
+            EssSavedLayout.ValidateCells(grid);
+
+            try
+            {
+                var api  = GetApi<LayoutsApi>();
+                var spec = await EssSavedLayout.ToSpecAsync(grid, options, this, cancellationToken).ConfigureAwait(false);
+
+                // The server answers the request with the layout that it saved.
+                if ( await api.LayoutsSaveLayoutAsync(_application.Name, Name, new Layout(new LayoutHeader(name: name), spec), 0, cancellationToken).ConfigureAwait(false) is not { } saved )
+                    throw new Exception("Received an empty or invalid response.");
+
+                // What the answer leaves out is what was sent.
+                saved.Header ??= new LayoutHeader();
+
+                if ( string.IsNullOrEmpty(saved.Header.Name) )
+                    saved.Header.Name = name;
+
+                saved.Spec ??= spec;
+
+                return new EssSavedLayout(saved, this);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create saved layout ""{name}"" in cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>An <see cref="IEssSmartList"/> object.</returns>
         public IEssSmartList CreateSmartList( string name, IEnumerable<EssSmartListEntry> entries, string missingName, string outOfRangeName ) =>
             CreateSmartListAsync(name, entries, missingName, outOfRangeName).GetAwaiter().GetResult();
@@ -1272,6 +1312,54 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public IEssSavedLayout GetSavedLayout( string name, string user = null ) => GetSavedLayoutAsync(name, user).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssSavedLayout> GetSavedLayoutAsync( string name, string user = null, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException("A name is required to get a saved layout.", nameof(name));
+
+            try
+            {
+                return new EssSavedLayout(await GetSavedLayoutModelAsync(name, string.IsNullOrWhiteSpace(user) ? null : user, cancellationToken).ConfigureAwait(false), this);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get saved layout ""{name}"" of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<IEssSavedLayout> GetSavedLayouts( bool getDetails = false ) => GetSavedLayoutsAsync(getDetails).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<IEssSavedLayout>> GetSavedLayoutsAsync( bool getDetails = false, CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<LayoutsApi>();
+
+                var layouts = (await api.LayoutsGetLayoutsAsync(_application.Name, Name, 0, cancellationToken).ConfigureAwait(false))?.Items?
+                    .Where(listed => listed is not null)
+                    .Select(listed => new EssSavedLayout(listed, this))
+                    .ToList() ?? new List<EssSavedLayout>();
+
+                if ( getDetails )
+                    foreach ( var layout in layouts )
+                        await layout.GetDetailsAsync(cancellationToken).ConfigureAwait(false);
+
+                return layouts.Cast<IEssSavedLayout>().ToList();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the saved layouts of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns> An <see cref="IEssScript"/> object of type <typeparamref name="T"/>. </returns>
         public T GetScript<T>( string scriptName, bool getContent = false ) where T : class, IEssScript => GetScriptAsync<T>(scriptName, getContent).GetAwaiter().GetResult();
 
@@ -1600,6 +1688,31 @@ namespace EssSharp
         #endregion
 
         #region Internal Methods
+
+        /// <summary>
+        /// Gets the API model of a saved layout of the cube, which the server matches by its exact name and its user.
+        /// </summary>
+        /// <param name="name">The name of the layout.</param>
+        /// <param name="user">The user whose layout it is, or null for a layout of the user who asks.</param>
+        /// <param name="cancellationToken" />
+        internal async Task<Layout> GetSavedLayoutModelAsync( string name, string user, CancellationToken cancellationToken )
+        {
+            var api = GetApi<LayoutsApi>();
+
+            if ( await api.LayoutsGetLayoutDetailsAsync(_application.Name, Name, name, user, 0, cancellationToken).ConfigureAwait(false) is not { } layout )
+                throw new Exception("Received an empty or invalid response.");
+
+            // What the answer leaves out is what was asked for.
+            layout.Header ??= new LayoutHeader();
+
+            if ( string.IsNullOrEmpty(layout.Header.Name) )
+                layout.Header.Name = name;
+
+            if ( string.IsNullOrEmpty(layout.Header.User) )
+                layout.Header.User = user;
+
+            return layout;
+        }
 
         /// <summary>
         /// Runs edit actions on the cube's outline as one batch outline edit.
