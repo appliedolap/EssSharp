@@ -590,6 +590,88 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         public Task StopAsync( CancellationToken cancellationToken = default );
 
+
+        /// <summary>
+        /// Gets the name of the AI connection that the application uses.
+        /// </summary>
+        /// <returns>The name of the connection, or null when the application has none. The server also answers no name, rather than an error, for an application that it does not have.</returns>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public string GetAiConnectionName();
+
+        /// <summary>
+        /// Asynchronously gets the name of the AI connection that the application uses.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The name of the connection, or null when the application has none. The server also answers no name, rather than an error, for an application that it does not have.</returns>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task<string> GetAiConnectionNameAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Associates an AI connection of the server with the application, for the AI features of its cubes to use.
+        /// </summary>
+        /// <param name="connectionName">The name of the AI connection.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public void AssociateAiConnection( string connectionName );
+
+        /// <summary>
+        /// Asynchronously associates an AI connection of the server with the application, for the AI features of its cubes to use.
+        /// </summary>
+        /// <param name="connectionName">The name of the AI connection.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task AssociateAiConnectionAsync( string connectionName, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Dissociates the application from its AI connection.
+        /// </summary>
+        /// <remarks>The server removes the vectors of the application's outlines with the association.</remarks>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public void DissociateAiConnection();
+
+        /// <summary>
+        /// Asynchronously dissociates the application from its AI connection.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>The server removes the vectors of the application's outlines with the association.</remarks>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task DissociateAiConnectionAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Passes a prompt through to the chat model of the application's AI connection.
+        /// </summary>
+        /// <param name="prompt">The prompt.</param>
+        /// <param name="profileName">The AI chat profile name.</param>
+        /// <param name="startNewConversation">Whether the prompt starts a new conversation under the profile name (the default), rather than continuing one.</param>
+        /// <returns>The server's answer. The server's OpenAPI document does not describe the answer, so it is returned as the server sent it.</returns>
+        /// <remarks>A prompt that starts a conversation makes a chat profile of the profile name in the database, which stays even when the prompt fails, and the server
+        /// refuses to start another under that name until it is deleted, for example with <see cref="IEssCube.ClearAiQueryConversation(string)"/>.</remarks>
+        /// <exception cref="ArgumentException">The prompt or the profile name is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public string SendAiPrompt( string prompt, string profileName, bool startNewConversation = true );
+
+        /// <summary>
+        /// Asynchronously passes a prompt through to the chat model of the application's AI connection.
+        /// </summary>
+        /// <param name="prompt">The prompt.</param>
+        /// <param name="profileName">The AI chat profile name.</param>
+        /// <param name="startNewConversation">Whether the prompt starts a new conversation under the profile name (the default), rather than continuing one.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The server's answer. The server's OpenAPI document does not describe the answer, so it is returned as the server sent it.</returns>
+        /// <remarks>A prompt that starts a conversation makes a chat profile of the profile name in the database, which stays even when the prompt fails, and the server
+        /// refuses to start another under that name until it is deleted, for example with <see cref="IEssCube.ClearAiQueryConversation(string)"/>.</remarks>
+        /// <exception cref="ArgumentException">The prompt or the profile name is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task<string> SendAiPromptAsync( string prompt, string profileName, bool startNewConversation = true, CancellationToken cancellationToken = default );
         #endregion
 
         #region Properties

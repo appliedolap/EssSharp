@@ -419,6 +419,23 @@ namespace EssSharp
         public Task<IEssAbout> GetAboutAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Gets what the server reports about its AI vector index.
+        /// </summary>
+        /// <returns>The server's answer, which is JSON such as <c>{"status_code":300}</c>. The server's OpenAPI document does not describe the answer, so it is returned as the server sent it.</returns>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public string GetAiVectorIndex();
+
+        /// <summary>
+        /// Asynchronously gets what the server reports about its AI vector index.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The server's answer, which is JSON such as <c>{"status_code":300}</c>. The server's OpenAPI document does not describe the answer, so it is returned as the server sent it.</returns>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task<string> GetAiVectorIndexAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Returns where this server's users and groups come from, as the server reports in its instance details.
         /// </summary>
         /// <remarks>
