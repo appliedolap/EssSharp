@@ -421,6 +421,48 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        /// <returns>An <see cref="IEssScenario"/> object.</returns>
+        public IEssScenario CreateScenario( string name, DateTime dueDate, EssScenarioCreationOptions options = null ) =>
+            CreateScenarioAsync(name, dueDate, options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssScenario"/> object.</returns>
+        public async Task<IEssScenario> CreateScenarioAsync( string name, DateTime dueDate, EssScenarioCreationOptions options = null, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(name) )
+                throw new ArgumentException($"A name is required to create an {nameof(EssScenario)}.", nameof(name));
+
+            options ??= new EssScenarioCreationOptions();
+
+            var body = new ScenarioBean(
+                name:                name,
+                application:         Application.Name,
+                database:            Name,
+                dueDate:             EssScenario.ToServerTime(dueDate, nameof(dueDate)),
+                description:         options.Description,
+                priority:            options.Priority is { } priority ? EssScenario.ToPriority(priority, nameof(options)) : null,
+                useCalculatedValues: options.UseCalculatedValues,
+                approvers:           EssScenario.ToUserIds(options.ApproverIds, nameof(options))?.Select(id => new ApproverBean(id: id)).ToList(),
+                participants:        EssScenario.ToUserIds(options.ParticipantIds, nameof(options))?.Select(id => new ParticipantBean(id: id)).ToList());
+
+            try
+            {
+                var api = GetApi<ScenariosApi>();
+
+                if ( await api.ScenariosCreateAsync(body: body, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } scenario )
+                    throw new Exception("The server answered with no content.");
+
+                // The answer leaves out the use of calculated values, which the server takes from the request.
+                return new EssScenario(scenario, (EssServer)Application.Server, options.UseCalculatedValues, 0);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create the scenario ""{name}"" on cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public void Delete() => DeleteAsync().GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -1328,6 +1370,15 @@ namespace EssSharp
                 throw new Exception($@"Unable to get the {scriptType} script named ""{scriptName}"". {e.Message}", e);
             }
         }
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="IEssScenario"/> objects.</returns>
+        public List<IEssScenario> GetScenarios( EssScenarioSearchOptions options = null ) => GetScenariosAsync(options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="IEssScenario"/> objects.</returns>
+        public Task<List<IEssScenario>> GetScenariosAsync( EssScenarioSearchOptions options = null, CancellationToken cancellationToken = default ) =>
+            ((EssServer)Application.Server).SearchScenariosAsync(options, Application.Name, Name, $@"Unable to get the scenarios of cube ""{Name}"".", cancellationToken);
 
         /// <inheritdoc />
         /// <returns>A list of <see cref="IEssScript"/> objects of <typeparamref name="T"/>.</returns>

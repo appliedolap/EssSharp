@@ -520,6 +520,48 @@ namespace EssSharp
         public Task<List<IEssJob>> GetJobsAsync( long jobsLimit, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Returns the scenario with the given ID as an <see cref="IEssScenario"/>.
+        /// </summary>
+        /// <param name="id">The ID of the scenario.</param>
+        /// <remarks>The server gives a scenario only to its owner, approvers and participants, and to an administrator.</remarks>
+        public IEssScenario GetScenario( long id );
+
+        /// <summary>
+        /// Asynchronously returns the scenario with the given ID as an <see cref="IEssScenario"/>.
+        /// </summary>
+        /// <param name="id">The ID of the scenario.</param>
+        /// <param name="cancellationToken" />
+        /// <remarks>The server gives a scenario only to its owner, approvers and participants, and to an administrator.</remarks>
+        public Task<IEssScenario> GetScenarioAsync( long id, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the number of scenarios available to the connected user.
+        /// </summary>
+        /// <param name="options">Which scenarios to count. The offset, limit and order do not apply.</param>
+        public long GetScenarioCount( EssScenarioSearchOptions options = null );
+
+        /// <summary>
+        /// Asynchronously returns the number of scenarios available to the connected user.
+        /// </summary>
+        /// <param name="options">Which scenarios to count. The offset, limit and order do not apply.</param>
+        /// <param name="cancellationToken" />
+        public Task<long> GetScenarioCountAsync( EssScenarioSearchOptions options = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the scenarios, of all cubes, that are available to the connected user as <see cref="IEssScenario"/> objects.
+        /// </summary>
+        /// <param name="options">Which scenarios to list, and in which order. The server lists 50 unless a limit is given.</param>
+        public List<IEssScenario> GetScenarios( EssScenarioSearchOptions options = null );
+
+        /// <summary>
+        /// Asynchronously returns the scenarios, of all cubes, that are available to the connected user as
+        /// <see cref="IEssScenario"/> objects.
+        /// </summary>
+        /// <param name="options">Which scenarios to list, and in which order. The server lists 50 unless a limit is given.</param>
+        /// <param name="cancellationToken" />
+        public Task<List<IEssScenario>> GetScenariosAsync( EssScenarioSearchOptions options = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Returns the user with the given ID as an <see cref="IEssUser"/>.
         /// </summary>
         /// <param name="id" />

@@ -1091,6 +1091,68 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        /// <returns>An <see cref="IEssScenario"/> object.</returns>
+        public IEssScenario GetScenario( long id ) => GetScenarioAsync(id).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="IEssScenario"/> object.</returns>
+        public async Task<IEssScenario> GetScenarioAsync( long id, CancellationToken cancellationToken = default )
+        {
+            if ( id <= 0 )
+                throw new ArgumentOutOfRangeException(nameof(id), id, $"A scenario ID is required to get an {nameof(EssScenario)}.");
+
+            try
+            {
+                var api = GetApi<ScenariosApi>();
+
+                // Only the full read gives the use of calculated values.
+                if ( await api.ScenariosGetAsync(id: id, expand: @"all", cancellationToken: cancellationToken).ConfigureAwait(false) is not { } scenario )
+                    throw new Exception("The server answered with no content.");
+
+                return new EssScenario(scenario, this, scenario.UseCalculatedValues, scenario.CommentsCount);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the scenario {id} on ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public long GetScenarioCount( EssScenarioSearchOptions options = null ) => GetScenarioCountAsync(options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<long> GetScenarioCountAsync( EssScenarioSearchOptions options = null, CancellationToken cancellationToken = default )
+        {
+            options ??= new EssScenarioSearchOptions();
+            EssScenario.Validate(options, nameof(options));
+
+            try
+            {
+                var api = GetApi<ScenariosApi>();
+
+                if ( await EssScenario.SearchAsync(api, options, null, null, true, cancellationToken).ConfigureAwait(false) is not { } answer )
+                    throw new Exception("The server answered with no content.");
+
+                return answer.Count;
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to count the scenarios on ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="IEssScenario"/> objects.</returns>
+        public List<IEssScenario> GetScenarios( EssScenarioSearchOptions options = null ) => GetScenariosAsync(options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="IEssScenario"/> objects.</returns>
+        public Task<List<IEssScenario>> GetScenariosAsync( EssScenarioSearchOptions options = null, CancellationToken cancellationToken = default ) =>
+            SearchScenariosAsync(options, null, null, $@"Unable to get the scenarios on ""{Name}"".", cancellationToken);
+
+        /// <inheritdoc />
         /// <returns>An <see cref="IEssUser"/> object</returns>
         public IEssUser GetUser( string id ) => GetUserAsync( id ).GetAwaiter().GetResult();
 
@@ -1463,6 +1525,35 @@ namespace EssSharp
                 if ( await FeatureSupport.GetNotSupportedExceptionAsync(feature, e, cancellationToken).ConfigureAwait(false) is { } notSupportedException )
                     throw notSupportedException;
 
+                throw new Exception($"{failure} {e.Message}", e);
+            }
+        }
+
+        /// <summary>
+        /// Asynchronously lists the scenarios that the options describe, of the given application and cube when they are given.
+        /// </summary>
+        /// <param name="options">Which scenarios to list, and in which order.</param>
+        /// <param name="applicationName">The application, in place of the one in the options.</param>
+        /// <param name="cubeName">The cube, in place of the one in the options.</param>
+        /// <param name="failure">The sentence that begins the message of a failure.</param>
+        /// <param name="cancellationToken" />
+        internal async Task<List<IEssScenario>> SearchScenariosAsync( EssScenarioSearchOptions options, string applicationName, string cubeName, string failure, CancellationToken cancellationToken )
+        {
+            options ??= new EssScenarioSearchOptions();
+            EssScenario.Validate(options, nameof(options));
+
+            try
+            {
+                var api = GetApi<ScenariosApi>();
+                var answer = await EssScenario.SearchAsync(api, options, applicationName, cubeName, false, cancellationToken).ConfigureAwait(false);
+
+                // A list leaves out the use of calculated values unless it is on.
+                return answer?.Items?.Select(scenario => (IEssScenario)new EssScenario(scenario, this, scenario.UseCalculatedValues ? true : (bool?)null, scenario.CommentsCount)).ToList()
+                    ?? new List<IEssScenario>();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
                 throw new Exception($"{failure} {e.Message}", e);
             }
         }
