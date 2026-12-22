@@ -198,6 +198,31 @@ namespace EssSharp
         public Task<T> CreateScriptAsync<T>( string name, string content = null, bool saveToCube = true, CancellationToken cancellationToken = default ) where T : class, IEssScript;
 
         /// <summary>
+        /// Creates a scenario of the cube, which the connected user owns.
+        /// </summary>
+        /// <param name="name">The name of the scenario. The server allows no spaces and few special characters, and one scenario of a name for an owner and a cube, without regard to case.</param>
+        /// <param name="dueDate">The due date, which has to be in the future. A time of unspecified kind is taken as local time.</param>
+        /// <param name="options">The description, priority, approvers, participants and use of calculated values.</param>
+        /// <remarks>
+        /// The cube has to be scenario-enabled (see <see cref="IsScenariosEnabled"/>). Approvers and participants need access to
+        /// the cube; when one of them is refused, no scenario is created.
+        /// </remarks>
+        public IEssScenario CreateScenario( string name, DateTime dueDate, EssScenarioCreationOptions options = null );
+
+        /// <summary>
+        /// Asynchronously creates a scenario of the cube, which the connected user owns.
+        /// </summary>
+        /// <param name="name">The name of the scenario. The server allows no spaces and few special characters, and one scenario of a name for an owner and a cube, without regard to case.</param>
+        /// <param name="dueDate">The due date, which has to be in the future. A time of unspecified kind is taken as local time.</param>
+        /// <param name="options">The description, priority, approvers, participants and use of calculated values.</param>
+        /// <param name="cancellationToken" />
+        /// <remarks>
+        /// The cube has to be scenario-enabled (see <see cref="IsScenariosEnabled"/>). Approvers and participants need access to
+        /// the cube; when one of them is refused, no scenario is created.
+        /// </remarks>
+        public Task<IEssScenario> CreateScenarioAsync( string name, DateTime dueDate, EssScenarioCreationOptions options = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Deletes the cube from its application.
         /// </summary>
         public void Delete();
@@ -757,6 +782,19 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         /// <remarks>Returns an <see cref="IEssScript"/> of the specific given type <typeparamref name="T"/>.</remarks>
         public Task<T> GetScriptAsync<T>( string scriptName, bool getContent = false, CancellationToken cancellationToken = default ) where T : class, IEssScript;
+
+        /// <summary>
+        /// Returns the scenarios of this cube that are available to the connected user.
+        /// </summary>
+        /// <param name="options">Which scenarios to list, and in which order. The application and cube are those of this cube. The server lists 50 unless a limit is given.</param>
+        public List<IEssScenario> GetScenarios( EssScenarioSearchOptions options = null );
+
+        /// <summary>
+        /// Asynchronously returns the scenarios of this cube that are available to the connected user.
+        /// </summary>
+        /// <param name="options">Which scenarios to list, and in which order. The application and cube are those of this cube. The server lists 50 unless a limit is given.</param>
+        /// <param name="cancellationToken" />
+        public Task<List<IEssScenario>> GetScenariosAsync( EssScenarioSearchOptions options = null, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Gets the list of scripts with the given type <typeparamref name="T"/> from the cube.
