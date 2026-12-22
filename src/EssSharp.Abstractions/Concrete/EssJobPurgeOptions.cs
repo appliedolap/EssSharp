@@ -13,12 +13,12 @@ namespace EssSharp
         public DateTimeOffset? OlderThan { get; set; }
 
         /// <summary>
-        /// The start of a range of time whose records are deleted.
+        /// The start of a range of time whose records are deleted. It is given together with <see cref="To"/>.
         /// </summary>
         public DateTimeOffset? From { get; set; }
 
         /// <summary>
-        /// The end of a range of time whose records are deleted.
+        /// The end of a range of time whose records are deleted. It is given together with <see cref="From"/>.
         /// </summary>
         public DateTimeOffset? To { get; set; }
 
@@ -28,7 +28,7 @@ namespace EssSharp
         public string ApplicationName { get; set; }
 
         /// <summary>
-        /// Deletes the records of this cube.
+        /// Deletes the records of this cube. It is given together with <see cref="ApplicationName"/>.
         /// </summary>
         public string CubeName { get; set; }
 

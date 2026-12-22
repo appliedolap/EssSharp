@@ -1608,8 +1608,22 @@ namespace EssSharp
                     formattedContent = content?.ToString();
             }
 
-            return formattedContent;
+            return MaskSecretProperties(formattedContent);
         }
+
+        /// <summary>
+        /// A JSON property that carries a secret, followed by its value. A name matches without regard to case, and with or without
+        /// underscores, and every name that ends in "password" matches. A value that is null, true or false is no secret, and a
+        /// string that the body breaks off in is matched to the end.
+        /// </summary>
+        private static readonly Regex SecretPropertyPattern = new Regex(
+            @"(?<property>""(?:[a-z_]*password|passphrase|key_?contents|private_?key|token)""\s*:\s*)" +
+            @"(?:""[^""\\]*(?:\\.[^""\\]*)*(?:""|\\?$)|(?!(?:null|true|false)\b)[^\s,{}\[\]""]+)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        /// <summary>Returns the given body with the values of the properties that carry secrets masked, to be logged.</summary>
+        private static string MaskSecretProperties( string content ) =>
+            content is null ? null : SecretPropertyPattern.Replace(content, $@"${{property}}""{MaskedHeaderValue}""");
 
         /// <summary>The HTTP headers whose values carry credentials.</summary>
         private static readonly List<string> SensitiveHeaderNames =

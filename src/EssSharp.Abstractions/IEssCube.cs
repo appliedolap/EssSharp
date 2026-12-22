@@ -1005,6 +1005,7 @@ namespace EssSharp
         /// Deletes the records of the cube's audit trail that are older than the given time.
         /// </summary>
         /// <param name="olderThan">The time before which records are deleted. Give the time now to delete them all.</param>
+        /// <remarks>The purge was tried against a server only on a cube that had no records, so that it deletes exactly the records older than the time is not verified.</remarks>
         public void PurgeAuditData( DateTimeOffset olderThan );
 
         /// <summary>
@@ -1012,6 +1013,7 @@ namespace EssSharp
         /// </summary>
         /// <param name="olderThan">The time before which records are deleted. Give the time now to delete them all.</param>
         /// <param name="cancellationToken" />
+        /// <remarks>The purge was tried against a server only on a cube that had no records, so that it deletes exactly the records older than the time is not verified.</remarks>
         public Task PurgeAuditDataAsync( DateTimeOffset olderThan, CancellationToken cancellationToken = default );
 
         /// <summary>

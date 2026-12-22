@@ -1639,9 +1639,22 @@ namespace EssSharp
             if ( options is null )
                 throw new ArgumentNullException(nameof(options), "Options are required to purge jobs.");
 
-            var application = string.IsNullOrWhiteSpace(options.ApplicationName) ? null : options.ApplicationName;
-            var cube        = string.IsNullOrWhiteSpace(options.CubeName)        ? null : options.CubeName;
+            var application = options.ApplicationName;
+            var cube        = options.CubeName;
             var jobType     = options.JobType?.ToModelEnum().ToMemberValue();
+
+            // A purge cannot be undone, so nothing is left out of it, or left to the server to make sense of.
+            if ( application is not null && string.IsNullOrWhiteSpace(application) )
+                throw new ArgumentException("The application name is blank. Leave it null to name no application.", nameof(options));
+
+            if ( cube is not null && string.IsNullOrWhiteSpace(cube) )
+                throw new ArgumentException("The cube name is blank. Leave it null to name no cube.", nameof(options));
+
+            if ( cube is not null && application is null )
+                throw new ArgumentException("A cube name needs the name of its application.", nameof(options));
+
+            if ( options.From is null != options.To is null )
+                throw new ArgumentException("The start and the end of a range of time are given together.", nameof(options));
 
             int? status = options.Status switch
             {

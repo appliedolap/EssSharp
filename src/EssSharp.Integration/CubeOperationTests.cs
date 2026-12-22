@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 using EssSharp.Integration.Setup;
@@ -239,7 +240,8 @@ namespace EssSharp.Integration
             }
             finally
             {
-                await server.DeleteGroupsAsync(new[] { groupName }, token);
+                // What cleans up does not take the token of the test, so that a cancelled run cleans up too.
+                await server.DeleteGroupsAsync(new[] { groupName }, CancellationToken.None);
                 await DeleteApplicationIfPresentAsync(server);
             }
         }
@@ -288,8 +290,8 @@ namespace EssSharp.Integration
             finally
             {
                 await DeleteApplicationIfPresentAsync(server);
-                await server.DeleteUsersAsync(new[] { userId }, token);
-                await server.DeleteGroupsAsync(new[] { groupName }, token);
+                await server.DeleteUsersAsync(new[] { userId }, CancellationToken.None);
+                await server.DeleteGroupsAsync(new[] { groupName }, CancellationToken.None);
             }
         }
 
@@ -398,7 +400,7 @@ namespace EssSharp.Integration
             }
             finally
             {
-                await server.DeleteUsersAsync(new[] { userId }, token);
+                await server.DeleteUsersAsync(new[] { userId }, CancellationToken.None);
             }
         }
 
@@ -423,10 +425,12 @@ namespace EssSharp.Integration
             return await application.GetCubeAsync(CopyName, token);
         }
 
-        /// <summary />
+        /// <summary>
+        /// Deletes the application of these tests, if there is one. It cleans up also after a cancelled run.
+        /// </summary>
         private static async Task DeleteApplicationIfPresentAsync( IEssServer server )
         {
-            var token = TestContext.Current.CancellationToken;
+            var token = CancellationToken.None;
 
             if ( (await server.GetApplicationsAsync(token)).FirstOrDefault(application => string.Equals(application.Name, ApplicationName, StringComparison.OrdinalIgnoreCase)) is { } existing )
                 await existing.DeleteAsync(token);

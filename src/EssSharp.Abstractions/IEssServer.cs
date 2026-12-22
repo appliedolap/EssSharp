@@ -915,6 +915,8 @@ namespace EssSharp
         /// Deletes the records of jobs on the whole server that match the options. This cannot be undone.
         /// </summary>
         /// <param name="options">Which records to delete. At least one property must be set.</param>
+        /// <remarks>No purge was tried against a server, so how the server combines several options is not verified.</remarks>
+        /// <exception cref="ArgumentException">No property is set, a name is blank, a cube name is given without an application name, or only one of the start and the end of a range is given.</exception>
         public void PurgeJobs( EssJobPurgeOptions options );
 
         /// <summary>
@@ -922,6 +924,8 @@ namespace EssSharp
         /// </summary>
         /// <param name="options">Which records to delete. At least one property must be set.</param>
         /// <param name="cancellationToken" />
+        /// <remarks>No purge was tried against a server, so how the server combines several options is not verified.</remarks>
+        /// <exception cref="ArgumentException">No property is set, a name is blank, a cube name is given without an application name, or only one of the start and the end of a range is given.</exception>
         public Task PurgeJobsAsync( EssJobPurgeOptions options, CancellationToken cancellationToken = default );
 
         /// <summary>

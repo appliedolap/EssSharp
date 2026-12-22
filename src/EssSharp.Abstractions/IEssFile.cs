@@ -58,9 +58,6 @@ namespace EssSharp
         public Task<Stream> DownloadAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
-        /// Delete a specific file
-        /// </summary>
-        /// <summary>
         /// Gets what the server reads of this workbook: whether it is an application workbook or a tabular one, and the names of
         /// the application and cube that it would make.
         /// </summary>
@@ -75,6 +72,9 @@ namespace EssSharp
         /// <remarks>The server reads .xlsx, .xlsm and .csv files, and refuses other files.</remarks>
         public Task<EssWorkbookDataFormat> GetWorkbookDataFormatAsync( CancellationToken cancellationToken = default );
 
+        /// <summary>
+        /// Delete a specific file
+        /// </summary>
         public void Delete();
 
         /// <summary>

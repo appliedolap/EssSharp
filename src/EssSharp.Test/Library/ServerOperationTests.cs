@@ -115,6 +115,32 @@ namespace EssSharp.Test.Library
             Assert.Equal($"DELETE {_base}/jobs/purge?jobstatus={code}", Sent(stub));
         }
 
+        [Theory(DisplayName = "ServerOperationTests - PurgeJobsAsync_WithABlankNameOrHalfOfAPair_ThrowsAndSendsNothing")]
+        [InlineData("",       null,    false, false)]
+        [InlineData("  ",     null,    false, false)]
+        [InlineData("Sample", "",      false, false)]
+        [InlineData(null,     "Basic", false, false)]
+        [InlineData(null,     null,    true,  false)]
+        [InlineData(null,     null,    false, true)]
+        public async Task PurgeJobsAsync_WithABlankNameOrHalfOfAPair_ThrowsAndSendsNothing( string application, string cube, bool from, bool to )
+        {
+            using var stub = Stub();
+
+            // The options name records to delete besides what is wrong with them.
+            var options = new EssJobPurgeOptions()
+            {
+                OlderThan       = DateTimeOffset.FromUnixTimeMilliseconds(3000),
+                ApplicationName = application,
+                CubeName        = cube,
+                From            = from ? DateTimeOffset.FromUnixTimeMilliseconds(1000) : null,
+                To              = to   ? DateTimeOffset.FromUnixTimeMilliseconds(2000) : null
+            };
+
+            await Assert.ThrowsAsync<ArgumentException>(() => Server(stub).PurgeJobsAsync(options, TestContext.Current.CancellationToken));
+
+            Assert.Empty(stub.Requests);
+        }
+
         [Fact(DisplayName = "ServerOperationTests - ChangePasswordAsync_ConnectsWithTheNewPasswordFromThenOn")]
         public async Task ChangePasswordAsync_ConnectsWithTheNewPasswordFromThenOn()
         {
