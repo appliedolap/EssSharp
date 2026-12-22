@@ -38,7 +38,10 @@ namespace EssSharp
         /// <param name="nodes">The nodes to change.</param>
         /// <exception cref="ArgumentNullException">The nodes are null.</exception>
         /// <exception cref="ArgumentException">There are no nodes, or a node is incomplete or has a state other than enabled or disabled.</exception>
-        /// <remarks>The matching nodes of this object then have those states. Get the cluster again to see what the server reports.</remarks>
+        /// <remarks>
+        /// The matching nodes of this object then have those states. Get the cluster again to see what the server reports. The
+        /// description sent with the change is the one this object was read with, so it may undo a change made to it since then.
+        /// </remarks>
         public void SetNodeStates( IEnumerable<EssReadOnlyClusterNode> nodes );
 
         /// <summary>
@@ -49,7 +52,10 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentNullException">The nodes are null.</exception>
         /// <exception cref="ArgumentException">There are no nodes, or a node is incomplete or has a state other than enabled or disabled.</exception>
-        /// <remarks>The matching nodes of this object then have those states. Get the cluster again to see what the server reports.</remarks>
+        /// <remarks>
+        /// The matching nodes of this object then have those states. Get the cluster again to see what the server reports. The
+        /// description sent with the change is the one this object was read with, so it may undo a change made to it since then.
+        /// </remarks>
         public Task SetNodeStatesAsync( IEnumerable<EssReadOnlyClusterNode> nodes, CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -58,7 +64,11 @@ namespace EssSharp
         /// <param name="nodes">All the nodes that the cluster is to have.</param>
         /// <param name="description">The new description, or null to keep the description.</param>
         /// <exception cref="ArgumentNullException">The nodes are null.</exception>
-        /// <exception cref="ArgumentException">There are no nodes, or a node is incomplete.</exception>
+        /// <exception cref="ArgumentException">There are no nodes, or a node is incomplete or has a state other than enabled or disabled.</exception>
+        /// <remarks>
+        /// A description that is not given is the one this object was read with, so it may undo a change made to it since then. A
+        /// node that was read as <see cref="EssReadOnlyClusterNodeState.Bad"/> has to be given as enabled or disabled.
+        /// </remarks>
         public void Update( IEnumerable<EssReadOnlyClusterNode> nodes, string description = null );
 
         /// <summary>
@@ -69,7 +79,11 @@ namespace EssSharp
         /// <param name="description">The new description, or null to keep the description.</param>
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentNullException">The nodes are null.</exception>
-        /// <exception cref="ArgumentException">There are no nodes, or a node is incomplete.</exception>
+        /// <exception cref="ArgumentException">There are no nodes, or a node is incomplete or has a state other than enabled or disabled.</exception>
+        /// <remarks>
+        /// A description that is not given is the one this object was read with, so it may undo a change made to it since then. A
+        /// node that was read as <see cref="EssReadOnlyClusterNodeState.Bad"/> has to be given as enabled or disabled.
+        /// </remarks>
         public Task UpdateAsync( IEnumerable<EssReadOnlyClusterNode> nodes, string description = null, CancellationToken cancellationToken = default );
     }
 }

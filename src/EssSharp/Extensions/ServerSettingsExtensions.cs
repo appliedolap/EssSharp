@@ -47,8 +47,7 @@ namespace EssSharp
         /// </summary>
         /// <param name="nodes">The nodes.</param>
         /// <param name="clusterName">The name of the cluster, for the message of an exception.</param>
-        /// <param name="requireEnabledOrDisabled">Whether each node must have a state of enabled or disabled.</param>
-        internal static List<ClusterNode> ToClusterNodes( this IEnumerable<EssReadOnlyClusterNode> nodes, string clusterName, bool requireEnabledOrDisabled )
+        internal static List<ClusterNode> ToClusterNodes( this IEnumerable<EssReadOnlyClusterNode> nodes, string clusterName )
         {
             if ( nodes is null )
                 throw new ArgumentNullException(nameof(nodes), $@"Nodes are required for the read-only cluster ""{clusterName}"".");
@@ -66,10 +65,10 @@ namespace EssSharp
                 if ( string.IsNullOrWhiteSpace(node.AgentUrl) && string.IsNullOrWhiteSpace(node.MachineName) )
                     throw new ArgumentException($@"A node of the read-only cluster ""{clusterName}"" needs the URL or the machine name of its server.", nameof(nodes));
 
-                if ( !Enum.IsDefined(typeof(EssReadOnlyClusterNodeState), node.State) || (requireEnabledOrDisabled && node.State == EssReadOnlyClusterNodeState.Bad) )
+                if ( node.State is not (EssReadOnlyClusterNodeState.Enabled or EssReadOnlyClusterNodeState.Disabled) )
                     throw new ArgumentException($@"The state {node.State} of a node of the read-only cluster ""{clusterName}"" is not one that can be sent.", nameof(nodes));
 
-                // The server's own web interface sends empty text, rather than nothing, for the one of these that a node does not have.
+                // Empty text, rather than nothing, is sent for the one of these that a node does not have.
                 result.Add(new ClusterNode(
                     machineName: node.MachineName ?? string.Empty,
                     appName:     node.ApplicationName,
@@ -122,7 +121,7 @@ namespace EssSharp
         /// <summary />
         /// <param name="settings" />
         internal static AVClientInfo ToModelObject( this EssFileScannerSettings settings ) =>
-            new AVClientInfo(enabled: settings.Enabled, host: settings.Host, port: settings.Port);
+            new AVClientInfo(enabled: settings.Enabled.Value, host: settings.Host, port: settings.Port);
 
         /// <summary />
         /// <param name="settings" />
@@ -171,7 +170,7 @@ namespace EssSharp
         /// <summary />
         /// <param name="settings" />
         internal static HPA ToModelObject( this EssPerformanceAnalyzerSettings settings ) =>
-            new HPA(maxFileCount: settings.MaxFileCount, interval: settings.Interval, enabled: settings.Enabled);
+            new HPA(maxFileCount: settings.MaxFileCount, interval: settings.Interval, enabled: settings.Enabled.Value);
 
         /// <summary />
         /// <param name="settings" />

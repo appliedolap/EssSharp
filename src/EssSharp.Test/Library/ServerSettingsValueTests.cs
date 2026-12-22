@@ -172,7 +172,8 @@ namespace EssSharp.Test.Library
                 new EssReadOnlyClusterNode() { MachineName = "machine-a", CubeName = "Basic" },
                 new EssReadOnlyClusterNode() { MachineName = "machine-a", ApplicationName = "Sample" },
                 new EssReadOnlyClusterNode() { ApplicationName = "Sample", CubeName = "Basic" },
-                new EssReadOnlyClusterNode() { MachineName = "machine-a", ApplicationName = "Sample", CubeName = "Basic", State = (EssReadOnlyClusterNodeState) 7 }
+                new EssReadOnlyClusterNode() { MachineName = "machine-a", ApplicationName = "Sample", CubeName = "Basic", State = (EssReadOnlyClusterNodeState) 7 },
+                new EssReadOnlyClusterNode() { MachineName = "machine-a", ApplicationName = "Sample", CubeName = "Basic", State = EssReadOnlyClusterNodeState.Bad }
             };
 
             await Assert.ThrowsAsync<ArgumentException>(() => server.GetReadOnlyClusterAsync(" ", TestContext.Current.CancellationToken));
@@ -193,6 +194,7 @@ namespace EssSharp.Test.Library
             // A node whose state is bad is not one to set.
             good.State = EssReadOnlyClusterNodeState.Bad;
             await Assert.ThrowsAsync<ArgumentException>(() => cluster.SetNodeStatesAsync(new[] { good }, TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<ArgumentException>(() => cluster.UpdateAsync(new[] { good }, cancellationToken: TestContext.Current.CancellationToken));
 
             Assert.Single(stub.Requests);
         }
@@ -425,6 +427,23 @@ namespace EssSharp.Test.Library
         #endregion
 
         #region Guards
+
+        [Fact(DisplayName = "ServerSettingsValueTests - Settings_ThatDoNotSayWhetherTheyAreOn_Throw_AndSendNothing")]
+        public async Task Settings_ThatDoNotSayWhetherTheyAreOn_Throw_AndSendNothing()
+        {
+            using var stub = ServerSettingsStub.Start();
+
+            var server   = ServerSettingsStub.Server(stub);
+            var token    = TestContext.Current.CancellationToken;
+            var scanner  = new EssFileScannerSettings() { Host = "av.example.test", Port = 1344 };
+            var analyzer = new EssPerformanceAnalyzerSettings() { Interval = 30 };
+
+            await Assert.ThrowsAsync<ArgumentException>(() => server.SetFileScannerSettingsAsync(scanner, token));
+            await Assert.ThrowsAsync<ArgumentException>(() => server.ValidateFileScannerSettingsAsync(scanner, token));
+            await Assert.ThrowsAsync<ArgumentException>(() => server.SetPerformanceAnalyzerSettingsAsync(analyzer, token));
+
+            Assert.Empty(stub.Requests);
+        }
 
         [Fact(DisplayName = "ServerSettingsValueTests - Changes_WithoutWhatToChange_Throw_AndSendNothing")]
         public async Task Changes_WithoutWhatToChange_Throw_AndSendNothing()

@@ -6,9 +6,9 @@ namespace EssSharp
     public class EssPerformanceAnalyzerSettings
     {
         /// <summary>
-        /// Whether Performance Analyzer records.
+        /// Whether Performance Analyzer records. It has to be set, to true or false, to change the settings.
         /// </summary>
-        public bool Enabled { get; set; }
+        public bool? Enabled { get; set; }
 
         /// <summary>
         /// The interval at which data files are written, as the server counts it. An interval of 0 is not sent.

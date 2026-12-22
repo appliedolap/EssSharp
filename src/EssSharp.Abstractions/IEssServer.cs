@@ -862,7 +862,7 @@ namespace EssSharp
         /// <param name="nodes">The nodes of the cluster. Each needs an application, a cube, and the URL (or the machine name) of its server.</param>
         /// <param name="description">The description of the cluster.</param>
         /// <exception cref="ArgumentNullException">The nodes are null.</exception>
-        /// <exception cref="ArgumentException">The name is null, empty or whitespace, there are no nodes, or a node is incomplete.</exception>
+        /// <exception cref="ArgumentException">The name is null, empty or whitespace, there are no nodes, or a node is incomplete or has a state other than enabled or disabled.</exception>
         /// <returns>The cluster, with what was sent.</returns>
         public IEssReadOnlyCluster CreateReadOnlyCluster( string name, IEnumerable<EssReadOnlyClusterNode> nodes, string description = null );
 
@@ -874,7 +874,7 @@ namespace EssSharp
         /// <param name="description">The description of the cluster.</param>
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentNullException">The nodes are null.</exception>
-        /// <exception cref="ArgumentException">The name is null, empty or whitespace, there are no nodes, or a node is incomplete.</exception>
+        /// <exception cref="ArgumentException">The name is null, empty or whitespace, there are no nodes, or a node is incomplete or has a state other than enabled or disabled.</exception>
         /// <returns>The cluster, with what was sent.</returns>
         public Task<IEssReadOnlyCluster> CreateReadOnlyClusterAsync( string name, IEnumerable<EssReadOnlyClusterNode> nodes, string description = null, CancellationToken cancellationToken = default );
 
@@ -1137,20 +1137,26 @@ namespace EssSharp
         public Task<EssEmailServerSettings> GetSmtpSettingsAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
-        /// Saves the settings of the object storage. A configured logger writes the request, with the key and the passphrase in it.
+        /// Saves the settings of the object storage. A configured logger writes the request with the key and the passphrase masked.
         /// </summary>
         /// <param name="settings">The settings.</param>
         /// <exception cref="ArgumentNullException">The settings are null.</exception>
-        /// <remarks>The server says that object storage applies only to a deployment on a cloud database.</remarks>
+        /// <remarks>
+        /// The server says that object storage applies only to a deployment on a cloud database. Give the key content and the
+        /// passphrase on every save, also when the settings were read first: what the server gives back for them may not be what was saved.
+        /// </remarks>
         public void SetCloudStorageSettings( EssCloudStorageSettings settings );
 
         /// <summary>
-        /// Asynchronously saves the settings of the object storage. A configured logger writes the request, with the key and the passphrase in it.
+        /// Asynchronously saves the settings of the object storage. A configured logger writes the request with the key and the passphrase masked.
         /// </summary>
         /// <param name="settings">The settings.</param>
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentNullException">The settings are null.</exception>
-        /// <remarks>The server says that object storage applies only to a deployment on a cloud database.</remarks>
+        /// <remarks>
+        /// The server says that object storage applies only to a deployment on a cloud database. Give the key content and the
+        /// passphrase on every save, also when the settings were read first: what the server gives back for them may not be what was saved.
+        /// </remarks>
         public Task SetCloudStorageSettingsAsync( EssCloudStorageSettings settings, CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -1175,6 +1181,7 @@ namespace EssSharp
         /// </summary>
         /// <param name="settings">The settings.</param>
         /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentException"><see cref="EssFileScannerSettings.Enabled"/> is not set.</exception>
         public void SetFileScannerSettings( EssFileScannerSettings settings );
 
         /// <summary>
@@ -1183,23 +1190,32 @@ namespace EssSharp
         /// <param name="settings">The settings.</param>
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentException"><see cref="EssFileScannerSettings.Enabled"/> is not set.</exception>
         public Task SetFileScannerSettingsAsync( EssFileScannerSettings settings, CancellationToken cancellationToken = default );
 
         /// <summary>
-        /// Saves the settings of the IMAP server. A configured logger writes the request, with the password in it.
+        /// Saves the settings of the IMAP server. A configured logger writes the request with the password masked.
         /// </summary>
         /// <param name="settings">The settings.</param>
         /// <exception cref="ArgumentNullException">The settings are null.</exception>
-        /// <remarks>A service administrator is required. The server's documentation asks for an encoded password; the password is sent as it is given.</remarks>
+        /// <remarks>
+        /// A service administrator is required. The server's documentation asks for an encoded password; the password is sent as it
+        /// is given. Give the password on every save, also when the settings were read first: what the server gives back for it may
+        /// not be the password.
+        /// </remarks>
         public void SetImapSettings( EssEmailServerSettings settings );
 
         /// <summary>
-        /// Asynchronously saves the settings of the IMAP server. A configured logger writes the request, with the password in it.
+        /// Asynchronously saves the settings of the IMAP server. A configured logger writes the request with the password masked.
         /// </summary>
         /// <param name="settings">The settings.</param>
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentNullException">The settings are null.</exception>
-        /// <remarks>A service administrator is required. The server's documentation asks for an encoded password; the password is sent as it is given.</remarks>
+        /// <remarks>
+        /// A service administrator is required. The server's documentation asks for an encoded password; the password is sent as it
+        /// is given. Give the password on every save, also when the settings were read first: what the server gives back for it may
+        /// not be the password.
+        /// </remarks>
         public Task SetImapSettingsAsync( EssEmailServerSettings settings, CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -1207,6 +1223,7 @@ namespace EssSharp
         /// </summary>
         /// <param name="settings">The settings, such as those that <see cref="GetPerformanceAnalyzerSettings"/> gives, with changes.</param>
         /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentException"><see cref="EssPerformanceAnalyzerSettings.Enabled"/> is not set.</exception>
         /// <remarks>A service administrator is required.</remarks>
         public void SetPerformanceAnalyzerSettings( EssPerformanceAnalyzerSettings settings );
 
@@ -1216,29 +1233,38 @@ namespace EssSharp
         /// <param name="settings">The settings, such as those that <see cref="GetPerformanceAnalyzerSettingsAsync"/> gives, with changes.</param>
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentException"><see cref="EssPerformanceAnalyzerSettings.Enabled"/> is not set.</exception>
         /// <remarks>A service administrator is required.</remarks>
         public Task SetPerformanceAnalyzerSettingsAsync( EssPerformanceAnalyzerSettings settings, CancellationToken cancellationToken = default );
 
         /// <summary>
-        /// Saves the settings of the SMTP server. A configured logger writes the request, with the password in it.
+        /// Saves the settings of the SMTP server. A configured logger writes the request with the password masked.
         /// </summary>
         /// <param name="settings">The settings.</param>
         /// <exception cref="ArgumentNullException">The settings are null.</exception>
-        /// <remarks>A service administrator is required. The server's documentation asks for an encoded password; the password is sent as it is given.</remarks>
+        /// <remarks>
+        /// A service administrator is required. The server's documentation asks for an encoded password; the password is sent as it
+        /// is given. Give the password on every save, also when the settings were read first: what the server gives back for it may
+        /// not be the password.
+        /// </remarks>
         public void SetSmtpSettings( EssEmailServerSettings settings );
 
         /// <summary>
-        /// Asynchronously saves the settings of the SMTP server. A configured logger writes the request, with the password in it.
+        /// Asynchronously saves the settings of the SMTP server. A configured logger writes the request with the password masked.
         /// </summary>
         /// <param name="settings">The settings.</param>
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentNullException">The settings are null.</exception>
-        /// <remarks>A service administrator is required. The server's documentation asks for an encoded password; the password is sent as it is given.</remarks>
+        /// <remarks>
+        /// A service administrator is required. The server's documentation asks for an encoded password; the password is sent as it
+        /// is given. Give the password on every save, also when the settings were read first: what the server gives back for it may
+        /// not be the password.
+        /// </remarks>
         public Task SetSmtpSettingsAsync( EssEmailServerSettings settings, CancellationToken cancellationToken = default );
 
         /// <summary>
-        /// Has the server check settings of the object storage, without saving them. A configured logger writes the request, with the key
-        /// and the passphrase in it.
+        /// Has the server check settings of the object storage, without saving them. A configured logger writes the request with the key
+        /// and the passphrase masked.
         /// </summary>
         /// <param name="settings">The settings to check.</param>
         /// <exception cref="ArgumentNullException">The settings are null.</exception>
@@ -1246,8 +1272,8 @@ namespace EssSharp
         public void TestCloudStorageSettings( EssCloudStorageSettings settings );
 
         /// <summary>
-        /// Asynchronously has the server check settings of the object storage, without saving them. A configured logger writes the request,
-        /// with the key and the passphrase in it.
+        /// Asynchronously has the server check settings of the object storage, without saving them. A configured logger writes the request
+        /// with the key and the passphrase masked.
         /// </summary>
         /// <param name="settings">The settings to check.</param>
         /// <param name="cancellationToken" />
@@ -1277,6 +1303,7 @@ namespace EssSharp
         /// </summary>
         /// <param name="settings">The settings to check.</param>
         /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentException"><see cref="EssFileScannerSettings.Enabled"/> is not set.</exception>
         /// <remarks>This throws when the server does not validate the settings.</remarks>
         public void ValidateFileScannerSettings( EssFileScannerSettings settings );
 
@@ -1286,6 +1313,7 @@ namespace EssSharp
         /// <param name="settings">The settings to check.</param>
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentException"><see cref="EssFileScannerSettings.Enabled"/> is not set.</exception>
         /// <remarks>This throws when the server does not validate the settings.</remarks>
         public Task ValidateFileScannerSettingsAsync( EssFileScannerSettings settings, CancellationToken cancellationToken = default );
 

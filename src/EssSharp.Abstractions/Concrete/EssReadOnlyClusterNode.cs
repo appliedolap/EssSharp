@@ -26,7 +26,7 @@ namespace EssSharp
         public string CubeName { get; set; }
 
         /// <summary>
-        /// The state of the node.
+        /// The state of the node. It is enabled unless set, also when the node is given to change states or to update a cluster.
         /// </summary>
         public EssReadOnlyClusterNodeState State { get; set; } = EssReadOnlyClusterNodeState.Enabled;
 

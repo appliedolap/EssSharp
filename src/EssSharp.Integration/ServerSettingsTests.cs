@@ -65,9 +65,9 @@ namespace EssSharp.Integration
             Assert.EndsWith("/email/smtp", links["smtp"].AbsolutePath);
             Assert.EndsWith("/email/imap", links["imap"].AbsolutePath);
 
-            Assert.Null(await server.GetSmtpSettingsAsync(TestContext.Current.CancellationToken));
-            Assert.Null(await server.GetImapSettingsAsync(TestContext.Current.CancellationToken));
-            Assert.Null(await server.GetCloudStorageSettingsAsync(TestContext.Current.CancellationToken));
+            Assert.True(await server.GetSmtpSettingsAsync(TestContext.Current.CancellationToken) is null, "SMTP settings are configured.");
+            Assert.True(await server.GetImapSettingsAsync(TestContext.Current.CancellationToken) is null, "IMAP settings are configured.");
+            Assert.True(await server.GetCloudStorageSettingsAsync(TestContext.Current.CancellationToken) is null, "Object storage settings are configured.");
 
             Assert.False((await server.GetFileScannerSettingsAsync(TestContext.Current.CancellationToken)).Enabled);
         }

@@ -1496,7 +1496,7 @@ namespace EssSharp
             if ( string.IsNullOrWhiteSpace(name) )
                 throw new ArgumentException($"A name is required to create an {nameof(EssReadOnlyCluster)}.", nameof(name));
 
-            var items = nodes.ToClusterNodes(name, requireEnabledOrDisabled: false);
+            var items = nodes.ToClusterNodes(name);
 
             try
             {
@@ -1558,7 +1558,7 @@ namespace EssSharp
         /// <returns>A list of <see cref="IEssCentralizedUrl"/> objects.</returns>
         public async Task<List<IEssCentralizedUrl>> GetCentralizedUrlsAsync( bool includeLocalServer = false, CancellationToken cancellationToken = default )
         {
-            // The filter "none" is the one the server's own web interface sends to see every entry, its own among them.
+            // The filter "none" lists every entry, the server's own among them.
             var response = await ReadAsync(() => GetApi<CentralizedURLApi>().CentraliazedurlGetSingleURLListAsync(includeLocalServer ? "none" : null, 0, cancellationToken), "get the centralized URLs").ConfigureAwait(false);
 
             return response.Items?.Select(entry => (IEssCentralizedUrl) new EssCentralizedUrl(entry, this)).ToList() ?? new List<IEssCentralizedUrl>();
@@ -1799,6 +1799,9 @@ namespace EssSharp
             if ( settings is null )
                 throw new ArgumentNullException(nameof(settings), "Settings are required to save the file scanner settings.");
 
+            if ( settings.Enabled is null )
+                throw new ArgumentException($"{nameof(EssFileScannerSettings.Enabled)} has to be set to save the file scanner settings.", nameof(settings));
+
             await SendAsync(() => GetApi<FileScannerApi>().FileScannerSetAsync(settings.ToModelObject(), 0, cancellationToken), "save the file scanner settings").ConfigureAwait(false);
         }
 
@@ -1822,6 +1825,9 @@ namespace EssSharp
         {
             if ( settings is null )
                 throw new ArgumentNullException(nameof(settings), "Settings are required to change the Performance Analyzer settings.");
+
+            if ( settings.Enabled is null )
+                throw new ArgumentException($"{nameof(EssPerformanceAnalyzerSettings.Enabled)} has to be set to change the Performance Analyzer settings.", nameof(settings));
 
             await SendAsync(() => GetApi<PerformanceAnalyzerApi>().PerformanceSetConfigAsync(settings.ToModelObject(), 0, cancellationToken), "change the Performance Analyzer settings").ConfigureAwait(false);
         }
@@ -1875,6 +1881,9 @@ namespace EssSharp
         {
             if ( settings is null )
                 throw new ArgumentNullException(nameof(settings), "Settings are required to validate the file scanner settings.");
+
+            if ( settings.Enabled is null )
+                throw new ArgumentException($"{nameof(EssFileScannerSettings.Enabled)} has to be set to validate the file scanner settings.", nameof(settings));
 
             await SendAsync(() => GetApi<FileScannerApi>().FileScannerValidateAsync(settings.ToModelObject(), 0, cancellationToken), "validate the file scanner settings").ConfigureAwait(false);
         }

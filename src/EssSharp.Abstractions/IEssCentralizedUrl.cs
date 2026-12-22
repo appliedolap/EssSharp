@@ -18,12 +18,14 @@ namespace EssSharp
         /// <summary>
         /// Deletes this entry from the centralized URL list.
         /// </summary>
+        /// <remarks>Nothing stops this for the server's own entry, named <c>Localhost</c>, so leave that one out when working through a list.</remarks>
         public void Delete();
 
         /// <summary>
         /// Asynchronously deletes this entry from the centralized URL list.
         /// </summary>
         /// <param name="cancellationToken" />
+        /// <remarks>Nothing stops this for the server's own entry, named <c>Localhost</c>, so leave that one out when working through a list.</remarks>
         public Task DeleteAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -46,6 +48,7 @@ namespace EssSharp
         /// </summary>
         /// <param name="url">The new URL of the Essbase server.</param>
         /// <exception cref="ArgumentException">The URL is null, empty or whitespace.</exception>
+        /// <remarks>Nothing stops this for the server's own entry, named <c>Localhost</c>, so leave that one out when working through a list.</remarks>
         public void Update( string url );
 
         /// <summary>
@@ -54,6 +57,7 @@ namespace EssSharp
         /// <param name="url">The new URL of the Essbase server.</param>
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentException">The URL is null, empty or whitespace.</exception>
+        /// <remarks>Nothing stops this for the server's own entry, named <c>Localhost</c>, so leave that one out when working through a list.</remarks>
         public Task UpdateAsync( string url, CancellationToken cancellationToken = default );
     }
 }

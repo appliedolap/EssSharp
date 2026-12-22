@@ -12,7 +12,7 @@ namespace EssSharp.Model
         /// A serialization-only copy of <see cref="Enabled"/>.
         /// </summary>
         /// <remarks>
-        /// The server gives <c>enabled</c>, but its own web interface sends <c>enable</c> when it saves the settings, so both are sent.
+        /// The server gives <c>enabled</c>. <c>enable</c> is sent as well, in case the server reads that name when it saves the settings.
         /// </remarks>
         [DataMember(Name = "enable", EmitDefaultValue = true)]
         [JsonProperty]

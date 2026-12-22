@@ -78,7 +78,7 @@ namespace EssSharp
         /// <inheritdoc />
         public async Task SetNodeStatesAsync( IEnumerable<EssReadOnlyClusterNode> nodes, CancellationToken cancellationToken = default )
         {
-            var items = nodes.ToClusterNodes(Name, requireEnabledOrDisabled: true);
+            var items = nodes.ToClusterNodes(Name);
 
             try
             {
@@ -105,7 +105,7 @@ namespace EssSharp
         /// <inheritdoc />
         public async Task UpdateAsync( IEnumerable<EssReadOnlyClusterNode> nodes, string description = null, CancellationToken cancellationToken = default )
         {
-            var items = nodes.ToClusterNodes(Name, requireEnabledOrDisabled: false);
+            var items = nodes.ToClusterNodes(Name);
 
             try
             {
