@@ -112,7 +112,7 @@ catch (ApiException e)
 
 <a id="rulesgetpreviewdata"></a>
 # **RulesGetPreviewData**
-> RulePreviewOutput RulesGetPreviewData (RulePreviewInput body = null)
+> RulePreviewOutput RulesGetPreviewData (string body = null)
 
 Preview Rules Data
 
@@ -141,7 +141,7 @@ namespace Example
             config.Password = "YOUR_PASSWORD";
 
             var apiInstance = new RulesApi(config);
-            var body = new RulePreviewInput(); // RulePreviewInput | <p>Rule file details and input two dimensional array.</p> (optional) 
+            var body = "body_example";  // string | <p>Rule file details and input two dimensional array.</p> (optional) 
 
             try
             {
@@ -184,7 +184,7 @@ catch (ApiException e)
 
 | Name | Type | Description | Notes |
 |------|------|-------------|-------|
-| **body** | [**RulePreviewInput**](RulePreviewInput.md) | &lt;p&gt;Rule file details and input two dimensional array.&lt;/p&gt; | [optional]  |
+| **body** | **string** | &lt;p&gt;Rule file details and input two dimensional array.&lt;/p&gt; | [optional]  |
 
 ### Return type
 
@@ -308,7 +308,7 @@ void (empty response body)
 
 <a id="rulessave"></a>
 # **RulesSave**
-> void RulesSave (string path = null, bool? overwrite = null, Rules body = null)
+> void RulesSave (string path = null, bool? overwrite = null, string body = null)
 
 Create Rules
 
@@ -339,7 +339,7 @@ namespace Example
             var apiInstance = new RulesApi(config);
             var path = "path_example";  // string | <p>Optional file catalog path.</p> (optional) 
             var overwrite = false;  // bool? | <p>Optional overwrite specification. Default value is false, meaning if the rules file already exists, an error is returned. When set to true, if the rule file already exists, it will be overwritten.</p> (optional)  (default to false)
-            var body = new Rules(); // Rules | <p>Rule file details.</p> (optional) 
+            var body = "body_example";  // string | <p>Rule file details.</p> (optional) 
 
             try
             {
@@ -380,7 +380,7 @@ catch (ApiException e)
 |------|------|-------------|-------|
 | **path** | **string** | &lt;p&gt;Optional file catalog path.&lt;/p&gt; | [optional]  |
 | **overwrite** | **bool?** | &lt;p&gt;Optional overwrite specification. Default value is false, meaning if the rules file already exists, an error is returned. When set to true, if the rule file already exists, it will be overwritten.&lt;/p&gt; | [optional] [default to false] |
-| **body** | [**Rules**](Rules.md) | &lt;p&gt;Rule file details.&lt;/p&gt; | [optional]  |
+| **body** | **string** | &lt;p&gt;Rule file details.&lt;/p&gt; | [optional]  |
 
 ### Return type
 
@@ -407,7 +407,7 @@ void (empty response body)
 
 <a id="rulesverify"></a>
 # **RulesVerify**
-> void RulesVerify (Rules body = null)
+> void RulesVerify (string body = null)
 
 Verify Rule (Deprecated)
 
@@ -436,7 +436,7 @@ namespace Example
             config.Password = "YOUR_PASSWORD";
 
             var apiInstance = new RulesApi(config);
-            var body = new Rules(); // Rules | <p>Rule file details.</p> (optional) 
+            var body = "body_example";  // string | <p>Rule file details.</p> (optional) 
 
             try
             {
@@ -475,7 +475,7 @@ catch (ApiException e)
 
 | Name | Type | Description | Notes |
 |------|------|-------------|-------|
-| **body** | [**Rules**](Rules.md) | &lt;p&gt;Rule file details.&lt;/p&gt; | [optional]  |
+| **body** | **string** | &lt;p&gt;Rule file details.&lt;/p&gt; | [optional]  |
 
 ### Return type
 
@@ -502,7 +502,7 @@ void (empty response body)
 
 <a id="rulesverifyrule"></a>
 # **RulesVerifyRule**
-> void RulesVerifyRule (string application = null, string database = null, Rules body = null)
+> void RulesVerifyRule (string application = null, string database = null, string body = null)
 
 Verify Rule
 
@@ -533,7 +533,7 @@ namespace Example
             var apiInstance = new RulesApi(config);
             var application = "application_example";  // string | <p>Application name.</p> (optional) 
             var database = "database_example";  // string | <p>Database name.</p> (optional) 
-            var body = new Rules(); // Rules | <p>Rule file details.</p> (optional) 
+            var body = "body_example";  // string | <p>Rule file details.</p> (optional) 
 
             try
             {
@@ -574,7 +574,7 @@ catch (ApiException e)
 |------|------|-------------|-------|
 | **application** | **string** | &lt;p&gt;Application name.&lt;/p&gt; | [optional]  |
 | **database** | **string** | &lt;p&gt;Database name.&lt;/p&gt; | [optional]  |
-| **body** | [**Rules**](Rules.md) | &lt;p&gt;Rule file details.&lt;/p&gt; | [optional]  |
+| **body** | **string** | &lt;p&gt;Rule file details.&lt;/p&gt; | [optional]  |
 
 ### Return type
 

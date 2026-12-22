@@ -44,6 +44,11 @@ def use_json_response($path; $method; $status):
   | .paths[$path][$method].responses[$status].content |=
       {"application/json": (.["application/json"] // .["*/*"] // (to_entries[0].value))};
 
+# Replaces the schema of every media type of an operation's request body.
+def set_request_schema($path; $method; $schema):
+  require(["paths", $path, $method, "requestBody", "content"])
+  | .paths[$path][$method].requestBody.content |= with_entries(.value.schema = $schema);
+
 # Declares the media types of a response that the document leaves without any content.
 def set_response_content($path; $method; $status; $content):
   require(["paths", $path, $method, "responses", $status])
@@ -223,6 +228,13 @@ tag_untagged_operations({
       }
     }
   }
+
+# A rules file is JSON that the server writes with only the values that are set, and the generated Rules model writes a
+# false for every boolean it was not given. So the operations that take rules take their JSON text, which is sent as it is.
+| set_request_schema("/utils/rules"; "post"; {"type": "string"})
+| set_request_schema("/utils/rules/preview"; "post"; {"type": "string"})
+| set_request_schema("/utils/rules/verify"; "post"; {"type": "string"})
+| set_request_schema("/utils/rules/verifyRule"; "post"; {"type": "string"})
 
 # ---- Response models the document does not define ----
 

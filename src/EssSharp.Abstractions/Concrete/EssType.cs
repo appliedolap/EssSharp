@@ -31,6 +31,8 @@
         Lock,
         Layout,
         SmartList,
-        ScriptPermission
+        ScriptPermission,
+        DataLoadStream,
+        DimensionBuildStream
     }
 }

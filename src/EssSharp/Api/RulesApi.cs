@@ -60,7 +60,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details and input two dimensional array.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>RulePreviewOutput</returns>
-        RulePreviewOutput RulesGetPreviewData(RulePreviewInput body = default, int operationIndex = 0);
+        RulePreviewOutput RulesGetPreviewData(string body = default, int operationIndex = 0);
 
         /// <summary>
         /// Preview Rules Data
@@ -72,7 +72,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details and input two dimensional array.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of RulePreviewOutput</returns>
-        ApiResponse<RulePreviewOutput> RulesGetPreviewDataWithHttpInfo(RulePreviewInput body = default, int operationIndex = 0);
+        ApiResponse<RulePreviewOutput> RulesGetPreviewDataWithHttpInfo(string body = default, int operationIndex = 0);
         /// <summary>
         /// Import Rules
         /// </summary>
@@ -110,7 +110,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns></returns>
-        void RulesSave(string path = default, bool? overwrite = default, Rules body = default, int operationIndex = 0);
+        void RulesSave(string path = default, bool? overwrite = default, string body = default, int operationIndex = 0);
 
         /// <summary>
         /// Create Rules
@@ -124,7 +124,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> RulesSaveWithHttpInfo(string path = default, bool? overwrite = default, Rules body = default, int operationIndex = 0);
+        ApiResponse<Object> RulesSaveWithHttpInfo(string path = default, bool? overwrite = default, string body = default, int operationIndex = 0);
         /// <summary>
         /// Verify Rule (Deprecated)
         /// </summary>
@@ -135,7 +135,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns></returns>
-        void RulesVerify(Rules body = default, int operationIndex = 0);
+        void RulesVerify(string body = default, int operationIndex = 0);
 
         /// <summary>
         /// Verify Rule (Deprecated)
@@ -147,7 +147,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> RulesVerifyWithHttpInfo(Rules body = default, int operationIndex = 0);
+        ApiResponse<Object> RulesVerifyWithHttpInfo(string body = default, int operationIndex = 0);
         /// <summary>
         /// Verify Rule
         /// </summary>
@@ -160,7 +160,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns></returns>
-        void RulesVerifyRule(string application = default, string database = default, Rules body = default, int operationIndex = 0);
+        void RulesVerifyRule(string application = default, string database = default, string body = default, int operationIndex = 0);
 
         /// <summary>
         /// Verify Rule
@@ -174,7 +174,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> RulesVerifyRuleWithHttpInfo(string application = default, string database = default, Rules body = default, int operationIndex = 0);
+        ApiResponse<Object> RulesVerifyRuleWithHttpInfo(string application = default, string database = default, string body = default, int operationIndex = 0);
         #endregion Synchronous Operations
     }
 
@@ -220,7 +220,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of RulePreviewOutput</returns>
-        System.Threading.Tasks.Task<RulePreviewOutput> RulesGetPreviewDataAsync(RulePreviewInput body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<RulePreviewOutput> RulesGetPreviewDataAsync(string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Preview Rules Data
@@ -233,7 +233,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse (RulePreviewOutput)</returns>
-        System.Threading.Tasks.Task<ApiResponse<RulePreviewOutput>> RulesGetPreviewDataWithHttpInfoAsync(RulePreviewInput body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<ApiResponse<RulePreviewOutput>> RulesGetPreviewDataWithHttpInfoAsync(string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Import Rules
         /// </summary>
@@ -274,7 +274,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task RulesSaveAsync(string path = default, bool? overwrite = default, Rules body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task RulesSaveAsync(string path = default, bool? overwrite = default, string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Create Rules
@@ -289,7 +289,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> RulesSaveWithHttpInfoAsync(string path = default, bool? overwrite = default, Rules body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<ApiResponse<Object>> RulesSaveWithHttpInfoAsync(string path = default, bool? overwrite = default, string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Verify Rule (Deprecated)
         /// </summary>
@@ -301,7 +301,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task RulesVerifyAsync(Rules body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task RulesVerifyAsync(string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Verify Rule (Deprecated)
@@ -314,7 +314,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> RulesVerifyWithHttpInfoAsync(Rules body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<ApiResponse<Object>> RulesVerifyWithHttpInfoAsync(string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Verify Rule
         /// </summary>
@@ -328,7 +328,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task RulesVerifyRuleAsync(string application = default, string database = default, Rules body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task RulesVerifyRuleAsync(string application = default, string database = default, string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Verify Rule
@@ -343,7 +343,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> RulesVerifyRuleWithHttpInfoAsync(string application = default, string database = default, Rules body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<ApiResponse<Object>> RulesVerifyRuleWithHttpInfoAsync(string application = default, string database = default, string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         #endregion Asynchronous Operations
     }
 
@@ -656,7 +656,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details and input two dimensional array.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>RulePreviewOutput</returns>
-        public RulePreviewOutput RulesGetPreviewData(RulePreviewInput body = default, int operationIndex = 0)
+        public RulePreviewOutput RulesGetPreviewData(string body = default, int operationIndex = 0)
         {
             EssSharp.Client.ApiResponse<RulePreviewOutput> localVarResponse = RulesGetPreviewDataWithHttpInfo(body);
             return localVarResponse.Data;
@@ -669,7 +669,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details and input two dimensional array.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of RulePreviewOutput</returns>
-        public EssSharp.Client.ApiResponse<RulePreviewOutput> RulesGetPreviewDataWithHttpInfo(RulePreviewInput body = default, int operationIndex = 0)
+        public EssSharp.Client.ApiResponse<RulePreviewOutput> RulesGetPreviewDataWithHttpInfo(string body = default, int operationIndex = 0)
         {
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
@@ -747,7 +747,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of RulePreviewOutput</returns>
-        public async System.Threading.Tasks.Task<RulePreviewOutput> RulesGetPreviewDataAsync(RulePreviewInput body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<RulePreviewOutput> RulesGetPreviewDataAsync(string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             EssSharp.Client.ApiResponse<RulePreviewOutput> localVarResponse = await RulesGetPreviewDataWithHttpInfoAsync(body, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
@@ -761,7 +761,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse (RulePreviewOutput)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<RulePreviewOutput>> RulesGetPreviewDataWithHttpInfoAsync(RulePreviewInput body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<RulePreviewOutput>> RulesGetPreviewDataWithHttpInfoAsync(string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
@@ -1030,7 +1030,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns></returns>
-        public void RulesSave(string path = default, bool? overwrite = default, Rules body = default, int operationIndex = 0)
+        public void RulesSave(string path = default, bool? overwrite = default, string body = default, int operationIndex = 0)
         {
             RulesSaveWithHttpInfo(path, overwrite, body);
         }
@@ -1044,7 +1044,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> RulesSaveWithHttpInfo(string path = default, bool? overwrite = default, Rules body = default, int operationIndex = 0)
+        public EssSharp.Client.ApiResponse<Object> RulesSaveWithHttpInfo(string path = default, bool? overwrite = default, string body = default, int operationIndex = 0)
         {
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
@@ -1130,7 +1130,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task RulesSaveAsync(string path = default, bool? overwrite = default, Rules body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task RulesSaveAsync(string path = default, bool? overwrite = default, string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             await RulesSaveWithHttpInfoAsync(path, overwrite, body, operationIndex, cancellationToken).ConfigureAwait(false);
         }
@@ -1145,7 +1145,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> RulesSaveWithHttpInfoAsync(string path = default, bool? overwrite = default, Rules body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> RulesSaveWithHttpInfoAsync(string path = default, bool? overwrite = default, string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
@@ -1229,7 +1229,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns></returns>
-        public void RulesVerify(Rules body = default, int operationIndex = 0)
+        public void RulesVerify(string body = default, int operationIndex = 0)
         {
             RulesVerifyWithHttpInfo(body);
         }
@@ -1241,7 +1241,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> RulesVerifyWithHttpInfo(Rules body = default, int operationIndex = 0)
+        public EssSharp.Client.ApiResponse<Object> RulesVerifyWithHttpInfo(string body = default, int operationIndex = 0)
         {
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
@@ -1319,7 +1319,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task RulesVerifyAsync(Rules body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task RulesVerifyAsync(string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             await RulesVerifyWithHttpInfoAsync(body, operationIndex, cancellationToken).ConfigureAwait(false);
         }
@@ -1332,7 +1332,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> RulesVerifyWithHttpInfoAsync(Rules body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> RulesVerifyWithHttpInfoAsync(string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
@@ -1412,7 +1412,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns></returns>
-        public void RulesVerifyRule(string application = default, string database = default, Rules body = default, int operationIndex = 0)
+        public void RulesVerifyRule(string application = default, string database = default, string body = default, int operationIndex = 0)
         {
             RulesVerifyRuleWithHttpInfo(application, database, body);
         }
@@ -1426,7 +1426,7 @@ namespace EssSharp.Api
         /// <param name="body">&lt;p&gt;Rule file details.&lt;/p&gt; (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> RulesVerifyRuleWithHttpInfo(string application = default, string database = default, Rules body = default, int operationIndex = 0)
+        public EssSharp.Client.ApiResponse<Object> RulesVerifyRuleWithHttpInfo(string application = default, string database = default, string body = default, int operationIndex = 0)
         {
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
@@ -1514,7 +1514,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task RulesVerifyRuleAsync(string application = default, string database = default, Rules body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task RulesVerifyRuleAsync(string application = default, string database = default, string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             await RulesVerifyRuleWithHttpInfoAsync(application, database, body, operationIndex, cancellationToken).ConfigureAwait(false);
         }
@@ -1529,7 +1529,7 @@ namespace EssSharp.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> RulesVerifyRuleWithHttpInfoAsync(string application = default, string database = default, Rules body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> RulesVerifyRuleWithHttpInfoAsync(string application = default, string database = default, string body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();

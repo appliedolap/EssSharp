@@ -17419,10 +17419,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Rules"
+              type: string
           application/xml:
             schema:
-              $ref: "#/components/schemas/Rules"
+              type: string
         description: <p>Rule file details.</p>
         x-codegen-request-body-name: body
       responses:
@@ -17445,10 +17445,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RulePreviewInput"
+              type: string
           application/xml:
             schema:
-              $ref: "#/components/schemas/RulePreviewInput"
+              type: string
         description: <p>Rule file details and input two dimensional array.</p>
         x-codegen-request-body-name: body
       responses:
@@ -17518,10 +17518,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Rules"
+              type: string
           application/xml:
             schema:
-              $ref: "#/components/schemas/Rules"
+              type: string
         description: <p>Rule file details.</p>
         x-codegen-request-body-name: body
       responses:
@@ -17567,10 +17567,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Rules"
+              type: string
           application/xml:
             schema:
-              $ref: "#/components/schemas/Rules"
+              type: string
         description: <p>Rule file details.</p>
         x-codegen-request-body-name: body
       responses:

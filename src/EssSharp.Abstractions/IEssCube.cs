@@ -179,6 +179,31 @@ namespace EssSharp
         public Task<IEssLockObject> CreateLockObjectAsync( EssLockOptions lockOptions, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Creates a data load buffer in an aggregate storage cube.
+        /// </summary>
+        /// <param name="bufferId">The ID of the buffer, which is greater than 0.</param>
+        /// <param name="duplicates">(optional) What the buffer does with more than one value for the same cell. The values are added when none is given.</param>
+        /// <param name="ignore">(optional) Which values the buffer leaves out. None are left out when none is given.</param>
+        /// <param name="resourceUsage">(optional) The percentage of the load buffer resources of the cube that the buffer may use, from 1 to 100, or 0 for the server's default, which is 100 and leaves room for no other buffer.</param>
+        /// <exception cref="ArgumentOutOfRangeException">The ID is not greater than 0, the percentage is not from 0 to 100, or an option is not one of its values.</exception>
+        /// <exception cref="Exception">The server refuses the request: the cube is not an aggregate storage cube, it has a buffer with the ID, or less of the resources is left than the buffer asks for.</exception>
+        /// <remarks>The server refuses merges and view builds of the cube while it has a buffer. A buffer does not outlast the application: stopping the application drops its buffers, as does the start that the server gives a copy of an application by itself some seconds after it makes it.</remarks>
+        public void CreateLoadBuffer( long bufferId, EssLoadBufferDuplicates duplicates = EssLoadBufferDuplicates.Add, EssLoadBufferIgnore ignore = EssLoadBufferIgnore.None, int resourceUsage = 0 );
+
+        /// <summary>
+        /// Asynchronously creates a data load buffer in an aggregate storage cube.
+        /// </summary>
+        /// <param name="bufferId">The ID of the buffer, which is greater than 0.</param>
+        /// <param name="duplicates">(optional) What the buffer does with more than one value for the same cell. The values are added when none is given.</param>
+        /// <param name="ignore">(optional) Which values the buffer leaves out. None are left out when none is given.</param>
+        /// <param name="resourceUsage">(optional) The percentage of the load buffer resources of the cube that the buffer may use, from 1 to 100, or 0 for the server's default, which is 100 and leaves room for no other buffer.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentOutOfRangeException">The ID is not greater than 0, the percentage is not from 0 to 100, or an option is not one of its values.</exception>
+        /// <exception cref="Exception">The server refuses the request: the cube is not an aggregate storage cube, it has a buffer with the ID, or less of the resources is left than the buffer asks for.</exception>
+        /// <remarks>The server refuses merges and view builds of the cube while it has a buffer. A buffer does not outlast the application: stopping the application drops its buffers, as does the start that the server gives a copy of an application by itself some seconds after it makes it.</remarks>
+        public Task CreateLoadBufferAsync( long bufferId, EssLoadBufferDuplicates duplicates = EssLoadBufferDuplicates.Add, EssLoadBufferIgnore ignore = EssLoadBufferIgnore.None, int resourceUsage = 0, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Creates a script with the given name (and type <typeparamref name="T"/>) on the cube.
         /// </summary>
         /// <param name="name">The name of the script.</param>
@@ -240,6 +265,25 @@ namespace EssSharp
         /// that deletes it cannot be made. A name given twice is deleted once. Names are compared as they are given.
         /// </remarks>
         public Task<EssOutlineEditResult> DeleteMembersAsync( IEnumerable<string> memberNames, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Destroys data load buffers of an aggregate storage cube, with the data they hold.
+        /// </summary>
+        /// <param name="bufferIds">The IDs of the buffers. Nothing is asked of the server when there are none.</param>
+        /// <exception cref="ArgumentNullException">The IDs are null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">An ID is not greater than 0. No buffer is destroyed.</exception>
+        /// <exception cref="Exception">The server refuses the request: the cube is not an aggregate storage cube, or it has no buffer with one of the IDs, in which case it has destroyed the buffers of the other IDs all the same.</exception>
+        public void DestroyLoadBuffers( IEnumerable<long> bufferIds );
+
+        /// <summary>
+        /// Asynchronously destroys data load buffers of an aggregate storage cube, with the data they hold.
+        /// </summary>
+        /// <param name="bufferIds">The IDs of the buffers. Nothing is asked of the server when there are none.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The IDs are null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">An ID is not greater than 0. No buffer is destroyed.</exception>
+        /// <exception cref="Exception">The server refuses the request: the cube is not an aggregate storage cube, or it has no buffer with one of the IDs, in which case it has destroyed the buffers of the other IDs all the same.</exception>
+        public Task DestroyLoadBuffersAsync( IEnumerable<long> bufferIds, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Executes a report query.
@@ -526,6 +570,21 @@ namespace EssSharp
         /// <param name="grid"></param>
         /// <param name="cancellationToken"></param>
         public Task<IEssLayout> GetGridLayoutAsync( IEssGrid grid, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the data load buffers of an aggregate storage cube.
+        /// </summary>
+        /// <returns>The buffers, or an empty list when there are none.</returns>
+        /// <exception cref="Exception">The server refuses the request: the cube is not an aggregate storage cube.</exception>
+        public List<EssLoadBuffer> GetLoadBuffers();
+
+        /// <summary>
+        /// Asynchronously gets the data load buffers of an aggregate storage cube.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The buffers, or an empty list when there are none.</returns>
+        /// <exception cref="Exception">The server refuses the request: the cube is not an aggregate storage cube.</exception>
+        public Task<List<EssLoadBuffer>> GetLoadBuffersAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Gets a locked object with the given name.
@@ -851,6 +910,23 @@ namespace EssSharp
         public Task<IEssJob> LoadDataToCubeAsync( EssJobLoadDataOptions options, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Merges the incremental data slices of an aggregate storage cube.
+        /// </summary>
+        /// <param name="option">Which slices to merge into which.</param>
+        /// <exception cref="ArgumentOutOfRangeException">The option is not one of its values.</exception>
+        /// <exception cref="Exception">The server refuses the request: the cube is not an aggregate storage cube, it has a load buffer, or it has nothing to merge, such as for an incremental merge of a single incremental slice.</exception>
+        public void MergeDataSlices( EssSliceMergeOption option );
+
+        /// <summary>
+        /// Asynchronously merges the incremental data slices of an aggregate storage cube.
+        /// </summary>
+        /// <param name="option">Which slices to merge into which.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentOutOfRangeException">The option is not one of its values.</exception>
+        /// <exception cref="Exception">The server refuses the request: the cube is not an aggregate storage cube, it has a load buffer, or it has nothing to merge, such as for an incremental merge of a single incremental slice.</exception>
+        public Task MergeDataSlicesAsync( EssSliceMergeOption option, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Renames the cube. The cube then has the new name.
         /// </summary>
         /// <param name="newName">The new name of the cube.</param>
@@ -878,6 +954,72 @@ namespace EssSharp
         public Task RenameAsync( string newName, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Starts a streaming data load, which sends data to the cube in as many parts as needed.
+        /// </summary>
+        /// <param name="ruleFileName">(optional) The name of a rules file of the cube, with or without its extension, which says how the data is read. The server refuses a path. Without one the data is read as free-form text.</param>
+        /// <param name="delimiter">(optional) The delimiter of the data, as it is told to the server. It did not change how Essbase 26.1 read the data: with a rules file it used the delimiter of the file, and without one it read values that spaces or tabs separate.</param>
+        /// <returns>The stream, to send the data to and then end.</returns>
+        /// <exception cref="ArgumentException">The name is empty or only white space, or the delimiter is empty.</exception>
+        /// <exception cref="Exception">The server refuses the request, for example because the cube has no rules file of the name.</exception>
+        /// <remarks>
+        /// Nothing is loaded until the stream is ended. See <see cref="IEssDataLoadStream"/>.
+        /// <para />
+        /// A start that the client gives up on, as after a timeout, or whose answer is lost can leave a stream on the server that nobody holds.
+        /// </remarks>
+        public IEssDataLoadStream StartDataLoadStream( string ruleFileName = null, string delimiter = null );
+
+        /// <summary>
+        /// Asynchronously starts a streaming data load, which sends data to the cube in as many parts as needed.
+        /// </summary>
+        /// <param name="ruleFileName">(optional) The name of a rules file of the cube, with or without its extension, which says how the data is read. The server refuses a path. Without one the data is read as free-form text.</param>
+        /// <param name="delimiter">(optional) The delimiter of the data, as it is told to the server. It did not change how Essbase 26.1 read the data: with a rules file it used the delimiter of the file, and without one it read values that spaces or tabs separate.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The stream, to send the data to and then end.</returns>
+        /// <exception cref="ArgumentException">The name is empty or only white space, or the delimiter is empty.</exception>
+        /// <exception cref="Exception">The server refuses the request, for example because the cube has no rules file of the name.</exception>
+        /// <remarks>
+        /// Nothing is loaded until the stream is ended. See <see cref="IEssDataLoadStream"/>.
+        /// <para />
+        /// The token stops the request only before it is sent. A token that is cancelled while the server starts the stream is ignored, and the
+        /// stream is returned so that it can be ended. A start that the client gives up on, as after a timeout, or whose answer is lost can still
+        /// leave a stream on the server that nobody holds.
+        /// </remarks>
+        public Task<IEssDataLoadStream> StartDataLoadStreamAsync( string ruleFileName = null, string delimiter = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Starts a streaming dimension build, which builds the outline from records that are sent to the server in as many parts as needed.
+        /// </summary>
+        /// <param name="restructureOption">(optional) What the restructure at the end of the stream does with the data of the cube. The server decides when none is given.</param>
+        /// <returns>The stream, to build rules files in and then end.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The option is not one of its values.</exception>
+        /// <exception cref="Exception">The server refuses the request, for example because it counts other users of the database as active, which it has done for a while after a query of the cube.</exception>
+        /// <remarks>
+        /// Always end the stream: see <see cref="IEssDimensionBuildStream"/>.
+        /// <para />
+        /// A start that the client gives up on, as after a timeout, or whose answer is lost can leave a stream on the server that nobody can end,
+        /// and the server then refuses another streaming dimension build of the cube until its application is stopped.
+        /// </remarks>
+        public IEssDimensionBuildStream StartDimensionBuildStream( EssRestructureOption? restructureOption = null );
+
+        /// <summary>
+        /// Asynchronously starts a streaming dimension build, which builds the outline from records that are sent to the server in as many parts as needed.
+        /// </summary>
+        /// <param name="restructureOption">(optional) What the restructure at the end of the stream does with the data of the cube. The server decides when none is given.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The stream, to build rules files in and then end.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The option is not one of its values.</exception>
+        /// <exception cref="Exception">The server refuses the request, for example because it counts other users of the database as active, which it has done for a while after a query of the cube.</exception>
+        /// <remarks>
+        /// Always end the stream: see <see cref="IEssDimensionBuildStream"/>.
+        /// <para />
+        /// The token stops the request only before it is sent. A token that is cancelled while the server starts the stream is ignored, and the
+        /// stream is returned: the library does not end it, because ending even an empty stream restructures the cube. A start that the client
+        /// gives up on, as after a timeout, or whose answer is lost can still leave a stream on the server that nobody can end, and the server
+        /// then refuses another streaming dimension build of the cube until its application is stopped.
+        /// </remarks>
+        public Task<IEssDimensionBuildStream> StartDimensionBuildStreamAsync( EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Starts the cube. This starts the cube's application too, if it is stopped, which an application object already held does not see until it is read again.
         /// </summary>
         public void Start();
@@ -898,6 +1040,25 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task StopAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Asks the server what is wrong with a rules file for the cube. The rules file is not saved.
+        /// </summary>
+        /// <param name="rules">The rules file, as its JSON text: see <see cref="IEssServer.GetRules(string)"/>.</param>
+        /// <returns>What is wrong, or an empty list when the server finds nothing.</returns>
+        /// <exception cref="ArgumentException">The rules are null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request, for example because the text is not JSON.</exception>
+        public List<EssRuleError> VerifyRules( string rules );
+
+        /// <summary>
+        /// Asynchronously asks the server what is wrong with a rules file for the cube. The rules file is not saved.
+        /// </summary>
+        /// <param name="rules">The rules file, as its JSON text: see <see cref="IEssServer.GetRules(string)"/>.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>What is wrong, or an empty list when the server finds nothing.</returns>
+        /// <exception cref="ArgumentException">The rules are null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request, for example because the text is not JSON.</exception>
+        public Task<List<EssRuleError>> VerifyRulesAsync( string rules, CancellationToken cancellationToken = default );
     }
 
     /// <summary>
