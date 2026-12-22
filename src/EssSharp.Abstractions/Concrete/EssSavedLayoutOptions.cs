@@ -18,6 +18,7 @@ namespace EssSharp
         /// <see cref="EssGridPreferences.WithinSelectedGroup"/>, <see cref="EssGridPreferences.RemoveUnSelectedGroup"/>, <see cref="EssGridPreferences.IncludeDescriptionLabel"/>,
         /// <see cref="EssGridPreferences.MissingText"/>, <see cref="EssGridPreferences.NoAccessText"/>, <see cref="EssGridPreferences.MaxRows"/> and
         /// <see cref="EssGridPreferences.FormulaRetention"/>. It has no place for the others. When this is null, no preferences are saved with the layout.
+        /// The server keeps them and does not apply them when it runs the layout (see <see cref="IEssSavedLayout.GetGrid"/>).
         /// </summary>
         public EssGridPreferences Preferences { get; set; }
     }

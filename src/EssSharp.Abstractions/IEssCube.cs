@@ -157,7 +157,12 @@ namespace EssSharp
         /// <exception cref="ArgumentNullException">The grid is null.</exception>
         /// <exception cref="Exception">The server refuses the request: the user has a layout of the name (HTTP 400, with a message from its database that a key is not unique), the name is not
         /// one it takes (HTTP 400, "Invalid layout name. ..."), or the user may not save layouts (see <see cref="IEssSavedLayout"/>).</exception>
-        /// <remarks>The server does not check the members in the grid's cells, so a layout that names a member that the cube does not have is saved, and refused when it is run.</remarks>
+        /// <remarks>
+        /// <para>The server does not check the members in the grid's cells, so a layout that names a member that the cube does not have is saved, and refused when it is run.</para>
+        /// <para>The server reads each cell of a layout as the type that the layout gives it, so the cells are typed from their values, as an operation on the grid types them: a member that was
+        /// typed into a blank cell, or a grid that was made without types, is saved as a refresh of the grid would read it. A layout keeps no comments: text in the data block is saved as data
+        /// or blank, as the server cannot run a layout that holds a comment.</para>
+        /// </remarks>
         public IEssSavedLayout CreateSavedLayout( string name, IEssGrid grid, EssSavedLayoutOptions options = null );
 
         /// <summary>
@@ -174,7 +179,12 @@ namespace EssSharp
         /// <exception cref="ArgumentNullException">The grid is null.</exception>
         /// <exception cref="Exception">The server refuses the request: the user has a layout of the name (HTTP 400, with a message from its database that a key is not unique), the name is not
         /// one it takes (HTTP 400, "Invalid layout name. ..."), or the user may not save layouts (see <see cref="IEssSavedLayout"/>).</exception>
-        /// <remarks>The server does not check the members in the grid's cells, so a layout that names a member that the cube does not have is saved, and refused when it is run.</remarks>
+        /// <remarks>
+        /// <para>The server does not check the members in the grid's cells, so a layout that names a member that the cube does not have is saved, and refused when it is run.</para>
+        /// <para>The server reads each cell of a layout as the type that the layout gives it, so the cells are typed from their values, as an operation on the grid types them: a member that was
+        /// typed into a blank cell, or a grid that was made without types, is saved as a refresh of the grid would read it. A layout keeps no comments: text in the data block is saved as data
+        /// or blank, as the server cannot run a layout that holds a comment.</para>
+        /// </remarks>
         public Task<IEssSavedLayout> CreateSavedLayoutAsync( string name, IEssGrid grid, EssSavedLayoutOptions options = null, CancellationToken cancellationToken = default );
 
         /// <summary>

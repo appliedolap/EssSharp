@@ -64,7 +64,7 @@ namespace EssSharp.Integration
                 Assert.Equal(AdminName, made.User, ignoreCase: true);
                 Assert.Equal("The first\r\nlayout", made.Description);
                 Assert.False(made.IsUserDefault);
-                Assert.False(made.IsDatabaseDefault);
+                Assert.False(made.IsCubeDefault);
                 Assert.Equal(grid.Alias, made.Alias);
 
                 // It says where the dimensions of the grid sit: Year runs down the side, Measures across the top, and the others are in the point of view.
@@ -278,13 +278,13 @@ namespace EssSharp.Integration
                 await a.MarkAsUserDefaultAsync(Token);
 
                 Assert.True(a.IsUserDefault);
-                Assert.False(a.IsDatabaseDefault);
+                Assert.False(a.IsCubeDefault);
                 Assert.Equal("esssharp_sl_a:U, esssharp_sl_b:", await MarksAsync(cube));
 
-                await a.MarkAsDatabaseDefaultAsync(Token);
+                await a.MarkAsCubeDefaultAsync(Token);
 
                 Assert.True(a.IsUserDefault);
-                Assert.True(a.IsDatabaseDefault);
+                Assert.True(a.IsCubeDefault);
                 Assert.Equal("esssharp_sl_a:UD, esssharp_sl_b:", await MarksAsync(cube));
 
                 // A user has one default layout, and a cube has one, so a mark moves from the layout that had it to the one that is marked, and the other mark stays where it is.
@@ -292,7 +292,7 @@ namespace EssSharp.Integration
 
                 Assert.Equal("esssharp_sl_a:D, esssharp_sl_b:U", await MarksAsync(cube));
 
-                await b.MarkAsDatabaseDefaultAsync(Token);
+                await b.MarkAsCubeDefaultAsync(Token);
 
                 Assert.Equal("esssharp_sl_a:, esssharp_sl_b:UD", await MarksAsync(cube));
 
@@ -304,7 +304,7 @@ namespace EssSharp.Integration
                 Assert.Equal("esssharp_sl_b", b.Name);
                 Assert.Equal("Changed", b.Description);
                 Assert.False(b.IsUserDefault);
-                Assert.False(b.IsDatabaseDefault);
+                Assert.False(b.IsCubeDefault);
                 Assert.Equal("Sales", b.Data.Values[1][1]);
                 Assert.Equal("esssharp_sl_a:, esssharp_sl_b:", await MarksAsync(cube));
 
@@ -330,13 +330,13 @@ namespace EssSharp.Integration
 
                 await RefusedAsync("No layout exists", () => a.UpdateAsync(grid, cancellationToken: Token));
                 await RefusedAsync("No layout exists", () => a.MarkAsUserDefaultAsync(Token));
-                await RefusedAsync("No layout exists", () => a.MarkAsDatabaseDefaultAsync(Token));
+                await RefusedAsync("No layout exists", () => a.MarkAsCubeDefaultAsync(Token));
                 await RefusedAsync("No layout exists", () => a.GetDetailsAsync(Token));
                 await RefusedAsync("No layout exists", () => a.GetGridAsync(Token));
 
                 // A layout that was marked is not left with its mark when it is deleted.
                 await b.MarkAsUserDefaultAsync(Token);
-                await b.MarkAsDatabaseDefaultAsync(Token);
+                await b.MarkAsCubeDefaultAsync(Token);
                 await b.DeleteAsync(Token);
 
                 var c = await cube.CreateSavedLayoutAsync("esssharp_sl_c", grid, cancellationToken: Token);
@@ -520,7 +520,7 @@ namespace EssSharp.Integration
 
                 await made.UpdateAsync(grid, new EssSavedLayoutOptions { Description = "Changed while stopped" }, Token);
                 await made.MarkAsUserDefaultAsync(Token);
-                await made.MarkAsDatabaseDefaultAsync(Token);
+                await made.MarkAsCubeDefaultAsync(Token);
                 await existing.DeleteAsync(Token);
 
                 Assert.Equal("esssharp_sl_2:UD", await MarksAsync(cube));
@@ -601,6 +601,54 @@ namespace EssSharp.Integration
 
                 Assert.Empty(await again.GetSavedLayoutsAsync(cancellationToken: Token));
                 await RefusedAsync("No layout exists with this name", () => again.GetSavedLayoutAsync("esssharp_sl_1", cancellationToken: Token));
+            });
+        }
+
+        [Fact(DisplayName = @"SavedLayoutTests - 09 - Essbase_Layout_OfAGridThatWasChangedOrBuiltByHand_RunsToWhatARefreshOfItGives_AndItsPreferencesAreAppliedByTheGrid"), Priority(09)]
+        public async Task Essbase_Layout_OfAGridThatWasChangedOrBuiltByHand_RunsToWhatARefreshOfItGives_AndItsPreferencesAreAppliedByTheGrid()
+        {
+            var server = GetEssServer();
+
+            await RunAsync(server, async () =>
+            {
+                var cube = await CreateCopyAsync(server);
+
+                // A member that is written into a blank cell of a grid that is not refreshed is in a cell that is typed as blank still.
+                var edited = await cube.GetDefaultGridAsync(cancellationToken: Token);
+                var slice  = edited.Slice;
+
+                Assert.Equal("Measures", slice.Data.Ranges[0].Values[5]);
+                Assert.Equal("7", slice.Data.Ranges[0].Types[6]);
+
+                slice.Data.Ranges[0].Values[5] = "Sales";
+                slice.Data.Ranges[0].Values[6] = "Profit";
+                edited.Slice = slice;
+
+                await AssertRunsAsRefreshedAsync(cube, "esssharp_sl_edited", edited, "Sales", "Profit", "Year");
+
+                // A grid that is built by hand has no types, can hold nulls, and can hold text where the data is.
+                var built = cube.GetGrid();
+
+                built.Slice = new EssGridSlice { Columns = 3, Rows = 3 };
+                built.Slice.Data.Ranges.Add(new EssGridRange { Start = 0, End = 8, Values = new List<string> { null, "Sales", "Profit", "Qtr1", null, null, "Qtr2", "a note", null } });
+
+                await AssertRunsAsRefreshedAsync(cube, "esssharp_sl_built", built, "Sales", "Profit", "Qtr1", "Qtr2");
+
+                // The preferences that a layout was saved with are not applied when it is run, and are applied by giving them to the grid.
+                var zoomed = await (await cube.GetDefaultGridAsync(cancellationToken: Token)).ZoomAsync(EssGridZoomType.ZOOMIN, new EssGridSelection(2, 0), Token);
+                var layout = await cube.CreateSavedLayoutAsync("esssharp_sl_indent", zoomed, new EssSavedLayoutOptions { Preferences = new EssGridPreferences { Indentation = IndentationType.NONE } }, Token);
+
+                bool Indented( IEssGrid grid ) => grid.Slice.Data.Ranges[0].Values.Any(value => value.StartsWith(" ", StringComparison.Ordinal));
+
+                var run = await layout.GetGridAsync(Token);
+
+                Assert.True(Indented(run), "The run of a layout that was saved without indentation has none, so the server applied the layout's preferences.");
+
+                run.Preferences = layout.Preferences;
+
+                await run.RefreshAsync(Token);
+
+                Assert.False(Indented(run));
             });
         }
 
@@ -698,13 +746,33 @@ namespace EssSharp.Integration
         }
 
         /// <summary>
+        /// Saves a layout from the grid, and asserts that running it gives the cells that a refresh of the grid gives, with the given members among them.
+        /// </summary>
+        /// <param name="cube">The cube.</param>
+        /// <param name="name">The name to save the layout by.</param>
+        /// <param name="grid">The grid, which is refreshed.</param>
+        /// <param name="members">The members that the run is to hold.</param>
+        private static async Task AssertRunsAsRefreshedAsync( IEssCube cube, string name, IEssGrid grid, params string[] members )
+        {
+            var layout = await cube.CreateSavedLayoutAsync(name, grid, cancellationToken: Token);
+            var run    = await layout.GetGridAsync(Token);
+
+            await grid.RefreshAsync(Token);
+
+            Assert.Equal(grid.Slice.Data.Ranges[0].Values, run.Slice.Data.Ranges[0].Values);
+
+            foreach ( var member in members )
+                Assert.Contains(member, run.Slice.Data.Ranges[0].Values.Select(value => value.Trim()));
+        }
+
+        /// <summary>
         /// Returns the marks of the layouts of the cube as a line, by the names of the layouts, with a U for the default of its user and a D for the default of the cube after
         /// each name, as the server lists them.
         /// </summary>
         /// <param name="cube">The cube.</param>
         private static async Task<string> MarksAsync( IEssCube cube ) =>
             string.Join(", ", (await cube.GetSavedLayoutsAsync(cancellationToken: Token)).OrderBy(layout => layout.Name, StringComparer.Ordinal)
-                .Select(layout => $"{layout.Name}:{(layout.IsUserDefault ? "U" : string.Empty)}{(layout.IsDatabaseDefault ? "D" : string.Empty)}"));
+                .Select(layout => $"{layout.Name}:{(layout.IsUserDefault ? "U" : string.Empty)}{(layout.IsCubeDefault ? "D" : string.Empty)}"));
 
         /// <summary>
         /// Returns the marks of the layouts of a cube that was copied, as <see cref="MarksAsync"/> does, once they are the marks that are expected, or when half a minute has

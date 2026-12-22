@@ -298,11 +298,12 @@ namespace EssSharp
             if ( grid is null )
                 throw new ArgumentNullException(nameof(grid), "A grid is required to create a saved layout.");
 
-            var spec = EssSavedLayout.ToSpec(grid, options);
+            EssSavedLayout.ValidateCells(grid);
 
             try
             {
-                var api = GetApi<LayoutsApi>();
+                var api  = GetApi<LayoutsApi>();
+                var spec = await EssSavedLayout.ToSpecAsync(grid, options, this, cancellationToken).ConfigureAwait(false);
 
                 // The server answers the request with the layout that it saved.
                 if ( await api.LayoutsSaveLayoutAsync(_application.Name, Name, new Layout(new LayoutHeader(name: name), spec), 0, cancellationToken).ConfigureAwait(false) is not { } saved )

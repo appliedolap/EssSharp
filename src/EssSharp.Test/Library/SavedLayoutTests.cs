@@ -83,7 +83,7 @@ namespace EssSharp.Test.Library
             Assert.Same(cube, layout.Cube);
             Assert.Equal("admin", layout.User);
             Assert.False(layout.IsUserDefault);
-            Assert.False(layout.IsDatabaseDefault);
+            Assert.False(layout.IsCubeDefault);
 
             // What the layout holds is what the server answered, and not what was sent.
             Assert.Equal("The description", layout.Description);
@@ -291,12 +291,13 @@ namespace EssSharp.Test.Library
             foreach ( var blank in new[] { null, "", " " } )
                 await cube.GetSavedLayoutAsync("Plain", blank, TestContext.Current.CancellationToken);
 
-            var sent = stub.Requests.Skip(requests).Select(RequestLine).ToList();
+            // The request lines as they arrived, so that a name that was sent without its escapes is not taken for one that was.
+            var sent = stub.Requests.Skip(requests).Select(RawRequestLine).ToList();
 
             Assert.Equal(new[]
             {
-                $"GET {_layouts}/a b%/c HTTP/1.1",
-                $"GET {_layouts}/a b%/c?user=bob HTTP/1.1",
+                $"GET {_layouts}/a%20b%25%2Fc HTTP/1.1",
+                $"GET {_layouts}/a%20b%25%2Fc?user=bob HTTP/1.1",
                 $"GET {_layouts}/Plain HTTP/1.1",
                 $"GET {_layouts}/Plain HTTP/1.1",
                 $"GET {_layouts}/Plain HTTP/1.1"
@@ -318,7 +319,7 @@ namespace EssSharp.Test.Library
             Assert.Equal("bob", layout.User);
             Assert.Equal("The description", layout.Description);
             Assert.True(layout.IsUserDefault);
-            Assert.True(layout.IsDatabaseDefault);
+            Assert.True(layout.IsCubeDefault);
             Assert.Equal("Default", layout.Alias);
 
             Assert.Equal(new[] { ("Year", EssSavedLayoutAxis.Row, 0), ("Measures", EssSavedLayoutAxis.Column, 0), ("Product", EssSavedLayoutAxis.Pov, 0), ("Market", EssSavedLayoutAxis.Pov, 1), ("Scenario", EssSavedLayoutAxis.Pov, 2) },
@@ -373,8 +374,8 @@ namespace EssSharp.Test.Library
             Assert.NotSame(layout.Dimensions, layout.Dimensions);
         }
 
-        [Fact(DisplayName = "SavedLayoutTests - GetSavedLayoutAsync_ForPreferencesThatLeaveSomethingOut_KeepsWhatANewSetOfPreferencesHas_AndAnEmptyTextAsEmpty")]
-        public async Task GetSavedLayoutAsync_ForPreferencesThatLeaveSomethingOut_KeepsWhatANewSetOfPreferencesHas_AndAnEmptyTextAsEmpty()
+        [Fact(DisplayName = "SavedLayoutTests - GetSavedLayoutAsync_ForPreferencesThatLeaveSomethingOut_KeepsTheTextsAndSetsOfANewSet_ReadsAFlagAsFalse_AndAnEmptyTextAsEmpty")]
+        public async Task GetSavedLayoutAsync_ForPreferencesThatLeaveSomethingOut_KeepsTheTextsAndSetsOfANewSet_ReadsAFlagAsFalse_AndAnEmptyTextAsEmpty()
         {
             var preferences = new JObject { ["cellText"] = true, ["missingText"] = "" };
 
@@ -391,6 +392,12 @@ namespace EssSharp.Test.Library
             Assert.True(fresh.RowSupression.Equals(layout.Preferences.RowSupression));
             Assert.True(fresh.FormulaRetention.Equals(layout.Preferences.FormulaRetention));
             Assert.True(layout.Preferences.CellText);
+
+            // A flag that the server leaves out is false, though a new set of preferences has these as true.
+            Assert.True(fresh.Navigate && fresh.IncludeSelection && fresh.RepeatMemberLabels);
+            Assert.False(layout.Preferences.Navigate);
+            Assert.False(layout.Preferences.IncludeSelection);
+            Assert.False(layout.Preferences.RepeatMemberLabels);
 
             // Each of the other kinds of indentation, ancestor and mode is read as itself.
             foreach ( var (ancestor, mode, expectedAncestor, expectedMode) in new[] { ("top", "children", ZoomInAncestor.TOP, ZoomInMode.CHILDREN), ("bottom", "descendents", ZoomInAncestor.BOTTOM, ZoomInMode.DESCENDENTS), ("top", "base", ZoomInAncestor.TOP, ZoomInMode.BASE) } )
@@ -464,7 +471,7 @@ namespace EssSharp.Test.Library
 
             Assert.Equal(new[] { $"GET {_layouts} HTTP/1.1" }, stub.Requests.Skip(requests).Select(RequestLine));
 
-            Assert.Equal(new[] { ("First", "admin", true, false), ("Second", "bob", false, true) }, layouts.Select(layout => (layout.Name, layout.User, layout.IsUserDefault, layout.IsDatabaseDefault)));
+            Assert.Equal(new[] { ("First", "admin", true, false), ("Second", "bob", false, true) }, layouts.Select(layout => (layout.Name, layout.User, layout.IsUserDefault, layout.IsCubeDefault)));
             Assert.All(layouts, layout =>
             {
                 Assert.Equal(EssType.SavedLayout, layout.Type);
@@ -531,7 +538,7 @@ namespace EssSharp.Test.Library
             var layout = (await (await GetCubeAsync(stub)).GetSavedLayoutsAsync(cancellationToken: TestContext.Current.CancellationToken)).Last();
 
             Assert.Null(layout.Description);
-            Assert.True(layout.IsDatabaseDefault);
+            Assert.True(layout.IsCubeDefault);
 
             await layout.GetDetailsAsync(TestContext.Current.CancellationToken);
 
@@ -585,7 +592,7 @@ namespace EssSharp.Test.Library
             var cube   = await GetCubeAsync(stub);
             var layout = (await cube.GetSavedLayoutsAsync(cancellationToken: TestContext.Current.CancellationToken)).Last();
 
-            Assert.True(layout.IsDatabaseDefault);
+            Assert.True(layout.IsCubeDefault);
 
             var requests = stub.Requests.Count;
 
@@ -608,7 +615,7 @@ namespace EssSharp.Test.Library
             Assert.Equal("Second", layout.Name);
             Assert.Equal("bob", layout.User);
             Assert.Equal("changed", layout.Description);
-            Assert.False(layout.IsDatabaseDefault);
+            Assert.False(layout.IsCubeDefault);
             Assert.False(layout.IsUserDefault);
         }
 
@@ -627,7 +634,7 @@ namespace EssSharp.Test.Library
             Assert.Equal("Second", layout.Name);
             Assert.Equal("bob", layout.User);
             Assert.Equal("Sent", layout.Description);
-            Assert.False(layout.IsDatabaseDefault);
+            Assert.False(layout.IsCubeDefault);
             Assert.Equal("Year", layout.Data.Values[2][0]);
         }
 
@@ -661,7 +668,7 @@ namespace EssSharp.Test.Library
             Assert.Contains(@"Unable to update saved layout ""Second"" of cube ""Basic""", exception.Message);
             Assert.Contains("No layout exists with this name", exception.Message);
             Assert.NotNull(exception.InnerException);
-            Assert.True(layout.IsDatabaseDefault);
+            Assert.True(layout.IsCubeDefault);
             Assert.Null(layout.Description);
         }
 
@@ -726,22 +733,22 @@ namespace EssSharp.Test.Library
             Assert.Equal("The description", layout2.Description);
         }
 
-        [Fact(DisplayName = "SavedLayoutTests - MarkAsDatabaseDefaultAsync_AsksOnlyForTheDatabaseDefault_AndTakesTheLayoutTheServerAnswers")]
-        public async Task MarkAsDatabaseDefaultAsync_AsksOnlyForTheDatabaseDefault_AndTakesTheLayoutTheServerAnswers()
+        [Fact(DisplayName = "SavedLayoutTests - MarkAsCubeDefaultAsync_AsksOnlyForTheCubeDefault_AndTakesTheLayoutTheServerAnswers")]
+        public async Task MarkAsCubeDefaultAsync_AsksOnlyForTheCubeDefault_AndTakesTheLayoutTheServerAnswers()
         {
             using var stub = Stub(refuse: line => line.Contains("/actions/markDefault") ? (HttpStatusCode.OK, Layout("First", userDefault: true, databaseDefault: true)) : null);
 
             var layout = (await (await GetCubeAsync(stub)).GetSavedLayoutsAsync(cancellationToken: TestContext.Current.CancellationToken)).First();
 
-            Assert.False(layout.IsDatabaseDefault);
+            Assert.False(layout.IsCubeDefault);
 
-            await layout.MarkAsDatabaseDefaultAsync(TestContext.Current.CancellationToken);
+            await layout.MarkAsCubeDefaultAsync(TestContext.Current.CancellationToken);
 
             var body = JObject.Parse(Body(stub.Requests.Last()));
 
             Assert.True((bool)body["databaseDefault"]);
             Assert.False((bool?)body["userDefault"] ?? false);
-            Assert.True(layout.IsDatabaseDefault);
+            Assert.True(layout.IsCubeDefault);
             Assert.True(layout.IsUserDefault);
         }
 
@@ -756,18 +763,18 @@ namespace EssSharp.Test.Library
 
             stub.ResponseProvider = Wrap(stub.ResponseProvider, line => line.Contains("/actions/markDefault") ? (HttpStatusCode.OK, "{}") : null);
 
-            await layout.MarkAsDatabaseDefaultAsync(TestContext.Current.CancellationToken);
+            await layout.MarkAsCubeDefaultAsync(TestContext.Current.CancellationToken);
 
             // The details that were read say that the layout has no mark, so the layout has the mark that was asked for, and no other.
             Assert.Equal("First", layout.Name);
             Assert.Equal("admin", layout.User);
             Assert.False(layout.IsUserDefault);
-            Assert.True(layout.IsDatabaseDefault);
+            Assert.True(layout.IsCubeDefault);
             Assert.Equal("The description", layout.Description);
         }
 
-        [Fact(DisplayName = "SavedLayoutTests - TheMarks_AreMadeForTheLayoutOfTheUserWhoAsksWhateverTheCaseOfHisName_AndNotForTheLayoutOfAnother")]
-        public async Task TheMarks_AreMadeForTheLayoutOfTheUserWhoAsksWhateverTheCaseOfHisName_AndNotForTheLayoutOfAnother()
+        [Fact(DisplayName = "SavedLayoutTests - TheMarks_AreMadeForTheLayoutOfTheUserWhoAsksWhateverTheCaseOfTheUsersName_AndNotForTheLayoutOfAnother")]
+        public async Task TheMarks_AreMadeForTheLayoutOfTheUserWhoAsksWhateverTheCaseOfTheUsersName_AndNotForTheLayoutOfAnother()
         {
             using var stub = Stub(refuse: line => line.StartsWith($"GET {_layouts}/Upper") ? (HttpStatusCode.OK, Layout("Upper", user: "ADMIN")) : line.StartsWith($"GET {_layouts}/Other") ? (HttpStatusCode.OK, Layout("Other", user: "admin2")) : null);
 
@@ -777,9 +784,9 @@ namespace EssSharp.Test.Library
 
             var requests = stub.Requests.Count;
 
-            await upper.MarkAsDatabaseDefaultAsync(TestContext.Current.CancellationToken);
+            await upper.MarkAsCubeDefaultAsync(TestContext.Current.CancellationToken);
 
-            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => other.MarkAsDatabaseDefaultAsync(TestContext.Current.CancellationToken));
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => other.MarkAsCubeDefaultAsync(TestContext.Current.CancellationToken));
 
             Assert.Contains(@"is the layout of user ""admin2""", exception.Message);
             Assert.Contains(@"who is ""admin""", exception.Message);
@@ -798,12 +805,12 @@ namespace EssSharp.Test.Library
 
             stub.ResponseProvider = Wrap(stub.ResponseProvider, line => line.Contains("/actions/markDefault") ? (HttpStatusCode.BadRequest, @"{""errorMessage"":""User does not have permission to perform this operation""}") : null);
 
-            var user     = await Assert.ThrowsAsync<Exception>(() => layout.MarkAsUserDefaultAsync(TestContext.Current.CancellationToken));
-            var database = await Assert.ThrowsAsync<Exception>(() => layout.MarkAsDatabaseDefaultAsync(TestContext.Current.CancellationToken));
+            var user   = await Assert.ThrowsAsync<Exception>(() => layout.MarkAsUserDefaultAsync(TestContext.Current.CancellationToken));
+            var ofCube = await Assert.ThrowsAsync<Exception>(() => layout.MarkAsCubeDefaultAsync(TestContext.Current.CancellationToken));
 
             Assert.Contains(@"Unable to mark saved layout ""First"" of cube ""Basic"" as the default layout of its user.", user.Message);
-            Assert.Contains(@"Unable to mark saved layout ""First"" of cube ""Basic"" as the default layout of the cube.", database.Message);
-            Assert.All(new[] { user, database }, exception =>
+            Assert.Contains(@"Unable to mark saved layout ""First"" of cube ""Basic"" as the default layout of the cube.", ofCube.Message);
+            Assert.All(new[] { user, ofCube }, exception =>
             {
                 Assert.Contains("User does not have permission", exception.Message);
                 Assert.NotNull(exception.InnerException);
@@ -811,7 +818,7 @@ namespace EssSharp.Test.Library
 
             // A refusal leaves the layout as it was.
             Assert.True(layout.IsUserDefault);
-            Assert.False(layout.IsDatabaseDefault);
+            Assert.False(layout.IsCubeDefault);
         }
 
         #endregion
@@ -874,7 +881,7 @@ namespace EssSharp.Test.Library
                 () => layout.UpdateAsync(grid, cancellationToken: ct),
                 () => layout.DeleteAsync(ct),
                 () => layout.MarkAsUserDefaultAsync(ct),
-                () => layout.MarkAsDatabaseDefaultAsync(ct),
+                () => layout.MarkAsCubeDefaultAsync(ct),
                 () => layout.GetGridAsync(ct)
             } )
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(call);
@@ -904,7 +911,7 @@ namespace EssSharp.Test.Library
                 () => layout.UpdateAsync(grid, cancellationToken: TestContext.Current.CancellationToken),
                 () => layout.DeleteAsync(TestContext.Current.CancellationToken),
                 () => layout.MarkAsUserDefaultAsync(TestContext.Current.CancellationToken),
-                () => layout.MarkAsDatabaseDefaultAsync(TestContext.Current.CancellationToken),
+                () => layout.MarkAsCubeDefaultAsync(TestContext.Current.CancellationToken),
                 () => layout.GetGridAsync(TestContext.Current.CancellationToken)
             } )
             {
@@ -982,7 +989,7 @@ namespace EssSharp.Test.Library
                 layout.GetDetails();
                 layout.Update(grid, new EssSavedLayoutOptions { Description = "Changed" });
                 layout.MarkAsUserDefault();
-                layout.MarkAsDatabaseDefault();
+                layout.MarkAsCubeDefault();
                 run    = layout.GetGrid();
                 layout.Delete();
             });
@@ -1010,8 +1017,8 @@ namespace EssSharp.Test.Library
 
         #region Cells, Preferences And Defaults
 
-        [Fact(DisplayName = "SavedLayoutTests - CreateSavedLayoutAsync_KeepsEachKindOfCellInItsOwnList_AndAPartialLastRowOfAKindOtherThanTheValues")]
-        public async Task CreateSavedLayoutAsync_KeepsEachKindOfCellInItsOwnList_AndAPartialLastRowOfAKindOtherThanTheValues()
+        [Fact(DisplayName = "SavedLayoutTests - CreateSavedLayoutAsync_KeepsEachKindOfCellInItsOwnList_AndAPartialLastRowOfAKindThatHasFewerCells")]
+        public async Task CreateSavedLayoutAsync_KeepsEachKindOfCellInItsOwnList_AndAPartialLastRowOfAKindThatHasFewerCells()
         {
             using var stub = Stub();
 
@@ -1027,7 +1034,7 @@ namespace EssSharp.Test.Library
                 End         = 5,
                 Values      = Kind("v", 6),
                 Types       = Kind("t", 5),
-                Texts       = Kind("x", 6),
+                Texts       = Kind("x", 5),
                 DataFormats = Kind("d", 6),
                 Statuses    = Kind("s", 6),
                 Filters     = Kind("f", 6),
@@ -1038,11 +1045,14 @@ namespace EssSharp.Test.Library
 
             var data = (JObject)JObject.Parse(Body(stub.Requests.Single(request => request.StartsWith("POST "))))["spec"]["grid"]["data"];
 
-            foreach ( var (name, prefix) in new[] { ("values", "v"), ("texts", "x"), ("dataFormats", "d"), ("statuses", "s"), ("filters", "f"), ("enumIds", "e") } )
+            foreach ( var (name, prefix) in new[] { ("values", "v"), ("dataFormats", "d"), ("statuses", "s"), ("filters", "f"), ("enumIds", "e") } )
                 Assert.Equal($@"[[""{prefix}0"",""{prefix}1""],[""{prefix}2"",""{prefix}3""],[""{prefix}4"",""{prefix}5""]]", Compact(data[name]));
 
-            // A kind of cell that has fewer cells than the values has a last row that is not as wide as the others, which the server takes for the types.
-            Assert.Equal(@"[[""t0"",""t1""],[""t2"",""t3""],[""t4""]]", Compact(data["types"]));
+            // A kind of cell that has fewer cells than the values has a last row that is not as wide as the others.
+            Assert.Equal(@"[[""x0"",""x1""],[""x2"",""x3""],[""x4""]]", Compact(data["texts"]));
+
+            // The types are of the values, which are all members, whatever the grid gave for them.
+            Assert.Equal(@"[[""0"",""0""],[""0"",""0""],[""0"",""0""]]", Compact(data["types"]));
         }
 
         [Fact(DisplayName = "SavedLayoutTests - CreateSavedLayoutAsync_GivenACellListThatIsNotInWholeRows_OrNoValuesAtAll_Throws_AndAsksTheServerNothing")]
@@ -1057,7 +1067,8 @@ namespace EssSharp.Test.Library
             {
                 var grid = cube.GetGrid();
 
-                grid.Slice = new EssGridSlice { Columns = columns, Rows = rows };
+                grid.Preferences = new EssGridPreferences();
+                grid.Slice       = new EssGridSlice { Columns = columns, Rows = rows };
                 grid.Slice.Data.Ranges.Add(range);
 
                 return grid;
@@ -1286,8 +1297,8 @@ namespace EssSharp.Test.Library
             }
         }
 
-        [Fact(DisplayName = "SavedLayoutTests - MarkAsDatabaseDefaultAsync_WhenTheAnswerLeavesOutTheHeader_KeepsTheMarkOfTheUserTheLayoutHad")]
-        public async Task MarkAsDatabaseDefaultAsync_WhenTheAnswerLeavesOutTheHeader_KeepsTheMarkOfTheUserTheLayoutHad()
+        [Fact(DisplayName = "SavedLayoutTests - MarkAsCubeDefaultAsync_WhenTheAnswerLeavesOutTheHeader_KeepsTheMarkOfTheUserTheLayoutHad")]
+        public async Task MarkAsCubeDefaultAsync_WhenTheAnswerLeavesOutTheHeader_KeepsTheMarkOfTheUserTheLayoutHad()
         {
             using var stub = Stub();
 
@@ -1295,14 +1306,14 @@ namespace EssSharp.Test.Library
             var layout = (await (await GetCubeAsync(stub)).GetSavedLayoutsAsync(cancellationToken: TestContext.Current.CancellationToken)).First();
 
             Assert.True(layout.IsUserDefault);
-            Assert.False(layout.IsDatabaseDefault);
+            Assert.False(layout.IsCubeDefault);
 
             stub.ResponseProvider = Wrap(stub.ResponseProvider, line => line.Contains("/actions/markDefault") ? (HttpStatusCode.OK, "{}") : null);
 
-            await layout.MarkAsDatabaseDefaultAsync(TestContext.Current.CancellationToken);
+            await layout.MarkAsCubeDefaultAsync(TestContext.Current.CancellationToken);
 
             Assert.True(layout.IsUserDefault);
-            Assert.True(layout.IsDatabaseDefault);
+            Assert.True(layout.IsCubeDefault);
         }
 
         [Fact(DisplayName = "SavedLayoutTests - GetSavedLayoutsAsync_AndTheDimensionsOfALayout_LeaveOutTheEntriesThatAreNull")]
@@ -1322,6 +1333,89 @@ namespace EssSharp.Test.Library
             Assert.Equal(new[] { "Year" }, (await cube.GetSavedLayoutAsync("Held", cancellationToken: TestContext.Current.CancellationToken)).Dimensions.Select(dimension => dimension.Name));
         }
 
+        [Fact(DisplayName = "SavedLayoutTests - CreateSavedLayoutAsync_TypesTheCellsFromTheirValues_SoAMemberInABlankCell_AndARowWithoutTypes_AreNotLost")]
+        public async Task CreateSavedLayoutAsync_TypesTheCellsFromTheirValues_SoAMemberInABlankCell_AndARowWithoutTypes_AreNotLost()
+        {
+            using var stub = Stub();
+
+            // "Profit" was written into a cell that is typed as blank, and the last row was added without types: the server would pass over both.
+            var sent = await SentCellsAsync(stub, 3, new EssGridPreferences(),
+                values: new() { "", "Sales", "Profit", "East", "10", "", "West", "#Missing", "20" },
+                types:  new() { "7", "0", "7", "0", "2", "7" });
+
+            Assert.Equal(@"[["""",""Sales"",""Profit""],[""East"",""10"",""""],[""West"",""#Missing"",""20""]]", Compact(sent["values"]));
+            Assert.Equal(@"[[""7"",""0"",""0""],[""0"",""2"",""7""],[""0"",""2"",""2""]]", Compact(sent["types"]));
+        }
+
+        [Fact(DisplayName = "SavedLayoutTests - CreateSavedLayoutAsync_KeepsWhatTheGridsTypesSay_WhereAValueCannotSayIt")]
+        public async Task CreateSavedLayoutAsync_KeepsWhatTheGridsTypesSay_WhereAValueCannotSayIt()
+        {
+            using var stub = Stub();
+
+            // A number that the grid types as a member is the name of one, and an empty cell that it types as data is a missing value.
+            var sent = await SentCellsAsync(stub, 2, new EssGridPreferences(),
+                values: new() { "", "Sales", "100", "" },
+                types:  new() { "7", "0", "0", "2" });
+
+            Assert.Equal(@"[[""7"",""0""],[""0"",""2""]]", Compact(sent["types"]));
+        }
+
+        [Fact(DisplayName = "SavedLayoutTests - UpdateAsync_ForAGridWithNoTypes_AndValuesThatAreNull_SendsTypes_AndEmptyTextForTheNulls")]
+        public async Task UpdateAsync_ForAGridWithNoTypes_AndValuesThatAreNull_SendsTypes_AndEmptyTextForTheNulls()
+        {
+            using var stub = Stub();
+
+            var cube   = await GetCubeAsync(stub);
+            var layout = await cube.GetSavedLayoutAsync("Held", cancellationToken: TestContext.Current.CancellationToken);
+            var grid   = cube.GetGrid();
+
+            grid.Preferences = new EssGridPreferences();
+            grid.Slice       = new EssGridSlice { Columns = 2, Rows = 2 };
+            grid.Slice.Data.Ranges.Add(new EssGridRange { Start = 0, End = 3, Values = new List<string> { null, "Sales", "East", null }, Types = null });
+
+            await layout.UpdateAsync(grid, cancellationToken: TestContext.Current.CancellationToken);
+
+            var data = (JObject)JObject.Parse(Body(stub.Requests.Single(request => request.StartsWith("PUT "))))["spec"]["grid"]["data"];
+
+            Assert.Equal(@"[["""",""Sales""],[""East"",""""]]", Compact(data["values"]));
+            Assert.Equal(@"[[""7"",""0""],[""0"",""7""]]", Compact(data["types"]));
+        }
+
+        [Fact(DisplayName = "SavedLayoutTests - CreateSavedLayoutAsync_TypesTextInTheDataBlockAsDataOrBlank_AndNeverAsAMemberOrAComment")]
+        public async Task CreateSavedLayoutAsync_TypesTextInTheDataBlockAsDataOrBlank_AndNeverAsAMemberOrAComment()
+        {
+            using var stub = Stub();
+
+            var sent = await SentCellsAsync(stub, 5, new EssGridPreferences(),
+                values: new() { "", "Sales", "Profit", "COGS", "Margin", "East", "1", "2", "3", "4", "West", "a note", "a note", "a note", "a note" },
+                types:  new() { "7", "0", "0", "0", "0", "0", "2", "2", "2", "2", "0", "0", "3", "2", "7" });
+
+            Assert.Equal(@"[""West"",""a note"",""a note"",""a note"",""a note""]", Compact(sent["values"][2]));
+            Assert.Equal(@"[""0"",""7"",""7"",""2"",""7""]", Compact(sent["types"][2]));
+        }
+
+        [Fact(DisplayName = "SavedLayoutTests - CreateSavedLayoutAsync_TakesTheMissingLabelOfTheGridsPreferences_OrOfTheServersDefaults_ForData")]
+        public async Task CreateSavedLayoutAsync_TakesTheMissingLabelOfTheGridsPreferences_OrOfTheServersDefaults_ForData()
+        {
+            using var stub = Stub();
+
+            int Asked() => stub.Requests.Count(request => RequestLine(request) == $"GET {_base}/preferences/grid HTTP/1.1");
+
+            // A grid that has preferences is typed with their label, and the server is not asked for its own.
+            var own = await SentCellsAsync(stub, 2, new EssGridPreferences { MissingText = "n.a." },
+                values: new() { "", "Sales", "East", "n.a." }, types: null);
+
+            Assert.Equal(@"[[""7"",""0""],[""0"",""2""]]", Compact(own["types"]));
+            Assert.Equal(0, Asked());
+
+            // A grid that has none is typed with the label of the default preferences of the server, which the library asks for.
+            var defaults = await SentCellsAsync(stub, 2, preferences: null,
+                values: new() { "", "Sales", "East", "N/A" }, types: null);
+
+            Assert.Equal(@"[[""7"",""0""],[""0"",""2""]]", Compact(defaults["types"]));
+            Assert.Equal(1, Asked());
+        }
+
         #endregion
 
         #region Helpers
@@ -1335,6 +1429,23 @@ namespace EssSharp.Test.Library
         private static readonly List<string> StatusCells = new() { "0", "268435475", "402653203", "536870923", "0", "134217739", "0", "0", "135", "1", "0", "0" };
         private static readonly List<string> EnumCells   = Enumerable.Repeat(string.Empty, 12).ToList();
         private static readonly List<string> TextCells   = Enumerable.Repeat<string>(null, 12).ToList();
+
+        /// <summary>
+        /// Saves a layout from a grid of the given cells and preferences, and returns the cells that were sent.
+        /// </summary>
+        private static async Task<JObject> SentCellsAsync( LoopbackEssbaseStub stub, int columns, EssGridPreferences preferences, List<string> values, List<string> types )
+        {
+            var cube = await GetCubeAsync(stub);
+            var grid = cube.GetGrid();
+
+            grid.Preferences = preferences;
+            grid.Slice       = new EssGridSlice { Columns = columns, Rows = values.Count / columns };
+            grid.Slice.Data.Ranges.Add(new EssGridRange { Start = 0, End = values.Count - 1, Values = values, Types = types });
+
+            await cube.CreateSavedLayoutAsync("Made", grid, cancellationToken: TestContext.Current.CancellationToken);
+
+            return (JObject)JObject.Parse(Body(stub.Requests.Last(request => request.StartsWith("POST "))))["spec"]["grid"]["data"];
+        }
 
         /// <summary>
         /// Cuts a list of cells into rows, as a layout holds them.
@@ -1352,8 +1463,10 @@ namespace EssSharp.Test.Library
         {
             var grid = cube.GetGrid();
 
-            grid.Alias      = "Default";
-            grid.Dimensions = new List<EssGridDimension>
+            // A grid that an operation was done on has preferences, so a save of it makes no request but its own.
+            grid.Preferences = new EssGridPreferences();
+            grid.Alias       = "Default";
+            grid.Dimensions  = new List<EssGridDimension>
             {
                 new() { Name = "Year",     Row = -1, Column = 0,  Pov = string.Empty },
                 new() { Name = "Measures", Row = 1,  Column = -1, Pov = string.Empty },
@@ -1542,6 +1655,10 @@ namespace EssSharp.Test.Library
                     case "GET":
                         if ( path == _root || path == _base + "/applications/SAMPLE" )
                             return (HttpStatusCode.OK, new JObject { ["name"] = path.Substring(path.LastIndexOf('/') + 1), ["status"] = "started" }.ToString());
+
+                        // The default grid preferences, which have a missing label of the server's own.
+                        if ( path == _base + "/preferences/grid" )
+                            return (HttpStatusCode.OK, @"{""indentation"":""SUBITEMS"",""missingText"":""N/A"",""noAccessText"":""#No Access"",""rowSupression"":{},""columnSupression"":{},""formulaRetention"":{},""zoomIn"":{""ancestor"":""top"",""mode"":""children""}}");
 
                         if ( path == _root + "/databases/Basic" )
                             return (HttpStatusCode.OK, @"{""name"":""Basic"",""type"":""BSO"",""status"":""started""}");

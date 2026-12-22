@@ -68,7 +68,7 @@ namespace EssSharp
         public bool IsUserDefault => _layout.Header?.UserDefault ?? false;
 
         /// <inheritdoc />
-        public bool IsDatabaseDefault => _layout.Header?.DatabaseDefault ?? false;
+        public bool IsCubeDefault => _layout.Header?.DatabaseDefault ?? false;
 
         /// <inheritdoc />
         public string Alias => _layout.Spec?.Grid?.Alias;
@@ -124,11 +124,12 @@ namespace EssSharp
             if ( grid is null )
                 throw new ArgumentNullException(nameof(grid), "A grid is required to update a saved layout.");
 
-            var spec = ToSpec(grid, options);
+            ValidateCells(grid);
 
             try
             {
-                var api = GetApi<LayoutsApi>();
+                var api  = GetApi<LayoutsApi>();
+                var spec = await ToSpecAsync(grid, options, _cube, cancellationToken).ConfigureAwait(false);
 
                 // The server needs the header, and keeps the name of the layout and its user whatever the header says.
                 if ( await api.LayoutsEditLayoutAsync(_cube.Application.Name, _cube.Name, Name, OwnerArgument, new Layout(new LayoutHeader(name: Name), spec), 0, cancellationToken).ConfigureAwait(false) is not { } saved )
@@ -173,13 +174,13 @@ namespace EssSharp
         public void MarkAsUserDefault() => MarkAsUserDefaultAsync().GetAwaiter().GetResult();
 
         /// <inheritdoc />
-        public Task MarkAsUserDefaultAsync( CancellationToken cancellationToken = default ) => MarkDefaultAsync(userDefault: true, databaseDefault: false, cancellationToken);
+        public Task MarkAsUserDefaultAsync( CancellationToken cancellationToken = default ) => MarkDefaultAsync(userDefault: true, cubeDefault: false, cancellationToken);
 
         /// <inheritdoc />
-        public void MarkAsDatabaseDefault() => MarkAsDatabaseDefaultAsync().GetAwaiter().GetResult();
+        public void MarkAsCubeDefault() => MarkAsCubeDefaultAsync().GetAwaiter().GetResult();
 
         /// <inheritdoc />
-        public Task MarkAsDatabaseDefaultAsync( CancellationToken cancellationToken = default ) => MarkDefaultAsync(userDefault: false, databaseDefault: true, cancellationToken);
+        public Task MarkAsCubeDefaultAsync( CancellationToken cancellationToken = default ) => MarkDefaultAsync(userDefault: false, cubeDefault: true, cancellationToken);
 
         /// <inheritdoc />
         public IEssGrid GetGrid() => GetGridAsync().GetAwaiter().GetResult();
@@ -208,23 +209,39 @@ namespace EssSharp
         #region Internal Methods
 
         /// <summary>
-        /// Gives the details of a layout to save from a grid: the grid's alias, its dimensions and its cells, with what else to save.
+        /// Checks that a grid has cells that the server can run a layout from.
         /// </summary>
-        /// <param name="grid">The grid to save the layout from.</param>
-        /// <param name="options">What else to save with it, or null for nothing else.</param>
-        /// <exception cref="ArgumentException">The grid has no cells.</exception>
-        internal static LayoutSpec ToSpec( IEssGrid grid, EssSavedLayoutOptions options )
+        /// <param name="grid">The grid to save a layout from.</param>
+        /// <exception cref="ArgumentException">The grid has no cells, or cells that are not in whole rows of its columns.</exception>
+        internal static void ValidateCells( IEssGrid grid )
         {
             // The server saves a layout that has no cells, or whose last row of cells is not as wide as the others, but cannot run it, and answers with an error that has no reason.
-            if ( grid.Slice is not { Rows: > 0, Columns: > 0 } slice || slice.Data?.Ranges?.FirstOrDefault() is not { Values: { Count: > 0 } values } range )
+            if ( grid.Slice is not { Rows: > 0, Columns: > 0 } slice || slice.Data?.Ranges?.FirstOrDefault() is not { Values: { Count: > 0 } values } )
                 throw new ArgumentException("The grid has no cells, which the server cannot run a layout from.", nameof(grid));
 
             if ( values.Count % slice.Columns != 0 )
                 throw new ArgumentException($"The cells of the grid are not in whole rows of its {slice.Columns} columns, which the server cannot run a layout from.", nameof(grid));
+        }
+
+        /// <summary>
+        /// Gives the details of a layout to save from a grid that <see cref="ValidateCells"/> has passed: the grid's alias, its dimensions and its cells, with what else to save.
+        /// </summary>
+        /// <param name="grid">The grid to save the layout from.</param>
+        /// <param name="options">What else to save with it, or null for nothing else.</param>
+        /// <param name="cube">The cube that the layout is saved in.</param>
+        /// <param name="cancellationToken" />
+        internal static async Task<LayoutSpec> ToSpecAsync( IEssGrid grid, EssSavedLayoutOptions options, EssCube cube, CancellationToken cancellationToken )
+        {
+            // The labels that mark a missing or a no-access value are those of the preferences that an operation on the grid would use.
+            var preferences = grid.Preferences ?? await cube.Application.Server.GetDefaultGridPreferencesAsync(cancellationToken).ConfigureAwait(false);
+            var columns     = grid.Slice.Columns;
+            var range       = grid.Slice.Data.Ranges[0];
+
+            var (values, types) = ToTypedCells(range, columns, preferences);
 
             return new LayoutSpec(
                 description: options?.Description,
-                grid:        new LayoutGrid(alias: grid.Alias, dimensions: ToLayoutDimensions(grid.Dimensions), data: ToLayoutData(range, slice.Columns)),
+                grid:        new LayoutGrid(alias: grid.Alias, dimensions: ToLayoutDimensions(grid.Dimensions), data: ToLayoutData(range, values, types, columns)),
                 preferences: ToModel(options?.Preferences));
         }
 
@@ -240,7 +257,7 @@ namespace EssSharp
         /// <summary>
         /// Marks the layout as the default of its user or of the cube.
         /// </summary>
-        private async Task MarkDefaultAsync( bool userDefault, bool databaseDefault, CancellationToken cancellationToken )
+        private async Task MarkDefaultAsync( bool userDefault, bool cubeDefault, CancellationToken cancellationToken )
         {
             // The request has no user: the server marks the layout of the user who asks, so for another user's layout it would mark the layout of the same name of the user who asks.
             if ( _cube.Configuration?.Username is { Length: > 0 } caller && OwnerArgument is { } owner && !string.Equals(caller, owner, StringComparison.OrdinalIgnoreCase) )
@@ -250,11 +267,11 @@ namespace EssSharp
             {
                 var api = GetApi<LayoutsApi>();
 
-                if ( await api.LayoutsMarkDefaultLayoutAsync(_cube.Application.Name, _cube.Name, Name, new DefaultLayoutBean(userDefault, databaseDefault), 0, cancellationToken).ConfigureAwait(false) is not { } saved )
+                if ( await api.LayoutsMarkDefaultLayoutAsync(_cube.Application.Name, _cube.Name, Name, new DefaultLayoutBean(userDefault, cubeDefault), 0, cancellationToken).ConfigureAwait(false) is not { } saved )
                     throw new Exception("Received an empty or invalid response.");
 
                 // What the answer leaves out is what the layout has, and the mark that was asked for.
-                saved.Header ??= new LayoutHeader(user: User, userDefault: IsUserDefault || userDefault, databaseDefault: IsDatabaseDefault || databaseDefault);
+                saved.Header ??= new LayoutHeader(user: User, userDefault: IsUserDefault || userDefault, databaseDefault: IsCubeDefault || cubeDefault);
 
                 saved.Header.Name = string.IsNullOrEmpty(saved.Header.Name) ? Name : saved.Header.Name;
                 saved.Header.User = string.IsNullOrEmpty(saved.Header.User) ? User : saved.Header.User;
@@ -281,11 +298,30 @@ namespace EssSharp
         }
 
         /// <summary>
-        /// Gives the cells of a layout for those of a grid's range, which are in one list for each kind of detail, a row after another: the lists are cut into rows of the grid's width.
+        /// Gives the values and the types to save the cells of a grid with. The server reads each cell of a layout as the type that the layout gives it, and works none out from the values: it
+        /// leaves out a member in a cell typed as blank, and a row without types, and cannot run a layout that has no types at all, or a null value. So the cells are typed from their values,
+        /// as an operation on a grid types them.
         /// </summary>
-        private static LayoutData ToLayoutData( EssGridRange range, int columns ) => new LayoutData(
-            values:      ToRows(range.Values, columns),
-            types:       ToRows(range.Types, columns),
+        private static (List<string> Values, List<string> Types) ToTypedCells( EssGridRange range, int columns, EssGridPreferences preferences )
+        {
+            var values = range.Values.Select(value => value ?? string.Empty).ToList();
+            var cells  = new EssGridCellLayout(values, range.Types, columns, preferences);
+
+            // Text in the data block is not a member. The server refuses to run a layout that has it as a member or as a comment, and passes over it as data or as blank.
+            var types = Enumerable.Range(0, values.Count)
+                .Select(index => !cells.IsComment(index) ? cells.Kinds[index]
+                    : index < range.Types?.Count && range.Types[index] == EssGridCellLayout.Data ? EssGridCellLayout.Data : EssGridCellLayout.Blank)
+                .ToList();
+
+            return (values, types);
+        }
+
+        /// <summary>
+        /// Gives the cells of a layout for those of a grid, which are in one list for each kind of detail, a row after another: the lists are cut into rows of the grid's width.
+        /// </summary>
+        private static LayoutData ToLayoutData( EssGridRange range, List<string> values, List<string> types, int columns ) => new LayoutData(
+            values:      ToRows(values, columns),
+            types:       ToRows(types, columns),
             texts:       ToRows(range.Texts, columns),
             dataFormats: ToRows(range.DataFormats, columns),
             statuses:    ToRows(range.Statuses, columns),
@@ -386,8 +422,11 @@ namespace EssSharp
             missingText:             preferences.MissingText,
             noAccessText:            preferences.NoAccessText,
             maxRows:                 (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, preferences.MaxRows)),
-            formulaRetention:        ToModel(preferences.FormulaRetention));
+            formulaRetention:        preferences.FormulaRetention?.ToFormulaRetentionObject());
 
+        /// <summary>
+        /// Gives the suppression of an axis that the server keeps with a layout.
+        /// </summary>
         private static Suppression ToModel( EssGridPreferencesAxisSuppression suppression ) => suppression is null ? null : new Suppression(
             missing:     suppression.Missing,
             invalid:     suppression.Invalid,
@@ -398,6 +437,9 @@ namespace EssSharp
             emptyBlocks: suppression.EmptyBlocks,
             error:       suppression.Error);
 
+        /// <summary>
+        /// Gives the zoom in settings that the server keeps with a layout.
+        /// </summary>
         private static ZoomIn ToModel( EssGridPreferencesZoomIn zoomIn ) => zoomIn is null ? null : new ZoomIn(
             ancestor: zoomIn.Ancestor switch
             {
@@ -412,13 +454,6 @@ namespace EssSharp
                 ZoomInMode.BASE        => ZoomIn.ModeEnum.Base,
                 _                      => null
             });
-
-        private static FormulaRetention ToModel( EssGridPreferencesFormulaRetention formulaRetention ) => formulaRetention is null ? null : new FormulaRetention(
-            comments: formulaRetention.Comments,
-            zoom:     formulaRetention.Zoom,
-            focus:    formulaRetention.Focus,
-            retrive:  formulaRetention.Retrieve,
-            fill:     formulaRetention.Fill);
 
         /// <summary>
         /// Gives the grid preferences for those that the server keeps with a layout, and, for the others, what a new <see cref="EssGridPreferences"/> has.
@@ -477,18 +512,14 @@ namespace EssSharp
             }
 
             if ( preferences.FormulaRetention is { } formulaRetention )
-                result.FormulaRetention = new EssGridPreferencesFormulaRetention
-                {
-                    Comments = formulaRetention.Comments,
-                    Zoom     = formulaRetention.Zoom,
-                    Focus    = formulaRetention.Focus,
-                    Retrieve = formulaRetention.Retrive,
-                    Fill     = formulaRetention.Fill
-                };
+                result.FormulaRetention = formulaRetention.ToEssSharpObject();
 
             return result;
         }
 
+        /// <summary>
+        /// Gives the suppression of an axis for one that the server keeps with a layout.
+        /// </summary>
         private static EssGridPreferencesAxisSuppression ToEssSuppression( Suppression suppression ) => new EssGridPreferencesAxisSuppression
         {
             Derived     = suppression.Derived,

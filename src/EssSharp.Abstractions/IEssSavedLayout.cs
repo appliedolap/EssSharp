@@ -66,7 +66,7 @@ namespace EssSharp
         /// Returns whether the layout is the default layout of the cube, as of when it was last read. A cube has one default layout, whoever's it is, so marking another layout as the
         /// default of the cube clears the mark, even one of another user, and a layout that was read before that has it still until it is read again.
         /// </summary>
-        public bool IsDatabaseDefault { get; }
+        public bool IsCubeDefault { get; }
 
         /// <summary>
         /// Returns the alias table of the grid that the layout was saved from, or null if the layout has none.
@@ -94,7 +94,8 @@ namespace EssSharp
 
         /// <summary>
         /// Returns the grid preferences that the layout was saved with, or null if it has none. Of the preferences of a grid, it holds those that the server keeps (see
-        /// <see cref="EssSavedLayoutOptions.Preferences"/>), and the others are as a new <see cref="EssGridPreferences"/> has them.
+        /// <see cref="EssSavedLayoutOptions.Preferences"/>), and the others are as a new <see cref="EssGridPreferences"/> has them. The server keeps them, and does not apply them when it runs
+        /// the layout (see <see cref="GetGrid"/>).
         /// </summary>
         /// <remarks>
         /// <para>The preferences are made new from what the layout holds each time, so a change to them is not kept by the layout or the server: save it with
@@ -129,8 +130,9 @@ namespace EssSharp
         /// <exception cref="ArgumentException">The grid has no cells, or cells that are not in whole rows of its columns, which the server cannot run a layout from.</exception>
         /// <exception cref="Exception">The server refuses the request: it has no layout of this name for the user (HTTP 400, "No layout exists with this name"), or the user may not change it.</exception>
         /// <remarks>
-        /// The server takes the whole of the layout, and keeps nothing of what was saved with it that the request leaves out. It keeps the name of the layout and its user, whatever
-        /// the request says, and it clears the marks of the layout as the default of its user and of the cube.
+        /// <para>The server takes the whole of the layout, and keeps nothing of what was saved with it that the request leaves out. It keeps the name of the layout and its user, whatever
+        /// the request says, and it clears the marks of the layout as the default of its user and of the cube.</para>
+        /// <para>The cells are typed as <see cref="IEssCube.CreateSavedLayout(string, IEssGrid, EssSavedLayoutOptions)"/> types them.</para>
         /// </remarks>
         public void Update( IEssGrid grid, EssSavedLayoutOptions options = null );
 
@@ -144,8 +146,9 @@ namespace EssSharp
         /// <exception cref="ArgumentException">The grid has no cells, or cells that are not in whole rows of its columns, which the server cannot run a layout from.</exception>
         /// <exception cref="Exception">The server refuses the request: it has no layout of this name for the user (HTTP 400, "No layout exists with this name"), or the user may not change it.</exception>
         /// <remarks>
-        /// The server takes the whole of the layout, and keeps nothing of what was saved with it that the request leaves out. It keeps the name of the layout and its user, whatever
-        /// the request says, and it clears the marks of the layout as the default of its user and of the cube.
+        /// <para>The server takes the whole of the layout, and keeps nothing of what was saved with it that the request leaves out. It keeps the name of the layout and its user, whatever
+        /// the request says, and it clears the marks of the layout as the default of its user and of the cube.</para>
+        /// <para>The cells are typed as <see cref="IEssCube.CreateSavedLayout(string, IEssGrid, EssSavedLayoutOptions)"/> types them.</para>
         /// </remarks>
         public Task UpdateAsync( IEssGrid grid, EssSavedLayoutOptions options = null, CancellationToken cancellationToken = default );
 
@@ -200,7 +203,7 @@ namespace EssSharp
         /// A cube has one default layout, whoever's it is, so the mark of another layout, of any user, is cleared, and a layout that was read before that has it still until it is read again.
         /// It has no way to take a mark away other than that, a change of the layout (see <see cref="Update(IEssGrid, EssSavedLayoutOptions)"/>) and deleting it.
         /// </remarks>
-        public void MarkAsDatabaseDefault();
+        public void MarkAsCubeDefault();
 
         /// <summary>
         /// Asynchronously marks the layout as the default layout of the cube.
@@ -214,17 +217,19 @@ namespace EssSharp
         /// A cube has one default layout, whoever's it is, so the mark of another layout, of any user, is cleared, and a layout that was read before that has it still until it is read again.
         /// It has no way to take a mark away other than that, a change of the layout (see <see cref="Update(IEssGrid, EssSavedLayoutOptions)"/>) and deleting it.
         /// </remarks>
-        public Task MarkAsDatabaseDefaultAsync( CancellationToken cancellationToken = default );
+        public Task MarkAsCubeDefaultAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Runs the layout, which makes the grid that it was saved from, with its data read anew.
         /// </summary>
         /// <returns>A grid of the cube.</returns>
         /// <exception cref="Exception">The server refuses the request: it has no layout of this name for the user (HTTP 400, "No layout exists with this name"), the layout names a member that the cube does
-        /// not have (HTTP 400, "Input Grid contains unknown Members : x"), or the layout has no cells (HTTP 500, with no reason).</exception>
+        /// not have (HTTP 400, "Input Grid contains unknown Members : x"), or the layout has no cells, or no types for them, as one that another client saved may (HTTP 500, with no reason).</exception>
         /// <remarks>
-        /// The server runs a layout from its cells, and not from where its dimensions sit or its alias table: a layout that gives other dimensions than its cells make runs as its cells say. Running a
-        /// layout starts a cube that is stopped.
+        /// <para>The server runs a layout from its cells, and not from where its dimensions sit or its alias table: a layout that gives other dimensions than its cells make runs as its cells say.
+        /// Running a layout starts a cube that is stopped.</para>
+        /// <para>The server does not apply the preferences that were saved with the layout: it runs it with the grid preferences of the session. To have the grid with those of the layout, give
+        /// them to the grid as its <see cref="IEssGrid.Preferences"/> and refresh it.</para>
         /// </remarks>
         public IEssGrid GetGrid();
 
@@ -234,10 +239,12 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         /// <returns>A grid of the cube.</returns>
         /// <exception cref="Exception">The server refuses the request: it has no layout of this name for the user (HTTP 400, "No layout exists with this name"), the layout names a member that the cube does
-        /// not have (HTTP 400, "Input Grid contains unknown Members : x"), or the layout has no cells (HTTP 500, with no reason).</exception>
+        /// not have (HTTP 400, "Input Grid contains unknown Members : x"), or the layout has no cells, or no types for them, as one that another client saved may (HTTP 500, with no reason).</exception>
         /// <remarks>
-        /// The server runs a layout from its cells, and not from where its dimensions sit or its alias table: a layout that gives other dimensions than its cells make runs as its cells say. Running a
-        /// layout starts a cube that is stopped.
+        /// <para>The server runs a layout from its cells, and not from where its dimensions sit or its alias table: a layout that gives other dimensions than its cells make runs as its cells say.
+        /// Running a layout starts a cube that is stopped.</para>
+        /// <para>The server does not apply the preferences that were saved with the layout: it runs it with the grid preferences of the session. To have the grid with those of the layout, give
+        /// them to the grid as its <see cref="IEssGrid.Preferences"/> and refresh it.</para>
         /// </remarks>
         public Task<IEssGrid> GetGridAsync( CancellationToken cancellationToken = default );
 

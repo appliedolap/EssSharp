@@ -66,7 +66,7 @@ namespace EssSharp.Integration
                 var layout = await cube.CreateSavedLayoutAsync(AdminLayout, await cube.GetDefaultGridAsync(cancellationToken: Token), new EssSavedLayoutOptions { Description = "Made by the administrator" }, Token);
 
                 await layout.MarkAsUserDefaultAsync(Token);
-                await layout.MarkAsDatabaseDefaultAsync(Token);
+                await layout.MarkAsCubeDefaultAsync(Token);
 
                 foreach ( var id in Users )
                     await admin.CreateUserAsync(new EssUserCreationOptions(id, Password, EssServerRole.User), Token);
@@ -86,9 +86,9 @@ namespace EssSharp.Integration
                     await AssertManagesLayoutsAsync(await SignedInAsync(manager), manager, cube);
 
                     // The cube has one default layout, whoever's it is, so the manager's mark of it took the mark from the administrator's layout, and the administrator takes it back.
-                    Assert.False((await cube.GetSavedLayoutAsync(AdminLayout, cancellationToken: Token)).IsDatabaseDefault);
+                    Assert.False((await cube.GetSavedLayoutAsync(AdminLayout, cancellationToken: Token)).IsCubeDefault);
 
-                    await layout.MarkAsDatabaseDefaultAsync(Token);
+                    await layout.MarkAsCubeDefaultAsync(Token);
                     await AssertHoldsAsync(cube);
                 }
             }
@@ -139,11 +139,11 @@ namespace EssSharp.Integration
             Assert.Equal($"Changed by {Reader}", (await cube.GetSavedLayoutAsync(OwnLayout, cancellationToken: Token)).Description);
 
             await RefusedAsync(Reader, "mark a layout as the default of its user", () => own.MarkAsUserDefaultAsync(Token));
-            await RefusedAsync(Reader, "mark a layout as the default of the cube", () => own.MarkAsDatabaseDefaultAsync(Token));
+            await RefusedAsync(Reader, "mark a layout as the default of the cube", () => own.MarkAsCubeDefaultAsync(Token));
 
             // The layout that the user holds is as it was.
             Assert.False(own.IsUserDefault);
-            Assert.False(own.IsDatabaseDefault);
+            Assert.False(own.IsCubeDefault);
 
             await own.DeleteAsync(Token);
 
@@ -176,7 +176,7 @@ namespace EssSharp.Integration
             var own = await cube.CreateSavedLayoutAsync(OwnLayout, await cube.GetDefaultGridAsync(cancellationToken: Token), new EssSavedLayoutOptions { Description = $"Made by {user}" }, Token);
 
             await own.MarkAsUserDefaultAsync(Token);
-            await own.MarkAsDatabaseDefaultAsync(Token);
+            await own.MarkAsCubeDefaultAsync(Token);
 
             Assert.Equal($"{AdminLayout}:U, {DisposableLayout}:, {OwnLayout}:UD", await MarksAsync(adminCube));
             Assert.NotEmpty((await own.GetGridAsync(Token)).Slice.Data.Ranges);
@@ -195,7 +195,7 @@ namespace EssSharp.Integration
             Assert.Equal($"Changed by {user}", (await adminCube.GetSavedLayoutAsync(DisposableLayout, cancellationToken: Token)).Description);
 
             await Assert.ThrowsAsync<InvalidOperationException>(() => disposable.MarkAsUserDefaultAsync(Token));
-            await Assert.ThrowsAsync<InvalidOperationException>(() => disposable.MarkAsDatabaseDefaultAsync(Token));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => disposable.MarkAsCubeDefaultAsync(Token));
             await disposable.DeleteAsync(Token);
 
             Assert.Equal(new[] { AdminLayout }, (await adminCube.GetSavedLayoutsAsync(cancellationToken: Token)).Select(layout => layout.Name));
@@ -216,7 +216,7 @@ namespace EssSharp.Integration
             Assert.Equal(new[] { AdminLayout }, layouts.Select(item => item.Name));
             Assert.Equal("Made by the administrator", layouts[0].Description);
             Assert.True(layouts[0].IsUserDefault);
-            Assert.True(layouts[0].IsDatabaseDefault);
+            Assert.True(layouts[0].IsCubeDefault);
             Assert.Equal(5, layouts[0].Dimensions.Count);
         }
 
@@ -227,7 +227,7 @@ namespace EssSharp.Integration
         /// <param name="cube">The cube.</param>
         private static async Task<string> MarksAsync( IEssCube cube ) =>
             string.Join(", ", (await cube.GetSavedLayoutsAsync(cancellationToken: Token)).OrderBy(layout => layout.Name, StringComparer.Ordinal)
-                .Select(layout => $"{layout.Name}:{(layout.IsUserDefault ? "U" : string.Empty)}{(layout.IsDatabaseDefault ? "D" : string.Empty)}"));
+                .Select(layout => $"{layout.Name}:{(layout.IsUserDefault ? "U" : string.Empty)}{(layout.IsCubeDefault ? "D" : string.Empty)}"));
 
         /// <summary>
         /// Asserts that the given action is refused by the server: the member throws, and its message has the server's refusal after it, which is HTTP 400 for every refusal of
