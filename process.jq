@@ -165,6 +165,7 @@ tag_untagged_operations({
 | set_response_schema("/groups/{id}/members/groups"; "post"; "200"; schema_ref("Groups"))
 | set_response_schema("/outline/{app}/{cube}"; "get"; "200"; schema_ref("MembersList"))
 | set_response_schema("/outline/{app}/{cube}/ancestors/{memberUniqueName}"; "get"; "200"; schema_ref("AncestorsList"))
+| set_response_schema("/applications/{applicationName}/databases/{databaseName}/partitions/supportedfederatedtypes"; "get"; "200"; {"type": "array", "items": {"type": "string"}})
 | set_response_schema("/sessions"; "get"; "200"; {"type": "array", "items": schema_ref("SessionAttributes")})
 | set_response_schema("/urls"; "get"; "200"; schema_ref("EssbaseURLList"))
 | use_json_response("/applications/{applicationName}/databases/{databaseName}/scripts"; "post"; "200")

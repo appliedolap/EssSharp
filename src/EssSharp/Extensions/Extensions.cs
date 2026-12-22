@@ -321,6 +321,23 @@ namespace EssSharp
                 .ToList() ?? new List<IEssLockBlock>();
         }
 
+        /// <summary>
+        /// Returns a <see cref="List{T}"/> of <see cref="IEssPartition"/> objects associated with the given <see cref="EssCube"/>.
+        /// </summary>
+        /// <param name="partitionList" />
+        /// <param name="cube" />
+        internal static List<IEssPartition> ToEssSharpList( this PartitionList partitionList, EssCube cube )
+        {
+            if ( cube is null )
+                throw new ArgumentNullException(nameof(cube), $"The given {nameof(cube)} is null.");
+
+            return partitionList
+                .Items?
+                .Where(partition => partition is not null)
+                .Select(partition => new EssPartition(partition, cube) as IEssPartition)
+                .ToList() ?? new List<IEssPartition>();
+        }
+
 
         /// <summary>
         /// Returns a <see cref="List{T}"/> of <see cref="IEssDrillthroughReport"/> objects associated with the given <see cref="EssCube"/>.
@@ -1530,8 +1547,22 @@ namespace EssSharp
                     formattedContent = content?.ToString();
             }
 
-            return formattedContent;
+            return MaskSecretProperties(formattedContent);
         }
+
+        /// <summary>
+        /// A JSON property that carries a secret, followed by its value. A name matches without regard to case, and with or without
+        /// underscores, and every name that ends in "password" matches. A value that is null, true or false is no secret, and a
+        /// string that the body breaks off in is matched to the end.
+        /// </summary>
+        private static readonly Regex SecretPropertyPattern = new Regex(
+            @"(?<property>""(?:[a-z_]*password|passphrase|key_?contents|private_?key|token)""\s*:\s*)" +
+            @"(?:""[^""\\]*(?:\\.[^""\\]*)*(?:""|\\?$)|(?!(?:null|true|false)\b)[^\s,{}\[\]""]+)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        /// <summary>Returns the given body with the values of the properties that carry secrets masked, to be logged.</summary>
+        private static string MaskSecretProperties( string content ) =>
+            content is null ? null : SecretPropertyPattern.Replace(content, $@"${{property}}""{MaskedHeaderValue}""");
 
         /// <summary>The HTTP headers whose values carry credentials.</summary>
         private static readonly List<string> SensitiveHeaderNames =

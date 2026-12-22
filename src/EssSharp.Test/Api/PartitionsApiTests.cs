@@ -132,7 +132,8 @@ namespace EssSharp.Test.Api
             // TODO uncomment below to test the method and replace null with proper value
             //string applicationName = null;
             //string databaseName = null;
-            //instance.PartitionGetSupportedFederatedTypes(applicationName, databaseName);
+            //var response = instance.PartitionGetSupportedFederatedTypes(applicationName, databaseName);
+            //Assert.IsType<List<string>>(response);
         }
 
         /// <summary>

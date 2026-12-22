@@ -19224,7 +19224,17 @@
         ],
         "responses": {
           "200": {
-            "description": "<p><strong>OK</strong></p><p>Returned supported partition types successfully.</p>"
+            "description": "<p><strong>OK</strong></p><p>Returned supported partition types successfully.</p>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "<p><strong>Bad Request</strong></p><p>Failed to get supported types.</p>"

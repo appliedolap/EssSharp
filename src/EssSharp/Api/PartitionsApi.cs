@@ -175,8 +175,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void PartitionGetSupportedFederatedTypes(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>List&lt;string&gt;</returns>
+        List<string> PartitionGetSupportedFederatedTypes(string applicationName, string databaseName, int operationIndex = 0);
 
         /// <summary>
         /// Get Supported Partition Types
@@ -188,8 +188,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> PartitionGetSupportedFederatedTypesWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
+        /// <returns>ApiResponse of List&lt;string&gt;</returns>
+        ApiResponse<List<string>> PartitionGetSupportedFederatedTypesWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0);
         /// <summary>
         /// Lock Partition
         /// </summary>
@@ -523,8 +523,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task PartitionGetSupportedFederatedTypesAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of List&lt;string&gt;</returns>
+        System.Threading.Tasks.Task<List<string>> PartitionGetSupportedFederatedTypesAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Supported Partition Types
@@ -537,8 +537,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> PartitionGetSupportedFederatedTypesWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (List&lt;string&gt;)</returns>
+        System.Threading.Tasks.Task<ApiResponse<List<string>>> PartitionGetSupportedFederatedTypesWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Lock Partition
         /// </summary>
@@ -1921,10 +1921,11 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void PartitionGetSupportedFederatedTypes(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>List&lt;string&gt;</returns>
+        public List<string> PartitionGetSupportedFederatedTypes(string applicationName, string databaseName, int operationIndex = 0)
         {
-            PartitionGetSupportedFederatedTypesWithHttpInfo(applicationName, databaseName);
+            EssSharp.Client.ApiResponse<List<string>> localVarResponse = PartitionGetSupportedFederatedTypesWithHttpInfo(applicationName, databaseName);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -1934,8 +1935,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> PartitionGetSupportedFederatedTypesWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
+        /// <returns>ApiResponse of List&lt;string&gt;</returns>
+        public EssSharp.Client.ApiResponse<List<string>> PartitionGetSupportedFederatedTypesWithHttpInfo(string applicationName, string databaseName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -1956,6 +1957,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/json"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -2001,7 +2003,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Object>("/applications/{applicationName}/databases/{databaseName}/partitions/supportedfederatedtypes", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<List<string>>("/applications/{applicationName}/databases/{databaseName}/partitions/supportedfederatedtypes", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("PartitionGetSupportedFederatedTypes", localVarResponse);
@@ -2022,10 +2024,11 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task PartitionGetSupportedFederatedTypesAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of List&lt;string&gt;</returns>
+        public async System.Threading.Tasks.Task<List<string>> PartitionGetSupportedFederatedTypesAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await PartitionGetSupportedFederatedTypesWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<List<string>> localVarResponse = await PartitionGetSupportedFederatedTypesWithHttpInfoAsync(applicationName, databaseName, operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -2036,8 +2039,8 @@ namespace EssSharp.Api
         /// <param name="databaseName">&lt;p&gt;Database name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> PartitionGetSupportedFederatedTypesWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (List&lt;string&gt;)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<List<string>>> PartitionGetSupportedFederatedTypesWithHttpInfoAsync(string applicationName, string databaseName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -2059,6 +2062,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/json"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -2103,7 +2107,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/applications/{applicationName}/databases/{databaseName}/partitions/supportedfederatedtypes", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<List<string>>("/applications/{applicationName}/databases/{databaseName}/partitions/supportedfederatedtypes", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
