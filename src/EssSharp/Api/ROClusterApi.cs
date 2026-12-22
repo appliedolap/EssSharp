@@ -127,8 +127,8 @@ namespace EssSharp.Api
         /// </remarks>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>List&lt;ROCluster&gt;</returns>
-        List<ROCluster> ROClusterGetClusterList(int operationIndex = 0);
+        /// <returns>Object</returns>
+        Object ROClusterGetClusterList(int operationIndex = 0);
 
         /// <summary>
         /// Get ReadOnly Cluster List
@@ -138,8 +138,8 @@ namespace EssSharp.Api
         /// </remarks>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of List&lt;ROCluster&gt;</returns>
-        ApiResponse<List<ROCluster>> ROClusterGetClusterListWithHttpInfo(int operationIndex = 0);
+        /// <returns>ApiResponse of Object</returns>
+        ApiResponse<Object> ROClusterGetClusterListWithHttpInfo(int operationIndex = 0);
         /// <summary>
         /// Find ReadOnly Cluster By Name
         /// </summary>
@@ -304,8 +304,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of List&lt;ROCluster&gt;</returns>
-        System.Threading.Tasks.Task<List<ROCluster>> ROClusterGetClusterListAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of Object</returns>
+        System.Threading.Tasks.Task<Object> ROClusterGetClusterListAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get ReadOnly Cluster List
@@ -316,8 +316,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (List&lt;ROCluster&gt;)</returns>
-        System.Threading.Tasks.Task<ApiResponse<List<ROCluster>>> ROClusterGetClusterListWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (Object)</returns>
+        System.Threading.Tasks.Task<ApiResponse<Object>> ROClusterGetClusterListWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Find ReadOnly Cluster By Name
         /// </summary>
@@ -1239,10 +1239,10 @@ namespace EssSharp.Api
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>List&lt;ROCluster&gt;</returns>
-        public List<ROCluster> ROClusterGetClusterList(int operationIndex = 0)
+        /// <returns>Object</returns>
+        public Object ROClusterGetClusterList(int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<List<ROCluster>> localVarResponse = ROClusterGetClusterListWithHttpInfo();
+            EssSharp.Client.ApiResponse<Object> localVarResponse = ROClusterGetClusterListWithHttpInfo();
             return localVarResponse.Data;
         }
 
@@ -1251,8 +1251,8 @@ namespace EssSharp.Api
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of List&lt;ROCluster&gt;</returns>
-        public EssSharp.Client.ApiResponse<List<ROCluster>> ROClusterGetClusterListWithHttpInfo(int operationIndex = 0)
+        /// <returns>ApiResponse of Object</returns>
+        public EssSharp.Client.ApiResponse<Object> ROClusterGetClusterListWithHttpInfo(int operationIndex = 0)
         {
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
@@ -1306,7 +1306,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<List<ROCluster>>("/rocluster", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<Object>("/rocluster", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("ROClusterGetClusterList", localVarResponse);
@@ -1325,10 +1325,10 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of List&lt;ROCluster&gt;</returns>
-        public async System.Threading.Tasks.Task<List<ROCluster>> ROClusterGetClusterListAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of Object</returns>
+        public async System.Threading.Tasks.Task<Object> ROClusterGetClusterListAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<List<ROCluster>> localVarResponse = await ROClusterGetClusterListWithHttpInfoAsync(operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<Object> localVarResponse = await ROClusterGetClusterListWithHttpInfoAsync(operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -1338,8 +1338,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (List&lt;ROCluster&gt;)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<List<ROCluster>>> ROClusterGetClusterListWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (Object)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> ROClusterGetClusterListWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
@@ -1393,7 +1393,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<List<ROCluster>>("/rocluster", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/rocluster", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {

@@ -77,8 +77,8 @@ namespace EssSharp.Api
         /// </remarks>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>Limits</returns>
-        Limits PSMSettingsGetSystemMaintenanceLimits(int operationIndex = 0);
+        /// <returns>Object</returns>
+        Object PSMSettingsGetSystemMaintenanceLimits(int operationIndex = 0);
 
         /// <summary>
         /// Get Maintenance Settings
@@ -88,8 +88,8 @@ namespace EssSharp.Api
         /// </remarks>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Limits</returns>
-        ApiResponse<Limits> PSMSettingsGetSystemMaintenanceLimitsWithHttpInfo(int operationIndex = 0);
+        /// <returns>ApiResponse of Object</returns>
+        ApiResponse<Object> PSMSettingsGetSystemMaintenanceLimitsWithHttpInfo(int operationIndex = 0);
         /// <summary>
         /// Set Diagnostic Log Settings
         /// </summary>
@@ -177,8 +177,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of Limits</returns>
-        System.Threading.Tasks.Task<Limits> PSMSettingsGetSystemMaintenanceLimitsAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of Object</returns>
+        System.Threading.Tasks.Task<Object> PSMSettingsGetSystemMaintenanceLimitsAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Maintenance Settings
@@ -189,8 +189,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (Limits)</returns>
-        System.Threading.Tasks.Task<ApiResponse<Limits>> PSMSettingsGetSystemMaintenanceLimitsWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (Object)</returns>
+        System.Threading.Tasks.Task<ApiResponse<Object>> PSMSettingsGetSystemMaintenanceLimitsWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Set Diagnostic Log Settings
         /// </summary>
@@ -681,10 +681,10 @@ namespace EssSharp.Api
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>Limits</returns>
-        public Limits PSMSettingsGetSystemMaintenanceLimits(int operationIndex = 0)
+        /// <returns>Object</returns>
+        public Object PSMSettingsGetSystemMaintenanceLimits(int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<Limits> localVarResponse = PSMSettingsGetSystemMaintenanceLimitsWithHttpInfo();
+            EssSharp.Client.ApiResponse<Object> localVarResponse = PSMSettingsGetSystemMaintenanceLimitsWithHttpInfo();
             return localVarResponse.Data;
         }
 
@@ -693,8 +693,8 @@ namespace EssSharp.Api
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Limits</returns>
-        public EssSharp.Client.ApiResponse<Limits> PSMSettingsGetSystemMaintenanceLimitsWithHttpInfo(int operationIndex = 0)
+        /// <returns>ApiResponse of Object</returns>
+        public EssSharp.Client.ApiResponse<Object> PSMSettingsGetSystemMaintenanceLimitsWithHttpInfo(int operationIndex = 0)
         {
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
@@ -748,7 +748,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Limits>("/settings/maintenance", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<Object>("/settings/maintenance", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("PSMSettingsGetSystemMaintenanceLimits", localVarResponse);
@@ -767,10 +767,10 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of Limits</returns>
-        public async System.Threading.Tasks.Task<Limits> PSMSettingsGetSystemMaintenanceLimitsAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of Object</returns>
+        public async System.Threading.Tasks.Task<Object> PSMSettingsGetSystemMaintenanceLimitsAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<Limits> localVarResponse = await PSMSettingsGetSystemMaintenanceLimitsWithHttpInfoAsync(operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<Object> localVarResponse = await PSMSettingsGetSystemMaintenanceLimitsWithHttpInfoAsync(operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -780,8 +780,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (Limits)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Limits>> PSMSettingsGetSystemMaintenanceLimitsWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (Object)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> PSMSettingsGetSystemMaintenanceLimitsWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
@@ -835,7 +835,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Limits>("/settings/maintenance", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/settings/maintenance", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {

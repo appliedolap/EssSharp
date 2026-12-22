@@ -57,8 +57,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="file">File</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void PerformanceDownload(string file, int operationIndex = 0);
+        /// <returns>System.IO.Stream</returns>
+        System.IO.Stream PerformanceDownload(string file, int operationIndex = 0);
 
         /// <summary>
         /// Get Performance Analyzer File
@@ -69,8 +69,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="file">File</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> PerformanceDownloadWithHttpInfo(string file, int operationIndex = 0);
+        /// <returns>ApiResponse of System.IO.Stream</returns>
+        ApiResponse<System.IO.Stream> PerformanceDownloadWithHttpInfo(string file, int operationIndex = 0);
         /// <summary>
         /// Get Performance Analyzer File
         /// </summary>
@@ -79,8 +79,8 @@ namespace EssSharp.Api
         /// </remarks>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void PerformanceDownloadall(int operationIndex = 0);
+        /// <returns>System.IO.Stream</returns>
+        System.IO.Stream PerformanceDownloadall(int operationIndex = 0);
 
         /// <summary>
         /// Get Performance Analyzer File
@@ -90,8 +90,8 @@ namespace EssSharp.Api
         /// </remarks>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> PerformanceDownloadallWithHttpInfo(int operationIndex = 0);
+        /// <returns>ApiResponse of System.IO.Stream</returns>
+        ApiResponse<System.IO.Stream> PerformanceDownloadallWithHttpInfo(int operationIndex = 0);
         /// <summary>
         /// Get Performance Analyzer Settings
         /// </summary>
@@ -199,8 +199,8 @@ namespace EssSharp.Api
         /// <param name="file">File</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task PerformanceDownloadAsync(string file, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of System.IO.Stream</returns>
+        System.Threading.Tasks.Task<System.IO.Stream> PerformanceDownloadAsync(string file, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Performance Analyzer File
@@ -212,8 +212,8 @@ namespace EssSharp.Api
         /// <param name="file">File</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> PerformanceDownloadWithHttpInfoAsync(string file, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (System.IO.Stream)</returns>
+        System.Threading.Tasks.Task<ApiResponse<System.IO.Stream>> PerformanceDownloadWithHttpInfoAsync(string file, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get Performance Analyzer File
         /// </summary>
@@ -223,8 +223,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task PerformanceDownloadallAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of System.IO.Stream</returns>
+        System.Threading.Tasks.Task<System.IO.Stream> PerformanceDownloadallAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Performance Analyzer File
@@ -235,8 +235,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> PerformanceDownloadallWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (System.IO.Stream)</returns>
+        System.Threading.Tasks.Task<ApiResponse<System.IO.Stream>> PerformanceDownloadallWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get Performance Analyzer Settings
         /// </summary>
@@ -607,10 +607,11 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="file">File</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void PerformanceDownload(string file, int operationIndex = 0)
+        /// <returns>System.IO.Stream</returns>
+        public System.IO.Stream PerformanceDownload(string file, int operationIndex = 0)
         {
-            PerformanceDownloadWithHttpInfo(file);
+            EssSharp.Client.ApiResponse<System.IO.Stream> localVarResponse = PerformanceDownloadWithHttpInfo(file);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -619,8 +620,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="file">File</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> PerformanceDownloadWithHttpInfo(string file, int operationIndex = 0)
+        /// <returns>ApiResponse of System.IO.Stream</returns>
+        public EssSharp.Client.ApiResponse<System.IO.Stream> PerformanceDownloadWithHttpInfo(string file, int operationIndex = 0)
         {
             // verify the required parameter 'file' is set
             if (file == null)
@@ -635,6 +636,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -679,7 +681,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Object>("/performance/files/{file}", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<System.IO.Stream>("/performance/files/{file}", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("PerformanceDownload", localVarResponse);
@@ -699,10 +701,11 @@ namespace EssSharp.Api
         /// <param name="file">File</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task PerformanceDownloadAsync(string file, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of System.IO.Stream</returns>
+        public async System.Threading.Tasks.Task<System.IO.Stream> PerformanceDownloadAsync(string file, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await PerformanceDownloadWithHttpInfoAsync(file, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<System.IO.Stream> localVarResponse = await PerformanceDownloadWithHttpInfoAsync(file, operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -712,8 +715,8 @@ namespace EssSharp.Api
         /// <param name="file">File</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> PerformanceDownloadWithHttpInfoAsync(string file, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (System.IO.Stream)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<System.IO.Stream>> PerformanceDownloadWithHttpInfoAsync(string file, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'file' is set
             if (file == null)
@@ -729,6 +732,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -772,7 +776,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/performance/files/{file}", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<System.IO.Stream>("/performance/files/{file}", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -791,10 +795,11 @@ namespace EssSharp.Api
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void PerformanceDownloadall(int operationIndex = 0)
+        /// <returns>System.IO.Stream</returns>
+        public System.IO.Stream PerformanceDownloadall(int operationIndex = 0)
         {
-            PerformanceDownloadallWithHttpInfo();
+            EssSharp.Client.ApiResponse<System.IO.Stream> localVarResponse = PerformanceDownloadallWithHttpInfo();
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -802,8 +807,8 @@ namespace EssSharp.Api
         /// </summary>
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> PerformanceDownloadallWithHttpInfo(int operationIndex = 0)
+        /// <returns>ApiResponse of System.IO.Stream</returns>
+        public EssSharp.Client.ApiResponse<System.IO.Stream> PerformanceDownloadallWithHttpInfo(int operationIndex = 0)
         {
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
 
@@ -812,6 +817,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -855,7 +861,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Object>("/performance/files/actions/download", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<System.IO.Stream>("/performance/files/actions/download", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("PerformanceDownloadall", localVarResponse);
@@ -874,10 +880,11 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task PerformanceDownloadallAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of System.IO.Stream</returns>
+        public async System.Threading.Tasks.Task<System.IO.Stream> PerformanceDownloadallAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await PerformanceDownloadallWithHttpInfoAsync(operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<System.IO.Stream> localVarResponse = await PerformanceDownloadallWithHttpInfoAsync(operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -886,8 +893,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> PerformanceDownloadallWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (System.IO.Stream)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<System.IO.Stream>> PerformanceDownloadallWithHttpInfoAsync(int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
 
             EssSharp.Client.RequestOptions localVarRequestOptions = new EssSharp.Client.RequestOptions();
@@ -897,6 +904,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -939,7 +947,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/performance/files/actions/download", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<System.IO.Stream>("/performance/files/actions/download", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {

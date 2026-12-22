@@ -73,7 +73,8 @@ namespace EssSharp.Test.Api
         {
             // TODO uncomment below to test the method and replace null with proper value
             //string file = null;
-            //instance.PerformanceDownload(file);
+            //var response = instance.PerformanceDownload(file);
+            //Assert.IsType<System.IO.Stream>(response);
         }
 
         /// <summary>
@@ -83,7 +84,8 @@ namespace EssSharp.Test.Api
         public void PerformanceDownloadallTest()
         {
             // TODO uncomment below to test the method and replace null with proper value
-            //instance.PerformanceDownloadall();
+            //var response = instance.PerformanceDownloadall();
+            //Assert.IsType<System.IO.Stream>(response);
         }
 
         /// <summary>

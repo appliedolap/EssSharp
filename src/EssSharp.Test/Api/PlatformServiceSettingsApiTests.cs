@@ -83,7 +83,7 @@ namespace EssSharp.Test.Api
         {
             // TODO uncomment below to test the method and replace null with proper value
             //var response = instance.PSMSettingsGetSystemMaintenanceLimits();
-            //Assert.IsType<Limits>(response);
+            //Assert.IsType<Object>(response);
         }
 
         /// <summary>

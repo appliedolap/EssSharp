@@ -167,6 +167,14 @@ tag_untagged_operations({
 | set_response_schema("/outline/{app}/{cube}/ancestors/{memberUniqueName}"; "get"; "200"; schema_ref("AncestorsList"))
 | set_response_schema("/sessions"; "get"; "200"; {"type": "array", "items": schema_ref("SessionAttributes")})
 | set_response_schema("/urls"; "get"; "200"; schema_ref("EssbaseURLList"))
+
+# The document gives the centralized URL list as an array, but the server answers one object of its mode and its entries.
+| set_response_schema("/centralizedurl"; "get"; "200"; schema_ref("CentralizedURLRes"))
+
+# The server answers the read-only clusters as an object with them in items, and the maintenance settings as disk and ram,
+# neither of which a documented model has.
+| set_response_schema("/rocluster"; "get"; "200"; {"type": "object"})
+| set_response_schema("/settings/maintenance"; "get"; "200"; {"type": "object"})
 | use_json_response("/applications/{applicationName}/databases/{databaseName}/scripts"; "post"; "200")
 | use_json_response("/applications/{applicationName}/databases/{databaseName}/scripts/{scriptName}"; "put"; "200")
 | use_json_response("/applications/{applicationName}/databases/{databaseName}/locks/objects/lock"; "post"; "200")
@@ -192,6 +200,12 @@ tag_untagged_operations({
   })
 | set_response_content("/utilities/{id}"; "get"; "200"; {
     "application/zip": {"schema": {"type": "string", "format": "binary"}},
+    "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+  })
+| set_response_content("/performance/files/{file}"; "get"; "200"; {
+    "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+  })
+| set_response_content("/performance/files/actions/download"; "get"; "200"; {
     "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
   })
 

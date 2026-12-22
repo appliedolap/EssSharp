@@ -107,7 +107,7 @@ This endpoint does not need any parameter.
 
 <a id="performancedownload"></a>
 # **PerformanceDownload**
-> void PerformanceDownload (string file)
+> System.IO.Stream PerformanceDownload (string file)
 
 Get Performance Analyzer File
 
@@ -141,7 +141,8 @@ namespace Example
             try
             {
                 // Get Performance Analyzer File
-                apiInstance.PerformanceDownload(file);
+                System.IO.Stream result = apiInstance.PerformanceDownload(file);
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -161,7 +162,10 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Performance Analyzer File
-    apiInstance.PerformanceDownloadWithHttpInfo(file);
+    ApiResponse<System.IO.Stream> response = apiInstance.PerformanceDownloadWithHttpInfo(file);
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -179,7 +183,7 @@ catch (ApiException e)
 
 ### Return type
 
-void (empty response body)
+**System.IO.Stream**
 
 ### Authorization
 
@@ -188,7 +192,7 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: Not defined
+ - **Accept**: application/octet-stream
 
 
 ### HTTP response details
@@ -202,7 +206,7 @@ void (empty response body)
 
 <a id="performancedownloadall"></a>
 # **PerformanceDownloadall**
-> void PerformanceDownloadall ()
+> System.IO.Stream PerformanceDownloadall ()
 
 Get Performance Analyzer File
 
@@ -235,7 +239,8 @@ namespace Example
             try
             {
                 // Get Performance Analyzer File
-                apiInstance.PerformanceDownloadall();
+                System.IO.Stream result = apiInstance.PerformanceDownloadall();
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -255,7 +260,10 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Performance Analyzer File
-    apiInstance.PerformanceDownloadallWithHttpInfo();
+    ApiResponse<System.IO.Stream> response = apiInstance.PerformanceDownloadallWithHttpInfo();
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -269,7 +277,7 @@ catch (ApiException e)
 This endpoint does not need any parameter.
 ### Return type
 
-void (empty response body)
+**System.IO.Stream**
 
 ### Authorization
 
@@ -278,7 +286,7 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: Not defined
+ - **Accept**: application/octet-stream
 
 
 ### HTTP response details

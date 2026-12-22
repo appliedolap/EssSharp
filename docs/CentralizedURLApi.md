@@ -11,7 +11,7 @@ All URIs are relative to */essbase/rest/v1*
 
 <a id="centraliazedurlgetsingleurllist"></a>
 # **CentraliazedurlGetSingleURLList**
-> List&lt;CentralizedURLRes&gt; CentraliazedurlGetSingleURLList (string filter = null)
+> CentralizedURLRes CentraliazedurlGetSingleURLList (string filter = null)
 
 Get Essbase Server list
 
@@ -45,7 +45,7 @@ namespace Example
             try
             {
                 // Get Essbase Server list
-                List<CentralizedURLRes> result = apiInstance.CentraliazedurlGetSingleURLList(filter);
+                CentralizedURLRes result = apiInstance.CentraliazedurlGetSingleURLList(filter);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -66,7 +66,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Essbase Server list
-    ApiResponse<List<CentralizedURLRes>> response = apiInstance.CentraliazedurlGetSingleURLListWithHttpInfo(filter);
+    ApiResponse<CentralizedURLRes> response = apiInstance.CentraliazedurlGetSingleURLListWithHttpInfo(filter);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -87,7 +87,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**List&lt;CentralizedURLRes&gt;**](CentralizedURLRes.md)
+[**CentralizedURLRes**](CentralizedURLRes.md)
 
 ### Authorization
 

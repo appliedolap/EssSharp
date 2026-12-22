@@ -31,6 +31,10 @@
         Lock,
         Layout,
         SmartList,
-        ScriptPermission
+        ScriptPermission,
+        CentralizedUrl,
+        PerformanceFile,
+        ReadOnlyCluster,
+        ServerProperty
     }
 }
