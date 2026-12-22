@@ -208,6 +208,58 @@ namespace EssSharp
         public Task<IEssApplicationPermission> CreatePermissionsAsync( string id, EssApplicationRole applicationRole, bool isGroup = false, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Makes a shadow copy of the application: a complete copy, to change while the application serves queries.
+        /// </summary>
+        /// <param name="shadowName">The name of the copy, which no application may have.</param>
+        /// <param name="hidden">(optional) True to hide the copy from the list and the tree of the applications. <see cref="IEssServer.GetApplicationNames(EssApplicationVisibility)"/> still names it.</param>
+        /// <param name="waitForUpdatesInSeconds">(optional) How long the server may wait for writes that are running on the application to end.</param>
+        /// <exception cref="ArgumentException">The name is null, empty, or has nothing but whitespace and control characters.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The wait is negative.</exception>
+        /// <remarks>
+        /// The server makes the application read-only while it has the copy: it refuses data loads, calculations and clears on it, though
+        /// it still takes a new variable or script, and a new name. <see cref="PromoteShadowCopy(string, int)"/> gives the application the
+        /// content of the copy and lets it be written again. Deleting the copy does not: the application stays read-only until it is
+        /// stopped and started. The server drops the whitespace around a name.
+        /// </remarks>
+        /// <returns>The copy.</returns>
+        public IEssApplication CreateShadowCopy( string shadowName, bool hidden = false, int waitForUpdatesInSeconds = 0 );
+
+        /// <summary>
+        /// Asynchronously makes a shadow copy of the application: a complete copy, to change while the application serves queries.
+        /// </summary>
+        /// <param name="shadowName">The name of the copy, which no application may have.</param>
+        /// <param name="hidden">(optional) True to hide the copy from the list and the tree of the applications. <see cref="IEssServer.GetApplicationNames(EssApplicationVisibility)"/> still names it.</param>
+        /// <param name="waitForUpdatesInSeconds">(optional) How long the server may wait for writes that are running on the application to end.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty, or has nothing but whitespace and control characters.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The wait is negative.</exception>
+        /// <remarks>
+        /// The server makes the application read-only while it has the copy: it refuses data loads, calculations and clears on it, though
+        /// it still takes a new variable or script, and a new name. <see cref="PromoteShadowCopy(string, int)"/> gives the application the
+        /// content of the copy and lets it be written again. Deleting the copy does not: the application stays read-only until it is
+        /// stopped and started. The server drops the whitespace around a name.
+        /// </remarks>
+        /// <returns>The copy.</returns>
+        public Task<IEssApplication> CreateShadowCopyAsync( string shadowName, bool hidden = false, int waitForUpdatesInSeconds = 0, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Removes the encryption of the application.
+        /// </summary>
+        /// <remarks>
+        /// A server that cannot encrypt answers, with HTTP 200, that the feature is not supported, which this throws as an exception.
+        /// </remarks>
+        public void Decrypt();
+
+        /// <summary>
+        /// Asynchronously removes the encryption of the application.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>
+        /// A server that cannot encrypt answers, with HTTP 200, that the feature is not supported, which this throws as an exception.
+        /// </remarks>
+        public Task DecryptAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Delete cube from applicaton.
         /// </summary>
         /// <param name="cubeName"></param>
@@ -220,6 +272,31 @@ namespace EssSharp
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
         public Task DeleteCubeAsync( string cubeName, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Encrypts the application with a master encryption key that a vault holds (the server's <c>OCID</c> type of encryption).
+        /// </summary>
+        /// <param name="vaultId">The identifier of the vault.</param>
+        /// <param name="masterKeyId">The identifier of the master encryption key in the vault.</param>
+        /// <exception cref="ArgumentException">An identifier is null, empty or whitespace.</exception>
+        /// <remarks>
+        /// Only a server deployed as a cloud stack can encrypt an application. Any other lists no type in <see cref="GetEncryption"/> and
+        /// answers, with HTTP 200, that the feature is not supported, which this throws as an exception.
+        /// </remarks>
+        public void Encrypt( string vaultId, string masterKeyId );
+
+        /// <summary>
+        /// Asynchronously encrypts the application with a master encryption key that a vault holds (the server's <c>OCID</c> type of encryption).
+        /// </summary>
+        /// <param name="vaultId">The identifier of the vault.</param>
+        /// <param name="masterKeyId">The identifier of the master encryption key in the vault.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">An identifier is null, empty or whitespace.</exception>
+        /// <remarks>
+        /// Only a server deployed as a cloud stack can encrypt an application. Any other lists no type in <see cref="GetEncryption"/> and
+        /// answers, with HTTP 200, that the feature is not supported, which this throws as an exception.
+        /// </remarks>
+        public Task EncryptAsync( string vaultId, string masterKeyId, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Downloads the latest log file for this application.
@@ -307,6 +384,50 @@ namespace EssSharp
         /// <param name="options">Options for exporting excel to workbook.</param>
         /// <param name="cancellationToken" />
         public Task<Stream> ExportCubeToWorkbookAsync( string cubeName, EssJobExportExcelOptions options = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the provisioning report of the application, as a workbook.
+        /// </summary>
+        /// <remarks>
+        /// The report lists the users and groups that have an application role, directly or through a group. Asking for it takes at least
+        /// the Database Manager role of the application, and it gives the application roles only to an Application Manager. The server
+        /// has no such report in EPM Shared Services security mode.
+        /// </remarks>
+        /// <returns>An Excel workbook (.xlsx).</returns>
+        public Stream ExportProvisioningReport();
+
+        /// <summary>
+        /// Asynchronously returns the provisioning report of the application, as a workbook.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>
+        /// The report lists the users and groups that have an application role, directly or through a group. Asking for it takes at least
+        /// the Database Manager role of the application, and it gives the application roles only to an Application Manager. The server
+        /// has no such report in EPM Shared Services security mode.
+        /// </remarks>
+        /// <returns>An Excel workbook (.xlsx).</returns>
+        public Task<Stream> ExportProvisioningReportAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Deletes the application with force.
+        /// </summary>
+        /// <remarks>
+        /// This is the server's deletion of a shadow copy, which it documents as working where <see cref="Delete"/> fails for a copy that
+        /// is corrupted or has locks. The server does not check that the application is a shadow copy: it deletes whatever application
+        /// this is. Deleting a shadow copy leaves the application it was copied from read-only until that is stopped and started.
+        /// </remarks>
+        public void ForceDelete();
+
+        /// <summary>
+        /// Asynchronously deletes the application with force.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>
+        /// This is the server's deletion of a shadow copy, which it documents as working where <see cref="Delete"/> fails for a copy that
+        /// is corrupted or has locks. The server does not check that the application is a shadow copy: it deletes whatever application
+        /// this is. Deleting a shadow copy leaves the application it was copied from read-only until that is stopped and started.
+        /// </remarks>
+        public Task ForceDeleteAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Gets the specified Application datasource connection.
@@ -418,6 +539,19 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task<List<IEssApplicationConfiguration>> GetConfigurationsAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Returns how the application is encrypted, and the types of encryption the server has for it.
+        /// </summary>
+        /// <returns>The encryption mode of the application, and the available types.</returns>
+        public EssApplicationEncryption GetEncryption();
+
+        /// <summary>
+        /// Asynchronously returns how the application is encrypted, and the types of encryption the server has for it.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The encryption mode of the application, and the available types.</returns>
+        public Task<EssApplicationEncryption> GetEncryptionAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Get list of user permissions on an application.
@@ -540,6 +674,37 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task DeleteAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Replaces the content of this application with that of a shadow copy of it, which is then gone.
+        /// </summary>
+        /// <param name="shadowName">The name of the shadow copy.</param>
+        /// <param name="timeoutInSeconds">(optional) How long the server waits for the applications to unload before it forces them to.</param>
+        /// <exception cref="ArgumentException">The name is null, empty, or has nothing but whitespace and control characters.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The timeout is negative.</exception>
+        /// <remarks>
+        /// The server ends what is running against the applications. The application keeps its permissions, filters and variables, and
+        /// those of the copy are lost. The server refuses a copy that does not have the application's cubes, by name and storage type. It
+        /// does not check that the other application is a shadow copy of this one: any application with the same cubes replaces this
+        /// one's content, and is then gone.
+        /// </remarks>
+        public void PromoteShadowCopy( string shadowName, int timeoutInSeconds = 60 );
+
+        /// <summary>
+        /// Asynchronously replaces the content of this application with that of a shadow copy of it, which is then gone.
+        /// </summary>
+        /// <param name="shadowName">The name of the shadow copy.</param>
+        /// <param name="timeoutInSeconds">(optional) How long the server waits for the applications to unload before it forces them to.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty, or has nothing but whitespace and control characters.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The timeout is negative.</exception>
+        /// <remarks>
+        /// The server ends what is running against the applications. The application keeps its permissions, filters and variables, and
+        /// those of the copy are lost. The server refuses a copy that does not have the application's cubes, by name and storage type. It
+        /// does not check that the other application is a shadow copy of this one: any application with the same cubes replaces this
+        /// one's content, and is then gone.
+        /// </remarks>
+        public Task PromoteShadowCopyAsync( string shadowName, int timeoutInSeconds = 60, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Renames the application. The application then has the new name.

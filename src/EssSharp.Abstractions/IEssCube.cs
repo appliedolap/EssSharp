@@ -434,6 +434,36 @@ namespace EssSharp
         public Task<IEssGrid> GetDefaultGridAsync( bool reset = true, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Returns the functions of the calculation language, as the server lists them for the cube.
+        /// </summary>
+        /// <remarks>An aggregate storage cube is answered with the same functions.</remarks>
+        /// <returns>The calculation functions.</returns>
+        public List<EssFunction> GetCalculationFunctions();
+
+        /// <summary>
+        /// Asynchronously returns the functions of the calculation language, as the server lists them for the cube.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>An aggregate storage cube is answered with the same functions.</remarks>
+        /// <returns>The calculation functions.</returns>
+        public Task<List<EssFunction>> GetCalculationFunctionsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the currency settings of the cube.
+        /// </summary>
+        /// <remarks>The server refuses an aggregate storage cube, which has none.</remarks>
+        /// <returns>The currency settings.</returns>
+        public EssCurrencySettings GetCurrencySettings();
+
+        /// <summary>
+        /// Asynchronously returns the currency settings of the cube.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>The server refuses an aggregate storage cube, which has none.</remarks>
+        /// <returns>The currency settings.</returns>
+        public Task<EssCurrencySettings> GetCurrencySettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Gets the list of dimensions.
         /// </summary>
         public List<IEssDimension> GetDimensions();
@@ -507,6 +537,19 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken"></param>
         public Task<IEssFolder> GetFolderAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the functions for the member formulas of the cube: those of MDX for an aggregate storage cube, and those of the calculation language for a block storage cube.
+        /// </summary>
+        /// <returns>The functions.</returns>
+        public List<EssFunction> GetFormulaFunctions();
+
+        /// <summary>
+        /// Asynchronously returns the functions for the member formulas of the cube: those of MDX for an aggregate storage cube, and those of the calculation language for a block storage cube.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The functions.</returns>
+        public Task<List<EssFunction>> GetFormulaFunctionsAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// 
@@ -774,6 +817,19 @@ namespace EssSharp
         public Task<List<T>> GetScriptsAsync<T>( bool getContent = false, CancellationToken cancellationToken = default ) where T : class, IEssScript;
 
         /// <summary>
+        /// Returns the functions of MDX, as the server lists them for the cube.
+        /// </summary>
+        /// <returns>The MDX functions.</returns>
+        public List<EssFunction> GetMdxFunctions();
+
+        /// <summary>
+        /// Asynchronously returns the functions of MDX, as the server lists them for the cube.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The MDX functions.</returns>
+        public Task<List<EssFunction>> GetMdxFunctionsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Gets the smart list (text list) of the given name from the cube's outline.
         /// </summary>
         /// <param name="smartListName">The name of the smart list.</param>
@@ -849,6 +905,37 @@ namespace EssSharp
         /// <param name="options">Options for loading data, includes data file, rule file, and whether to abort on error</param>
         /// <param name="cancellationToken"></param>
         public Task<IEssJob> LoadDataToCubeAsync( EssJobLoadDataOptions options, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Sets the currency settings of the cube.
+        /// </summary>
+        /// <param name="settings">The settings to change. A property left null is left as it is.</param>
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The conversion type is not a value of <see cref="EssCurrencyConversionType"/>.</exception>
+        /// <remarks>
+        /// The server answers nothing, and leaves as it was, without refusing, much of what it does not take: read the settings again to
+        /// see what it kept. An empty string changes nothing, so a currency cube cannot be taken away. The country, time, category and
+        /// partition members stayed as the outline has them whatever was sent. A conversion type was kept only by a cube that has a
+        /// currency cube, and a conversion type member is refused for a cube that has none. The server also refuses a currency database
+        /// that is not a currency cube of the application, and an aggregate storage cube.
+        /// </remarks>
+        public void SetCurrencySettings( EssCurrencySettings settings );
+
+        /// <summary>
+        /// Asynchronously sets the currency settings of the cube.
+        /// </summary>
+        /// <param name="settings">The settings to change. A property left null is left as it is.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The settings are null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The conversion type is not a value of <see cref="EssCurrencyConversionType"/>.</exception>
+        /// <remarks>
+        /// The server answers nothing, and leaves as it was, without refusing, much of what it does not take: read the settings again to
+        /// see what it kept. An empty string changes nothing, so a currency cube cannot be taken away. The country, time, category and
+        /// partition members stayed as the outline has them whatever was sent. A conversion type was kept only by a cube that has a
+        /// currency cube, and a conversion type member is refused for a cube that has none. The server also refuses a currency database
+        /// that is not a currency cube of the application, and an aggregate storage cube.
+        /// </remarks>
+        public Task SetCurrencySettingsAsync( EssCurrencySettings settings, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Renames the cube. The cube then has the new name.

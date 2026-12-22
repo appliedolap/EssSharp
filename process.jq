@@ -195,6 +195,23 @@ tag_untagged_operations({
     "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
   })
 
+# Essbase 26 answers the JSON these two function lists declare with "null" for a block storage cube, so ask for the XML.
+| set_response_content("/applications/{applicationName}/databases/{databaseName}/calculationFunctions"; "get"; "200"; {
+    "application/xml": {"schema": {"type": "string"}}
+  })
+| set_response_content("/applications/{applicationName}/databases/{databaseName}/formulaFunctions"; "get"; "200"; {
+    "application/xml": {"schema": {"type": "string"}}
+  })
+
+# The document leaves the run of a report script and the provisioning report of an application without any content.
+# The first answers text and the second a workbook, both of which the server refuses to a JSON Accept header.
+| set_response_content("/applications/{applicationName}/databases/{databaseName}/executeReport"; "get"; "200"; {
+    "application/octet-stream": {"schema": {"type": "string"}}
+  })
+| set_response_content("/applications/{applicationName}/provisionReport"; "get"; "200"; {
+    "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+  })
+
 # The document declares the export outline to XML response as octet-stream without a schema, so the client would
 # discard the XML.
 | set_response_content("/outline/{app}/{cube}/xml"; "post"; "default"; {
@@ -368,6 +385,11 @@ tag_untagged_operations({
 # already defines RowSuppression to serialize the corrected spelling, so the generator must not.
 | require(["components", "schemas", "Preferences", "properties", "rowSuppression"])
 | del(.components.schemas.Preferences.properties.rowSuppression)
+
+# The server answers the encryption configuration under the names of its XML form, not those of these properties.
+| require(["components", "schemas", "EncryptionConfig", "properties", "essEncryptionMode"])
+| require(["components", "schemas", "EncryptionConfig", "properties", "types"])
+| .components.schemas.EncryptionConfig.properties |= {"EncryptionMode": .essEncryptionMode, "AvailableTypes": .types}
 
 # The server sends and accepts LatestMemberName, which the document does not declare.
 | add_schema_properties("Preferences"; {"LatestMemberName": {"type": "object"}})

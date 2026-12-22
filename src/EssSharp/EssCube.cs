@@ -5,12 +5,14 @@ using System.Linq;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 using EssSharp.Api;
 using EssSharp.Client;
 using EssSharp;
 using EssSharp.Model;
 
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace EssSharp
@@ -752,6 +754,65 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        /// <returns>A list of <see cref="EssFunction"/> objects.</returns>
+        public List<EssFunction> GetCalculationFunctions() => GetCalculationFunctionsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssFunction"/> objects.</returns>
+        public async Task<List<EssFunction>> GetCalculationFunctionsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var functions = await GetApi<ApplicationsApi>().DatabasesGetCalculationFunctionsAsync(Application.Name, Name, 0, cancellationToken).ConfigureAwait(false);
+
+                return ParseFunctionsXml(functions);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the calculation functions of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssCurrencySettings"/> object.</returns>
+        public EssCurrencySettings GetCurrencySettings() => GetCurrencySettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssCurrencySettings"/> object.</returns>
+        public async Task<EssCurrencySettings> GetCurrencySettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var content = await GetApi<ApplicationsApi>().DatabasesGetCurrencySettingsAsync(Application.Name, Name, 0, cancellationToken).ConfigureAwait(false);
+
+                if ( JsonConvert.DeserializeObject<CurrencySettings>(content ?? string.Empty) is not { } settings )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return new EssCurrencySettings
+                {
+                    CategoryMemberName       = settings.CategoryMemberName,
+                    ConversionType           = settings.ConversionType switch
+                    {
+                        CurrencySettings.ConversionTypeEnum.Division       => EssCurrencyConversionType.Division,
+                        CurrencySettings.ConversionTypeEnum.Multiplication => EssCurrencyConversionType.Multiplication,
+                        _                                                  => null
+                    },
+                    ConversionTypeMemberName = settings.ConversionTypeMemberName,
+                    CountryMemberName        = settings.CountryMemberName,
+                    CurrencyDatabase         = settings.CurrencyDatabase,
+                    PartitionMemberName      = settings.PartitionMemberName,
+                    TimeMemberName           = settings.TimeMemberName
+                };
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the currency settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>A list of <see cref="IEssDimension"/> objects.</returns>
         public List<IEssDimension> GetDimensions() => GetDimensionsAsync()?.GetAwaiter().GetResult() ?? new List<IEssDimension>();
 
@@ -892,6 +953,27 @@ namespace EssSharp
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to get folder from cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssFunction"/> objects.</returns>
+        public List<EssFunction> GetFormulaFunctions() => GetFormulaFunctionsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssFunction"/> objects.</returns>
+        public async Task<List<EssFunction>> GetFormulaFunctionsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var functions = await GetApi<ApplicationsApi>().DatabasesFormulaFunctionsAsync(Application.Name, Name, 0, cancellationToken).ConfigureAwait(false);
+
+                return ParseFunctionsXml(functions);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the formula functions of cube ""{Name}"". {e.Message}", e);
             }
         }
 
@@ -1364,6 +1446,27 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        /// <returns>A list of <see cref="EssFunction"/> objects.</returns>
+        public List<EssFunction> GetMdxFunctions() => GetMdxFunctionsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssFunction"/> objects.</returns>
+        public async Task<List<EssFunction>> GetMdxFunctionsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var functions = await GetApi<ApplicationsApi>().DatabasesGetMdxFunctionsAsync(Application.Name, Name, 0, cancellationToken).ConfigureAwait(false);
+
+                return ParseFunctionsJson(functions);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the MDX functions of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>An <see cref="IEssSmartList"/> object.</returns>
         public IEssSmartList GetSmartList( string smartListName ) => GetSmartListAsync(smartListName).GetAwaiter().GetResult();
 
@@ -1558,6 +1661,43 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public void SetCurrencySettings( EssCurrencySettings settings ) => SetCurrencySettingsAsync(settings).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task SetCurrencySettingsAsync( EssCurrencySettings settings, CancellationToken cancellationToken = default )
+        {
+            if ( settings is null )
+                throw new ArgumentNullException(nameof(settings), $"Settings are required to set the currency settings of an {nameof(EssCube)}.");
+
+            CurrencySettings.ConversionTypeEnum? conversionType = settings.ConversionType switch
+            {
+                null                                     => null,
+                EssCurrencyConversionType.Division       => CurrencySettings.ConversionTypeEnum.Division,
+                EssCurrencyConversionType.Multiplication => CurrencySettings.ConversionTypeEnum.Multiplication,
+                _                                        => throw new ArgumentOutOfRangeException(nameof(settings), settings.ConversionType, $"{settings.ConversionType} is not a known {nameof(EssCurrencyConversionType)}.")
+            };
+
+            try
+            {
+                var body = new CurrencySettings(
+                    currencyDatabase:         settings.CurrencyDatabase,
+                    conversionType:           conversionType,
+                    conversionTypeMemberName: settings.ConversionTypeMemberName,
+                    countryMemberName:        settings.CountryMemberName,
+                    timeMemberName:           settings.TimeMemberName,
+                    categoryMemberName:       settings.CategoryMemberName,
+                    partitionMemberName:      settings.PartitionMemberName);
+
+                await GetApi<ApplicationsApi>().DatabasesSetCurrencySettingsAsync(Application.Name, Name, body, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to set the currency settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public void Rename( string newName ) => RenameAsync(newName).GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -1666,6 +1806,33 @@ namespace EssSharp
         #endregion
 
         #region Private Methods
+
+        /// <summary>
+        /// Returns the functions of a list that the server answers as JSON.
+        /// </summary>
+        /// <param name="json">The list, as the server answered it.</param>
+        private static List<EssFunction> ParseFunctionsJson( string json )
+        {
+            if ( JObject.Parse(json ?? string.Empty)["groups"] is not JArray groups )
+                throw new Exception("Received an empty or invalid response.");
+
+            return groups.SelectMany(group => (group["functions"] as JArray ?? new JArray()).Select(function => new EssFunction(
+                (string)group["name"],
+                (string)function["name"],
+                ((string)function["syntax"])?.Trim(),
+                ((string)function["comment"])?.Trim()))).ToList();
+        }
+
+        /// <summary>
+        /// Returns the functions of a list that the server answers as XML.
+        /// </summary>
+        /// <param name="xml">The list, as the server answered it.</param>
+        private static List<EssFunction> ParseFunctionsXml( string xml ) =>
+            XDocument.Parse(xml ?? string.Empty).Descendants("group").SelectMany(group => group.Elements("function").Select(function => new EssFunction(
+                (string)group.Attribute("name"),
+                ((string)function.Element("name"))?.Trim(),
+                ((string)function.Element("syntax"))?.Trim(),
+                ((string)function.Element("comment"))?.Trim()))).ToList();
 
         /// <summary />
         private enum CubeAction { Start, Stop }

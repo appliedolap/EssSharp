@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -366,6 +367,57 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        /// <returns>An <see cref="EssApplication"/> object.</returns>
+        public IEssApplication CreateShadowCopy( string shadowName, bool hidden = false, int waitForUpdatesInSeconds = 0 ) => CreateShadowCopyAsync(shadowName, hidden, waitForUpdatesInSeconds).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssApplication"/> object.</returns>
+        public async Task<IEssApplication> CreateShadowCopyAsync( string shadowName, bool hidden = false, int waitForUpdatesInSeconds = 0, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(shadowName) )
+                throw new ArgumentException($"A name is required to make a shadow copy of an {nameof(EssApplication)}.", nameof(shadowName));
+
+            if ( waitForUpdatesInSeconds < 0 )
+                throw new ArgumentOutOfRangeException(nameof(waitForUpdatesInSeconds), waitForUpdatesInSeconds, "The wait cannot be negative.");
+
+            // The name the server has for the copy is the name the copy is then read by, so the name is as the server will have it.
+            shadowName = shadowName.ToServerName(nameof(shadowName));
+
+            try
+            {
+                var body = new ShadowCopyBean(primaryAppName: Name, shadowAppName: shadowName, hideShadow: hidden, waitForOngoingUpdatesInSecs: waitForUpdatesInSeconds);
+
+                await GetApi<ApplicationsApi>().ApplicationsCreateShadowApplicationAsync(body, 0, cancellationToken).ConfigureAwait(false);
+
+                return await _server.GetApplicationAsync(shadowName, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to make the shadow copy ""{shadowName}"" of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void Decrypt() => DecryptAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task DecryptAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var response = await GetApi<ApplicationsApi>().ApplicationDecryptWithHttpInfoAsync(Name, 0, cancellationToken).ConfigureAwait(false);
+
+                ThrowIfRefused(response?.RawContent);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to decrypt application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public void DeleteCube( string cubeName ) => DeleteCubeAsync(cubeName)?.GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -381,6 +433,33 @@ namespace EssSharp
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to delete cube ""{cubeName}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void Encrypt( string vaultId, string masterKeyId ) => EncryptAsync(vaultId, masterKeyId).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task EncryptAsync( string vaultId, string masterKeyId, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(vaultId) )
+                throw new ArgumentException($"A vault identifier is required to encrypt an {nameof(EssApplication)}.", nameof(vaultId));
+
+            if ( string.IsNullOrWhiteSpace(masterKeyId) )
+                throw new ArgumentException($"A master key identifier is required to encrypt an {nameof(EssApplication)}.", nameof(masterKeyId));
+
+            try
+            {
+                // OCID, a key held in a vault, is the only type of encryption the server documents.
+                var body     = new AppEncryption(type: "OCID", vaultId: vaultId, masterKeyId: masterKeyId);
+                var response = await GetApi<ApplicationsApi>().ApplicationEncryptWithHttpInfoAsync(Name, body, 0, cancellationToken).ConfigureAwait(false);
+
+                ThrowIfRefused(response?.RawContent);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to encrypt application ""{Name}"". {e.Message}", e);
             }
         }
 
@@ -528,6 +607,42 @@ namespace EssSharp
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to export the cube ""{Name}"" to an application workbook. {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>A <see cref="Stream"/>.</returns>
+        public Stream ExportProvisioningReport() => ExportProvisioningReportAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A <see cref="Stream"/>.</returns>
+        public async Task<Stream> ExportProvisioningReportAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                return await GetApi<ApplicationsApi>().ApplicationsGetApplicationProvisionReportAsync(Name, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the provisioning report of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void ForceDelete() => ForceDeleteAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task ForceDeleteAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                await GetApi<ApplicationsApi>().ApplicationsDropShadowApplicationAsync(Name, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to delete application ""{Name}"" with force. {e.Message}", e);
             }
         }
 
@@ -705,6 +820,28 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        /// <returns>An <see cref="EssApplicationEncryption"/> object.</returns>
+        public EssApplicationEncryption GetEncryption() => GetEncryptionAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>An <see cref="EssApplicationEncryption"/> object.</returns>
+        public async Task<EssApplicationEncryption> GetEncryptionAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                if ( await GetApi<ApplicationsApi>().ApplicationAppSupportedEncryptionMethodsAsync(Name, 0, cancellationToken).ConfigureAwait(false) is not { } encryption )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return new EssApplicationEncryption(encryption.EncryptionMode, encryption.AvailableTypes);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the encryption of application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>A list of <see cref="EssApplicationPermission"/> objects.</returns>
         public List<IEssApplicationPermission> GetPermissions( EssPermissionType filter = EssPermissionType.All, EssApplicationRole[] roles = null, bool includeInheritence = true ) => GetPermissionsAsync( filter, roles, includeInheritence ).GetAwaiter().GetResult();
 
@@ -823,6 +960,33 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public void PromoteShadowCopy( string shadowName, int timeoutInSeconds = 60 ) => PromoteShadowCopyAsync(shadowName, timeoutInSeconds).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task PromoteShadowCopyAsync( string shadowName, int timeoutInSeconds = 60, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(shadowName) )
+                throw new ArgumentException($"The name of a shadow copy is required to promote it over an {nameof(EssApplication)}.", nameof(shadowName));
+
+            if ( timeoutInSeconds < 0 )
+                throw new ArgumentOutOfRangeException(nameof(timeoutInSeconds), timeoutInSeconds, "The timeout cannot be negative.");
+
+            shadowName = shadowName.ToServerName(nameof(shadowName));
+
+            try
+            {
+                var body = new ShadowPromoteBean(shadowAppName: shadowName, primaryAppName: Name, timeoutToForceUnloadApp: timeoutInSeconds);
+
+                await GetApi<ApplicationsApi>().ApplicationsPromoteShadowApplicationAsync(body, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to promote ""{shadowName}"" over application ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public void Rename( string newName ) => RenameAsync(newName).GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -878,6 +1042,21 @@ namespace EssSharp
                 configuration.Key = key;
 
             return configuration;
+        }
+
+        /// <summary>
+        /// Throws what the server says when it refuses to encrypt or decrypt: it answers HTTP 200, and says in the body, as a text, that
+        /// it did not.
+        /// </summary>
+        /// <param name="answer">The body of the server's answer.</param>
+        private static void ThrowIfRefused( string answer )
+        {
+            if ( answer is null || answer.IndexOf("ErrorMessage", StringComparison.OrdinalIgnoreCase) < 0 )
+                return;
+
+            var message = Regex.Match(answer, @"ErrorMessage\s*:\s*(?<message>.*?)\s*,\s*ErrorCode", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+
+            throw new Exception(message.Success ? message.Groups["message"].Value : answer.Trim());
         }
 
         /// <summary />

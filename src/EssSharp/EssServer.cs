@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using Microsoft.Extensions.Logging;
+using Newtonsoft.Json.Linq;
 
 using EssSharp.Api;
 using EssSharp.Client;
@@ -662,6 +663,61 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        /// <returns>A list of <see cref="string"/>.</returns>
+        public List<string> GetApplicationNames( EssApplicationVisibility visibility = EssApplicationVisibility.All ) => GetApplicationNamesAsync(visibility).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="string"/>.</returns>
+        public async Task<List<string>> GetApplicationNamesAsync( EssApplicationVisibility visibility = EssApplicationVisibility.All, CancellationToken cancellationToken = default )
+        {
+            var visible = visibility switch
+            {
+                EssApplicationVisibility.All     => "ALL",
+                EssApplicationVisibility.Hidden  => "HIDDEN",
+                EssApplicationVisibility.Regular => "REGULAR",
+                _                                => throw new ArgumentOutOfRangeException(nameof(visibility), visibility, $"{visibility} is not a known {nameof(EssApplicationVisibility)}.")
+            };
+
+            try
+            {
+                var response = await GetApi<ApplicationsApi>().ApplicationsGetApplicationNamesWithHttpInfoAsync(visible, 0, cancellationToken).ConfigureAwait(false);
+
+                return JArray.Parse(response?.RawContent ?? string.Empty).Select(name => (string)name).ToList();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the names of the applications. {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssApplicationTreeItem"/> objects.</returns>
+        public List<EssApplicationTreeItem> GetApplicationTree() => GetApplicationTreeAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="EssApplicationTreeItem"/> objects.</returns>
+        public async Task<List<EssApplicationTreeItem>> GetApplicationTreeAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var tree = await GetApi<ApplicationsApi>().ApplicationsGetApplicationsTreeAsync(0, cancellationToken).ConfigureAwait(false);
+
+                if ( JObject.Parse(tree ?? string.Empty)["items"] is not JArray applications )
+                    throw new Exception("Received an empty or invalid response.");
+
+                return applications.Select(application => new EssApplicationTreeItem(
+                    (string)application["name"],
+                    (application["databases"] as JArray)?.Select(cube => (string)cube["name"]).ToList())).ToList();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the application tree. {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>An <see cref="IEssDatasourceConnection"/> object.</returns>
         public IEssDatasourceConnection GetConnection( string connectionName ) => GetConnectionAsync(connectionName).GetAwaiter().GetResult();
 
@@ -1065,6 +1121,28 @@ namespace EssSharp
             catch ( Exception )
             {
                 throw;
+            }
+        }
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="string"/>.</returns>
+        public List<string> GetSupportedFederatedTypes() => GetSupportedFederatedTypesAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A list of <see cref="string"/>.</returns>
+        public async Task<List<string>> GetSupportedFederatedTypesAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var response = await GetApi<ApplicationsApi>().ApplicationsGetSupportedFederatedTypesWithHttpInfoAsync(0, cancellationToken).ConfigureAwait(false);
+
+                // The server documents an empty answer, as well as an empty list, for a server that supports none.
+                return string.IsNullOrWhiteSpace(response?.RawContent) ? new List<string>() : JArray.Parse(response.RawContent).Select(type => (string)type).ToList();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the supported federated partition types. {e.Message}", e);
             }
         }
 
