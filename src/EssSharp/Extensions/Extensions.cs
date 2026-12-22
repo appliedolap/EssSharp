@@ -321,6 +321,23 @@ namespace EssSharp
                 .ToList() ?? new List<IEssLockBlock>();
         }
 
+        /// <summary>
+        /// Returns a <see cref="List{T}"/> of <see cref="IEssPartition"/> objects associated with the given <see cref="EssCube"/>.
+        /// </summary>
+        /// <param name="partitionList" />
+        /// <param name="cube" />
+        internal static List<IEssPartition> ToEssSharpList( this PartitionList partitionList, EssCube cube )
+        {
+            if ( cube is null )
+                throw new ArgumentNullException(nameof(cube), $"The given {nameof(cube)} is null.");
+
+            return partitionList
+                .Items?
+                .Where(partition => partition is not null)
+                .Select(partition => new EssPartition(partition, cube) as IEssPartition)
+                .ToList() ?? new List<IEssPartition>();
+        }
+
 
         /// <summary>
         /// Returns a <see cref="List{T}"/> of <see cref="IEssDrillthroughReport"/> objects associated with the given <see cref="EssCube"/>.

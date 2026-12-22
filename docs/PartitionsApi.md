@@ -451,7 +451,7 @@ catch (ApiException e)
 
 <a id="partitiongetsupportedfederatedtypes"></a>
 # **PartitionGetSupportedFederatedTypes**
-> void PartitionGetSupportedFederatedTypes (string applicationName, string databaseName)
+> List&lt;string&gt; PartitionGetSupportedFederatedTypes (string applicationName, string databaseName)
 
 Get Supported Partition Types
 
@@ -486,7 +486,8 @@ namespace Example
             try
             {
                 // Get Supported Partition Types
-                apiInstance.PartitionGetSupportedFederatedTypes(applicationName, databaseName);
+                List<string> result = apiInstance.PartitionGetSupportedFederatedTypes(applicationName, databaseName);
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -506,7 +507,10 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Supported Partition Types
-    apiInstance.PartitionGetSupportedFederatedTypesWithHttpInfo(applicationName, databaseName);
+    ApiResponse<List<string>> response = apiInstance.PartitionGetSupportedFederatedTypesWithHttpInfo(applicationName, databaseName);
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -525,7 +529,7 @@ catch (ApiException e)
 
 ### Return type
 
-void (empty response body)
+**List<string>**
 
 ### Authorization
 
@@ -534,7 +538,7 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: Not defined
+ - **Accept**: application/json
 
 
 ### HTTP response details

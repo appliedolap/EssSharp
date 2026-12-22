@@ -15550,6 +15550,12 @@ paths:
         style: simple
       responses:
         "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  type: string
+                type: array
           description: <p><strong>OK</strong></p><p>Returned supported partition types
             successfully.</p>
         "400":

@@ -1272,6 +1272,133 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public List<IEssPartition> GetPartitions( EssPartitionType? partitionType = null ) => GetPartitionsAsync(partitionType).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<IEssPartition>> GetPartitionsAsync( EssPartitionType? partitionType = null, CancellationToken cancellationToken = default )
+        {
+            var type = partitionType is { } kind ? EssPartition.ToModelType(kind, nameof(partitionType)) : null;
+
+            try
+            {
+                var api = GetApi<PartitionsApi>();
+
+                if ( await api.PartitionGetPartitionsAsync(Application.Name, Name, type: type, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } partitions )
+                    throw new Exception("Cannot get partitions.");
+
+                return partitions.ToEssSharpList(this);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the partitions of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public IEssPartition CreatePartition( EssPartitionOptions options ) => CreatePartitionAsync(options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssPartition> CreatePartitionAsync( EssPartitionOptions options, CancellationToken cancellationToken = default )
+        {
+            var body   = EssPartition.ToNewBean(options);
+            var source = options.PartitionType is EssPartitionType.Federated ? options.DatasourceName : $@"{options.SourceApplicationName}.{options.SourceCubeName}";
+
+            try
+            {
+                var api = GetApi<PartitionsApi>();
+
+                await api.PartitionCreatePartitionAsync(Application.Name, Name, body, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to create a partition from ""{source}"" on cube ""{Name}"". {e.Message}", e);
+            }
+
+            // The server answers the new partition with nothing, so it is read from the list of the partitions of its kind.
+            try
+            {
+                var api = GetApi<PartitionsApi>();
+
+                if ( await api.PartitionGetPartitionsAsync(Application.Name, Name, type: body.Type, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } partitions )
+                    throw new Exception("Cannot get partitions.");
+
+                var made = partitions.Items?.LastOrDefault(partition => EssPartition.IsFromSource(partition, body)) ??
+                    throw new Exception("The server does not list it.");
+
+                return new EssPartition(made, this);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"The partition from ""{source}"" on cube ""{Name}"" was made, but it could not be read. {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<EssPartitionValidationMessage> ValidatePartition( EssPartitionOptions options ) => ValidatePartitionAsync(options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssPartitionValidationMessage>> ValidatePartitionAsync( EssPartitionOptions options, CancellationToken cancellationToken = default )
+        {
+            var body = EssPartition.ToNewBean(options);
+
+            try
+            {
+                return await EssPartition.ValidateAsync(GetApi<PartitionsApi>(), this, body, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to validate a partition of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<EssPartitionArea> GetPartitionCellCounts( EssPartitionOptions options ) => GetPartitionCellCountsAsync(options).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssPartitionArea>> GetPartitionCellCountsAsync( EssPartitionOptions options, CancellationToken cancellationToken = default )
+        {
+            var body = EssPartition.ToNewBean(options);
+
+            try
+            {
+                var api = GetApi<PartitionsApi>();
+
+                if ( await api.PartitionGetPartitionCellCountAsync(Application.Name, Name, body, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } counted )
+                    throw new Exception("Cannot count the cells.");
+
+                return EssPartition.ToAreas(counted.Areas, withCellCounts: true);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to count the cells of a partition of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<string> GetSupportedFederatedPartitionTypes() => GetSupportedFederatedPartitionTypesAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<string>> GetSupportedFederatedPartitionTypesAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<PartitionsApi>();
+
+                return await api.PartitionGetSupportedFederatedTypesAsync(Application.Name, Name, cancellationToken: cancellationToken).ConfigureAwait(false) ?? new List<string>();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the supported federated partition types of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns> An <see cref="IEssScript"/> object of type <typeparamref name="T"/>. </returns>
         public T GetScript<T>( string scriptName, bool getContent = false ) where T : class, IEssScript => GetScriptAsync<T>(scriptName, getContent).GetAwaiter().GetResult();
 

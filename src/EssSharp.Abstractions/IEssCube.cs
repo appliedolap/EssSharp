@@ -728,6 +728,132 @@ namespace EssSharp
         public Task<EssOutlineSettings> GetOutlineSettingsAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Gets the partitions that are defined on the cube, which are those that give the cube the data of another cube or of a datasource. The source
+        /// cube of a partition does not list it.
+        /// </summary>
+        /// <param name="partitionType">(optional) The only kind of partition to get. Every kind is listed when none is given.</param>
+        /// <exception cref="ArgumentException">The kind is <see cref="EssPartitionType.Unknown"/> or not one of its enumeration.</exception>
+        /// <exception cref="Exception">The server refused the request.</exception>
+        public List<IEssPartition> GetPartitions( EssPartitionType? partitionType = null );
+
+        /// <summary>
+        /// Asynchronously gets the partitions that are defined on the cube, which are those that give the cube the data of another cube or of a
+        /// datasource. The source cube of a partition does not list it.
+        /// </summary>
+        /// <param name="partitionType">(optional) The only kind of partition to get. Every kind is listed when none is given.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The kind is <see cref="EssPartitionType.Unknown"/> or not one of its enumeration.</exception>
+        /// <exception cref="Exception">The server refused the request.</exception>
+        public Task<List<IEssPartition>> GetPartitionsAsync( EssPartitionType? partitionType = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Makes a partition on the cube, which takes the data of the areas from the source.
+        /// </summary>
+        /// <param name="options">The definition of the partition: its kind, its source and at least one area. A transparent or replicated partition
+        /// needs the user name and password of the source cube, or a connection to it.</param>
+        /// <returns>The partition, as the server lists it.</returns>
+        /// <exception cref="ArgumentNullException">The options are null.</exception>
+        /// <exception cref="ArgumentException">The options give no kind, no source, or only one of a user name and its password.</exception>
+        /// <exception cref="Exception">The server refused the request, for example because the cube already has a partition of the kind from the source,
+        /// or because it does not offer federated partitions.</exception>
+        /// <remarks>
+        /// The server does not check the areas when it makes a partition: it makes one that <see cref="ValidatePartition"/> finds invalid, such as
+        /// one with areas that do not have the same number of cells, so validate the definition first. A transparent partition works without the
+        /// user name and password of the cube that it is made on, which the server does not ask for unless the source is reached with a connection.
+        /// <para />
+        /// The server reaches the source, and the source reaches it, by <see cref="EssPartitionOptions.SourceServerName"/> and
+        /// <see cref="EssPartitionOptions.TargetServerName"/>. Without them it takes the host by which this client reached it, and refuses the request
+        /// (HTTP 400) when it cannot resolve that host.
+        /// </remarks>
+        public IEssPartition CreatePartition( EssPartitionOptions options );
+
+        /// <summary>
+        /// Asynchronously makes a partition on the cube, which takes the data of the areas from the source.
+        /// </summary>
+        /// <param name="options">The definition of the partition: its kind, its source and at least one area. A transparent or replicated partition
+        /// needs the user name and password of the source cube, or a connection to it.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The partition, as the server lists it.</returns>
+        /// <exception cref="ArgumentNullException">The options are null.</exception>
+        /// <exception cref="ArgumentException">The options give no kind, no source, or only one of a user name and its password.</exception>
+        /// <exception cref="Exception">The server refused the request, for example because the cube already has a partition of the kind from the source,
+        /// or because it does not offer federated partitions.</exception>
+        /// <remarks>
+        /// The server does not check the areas when it makes a partition: it makes one that <see cref="ValidatePartitionAsync"/> finds invalid, such as
+        /// one with areas that do not have the same number of cells, so validate the definition first. A transparent partition works without the
+        /// user name and password of the cube that it is made on, which the server does not ask for unless the source is reached with a connection.
+        /// <para />
+        /// The server reaches the source, and the source reaches it, by <see cref="EssPartitionOptions.SourceServerName"/> and
+        /// <see cref="EssPartitionOptions.TargetServerName"/>. Without them it takes the host by which this client reached it, and refuses the request
+        /// (HTTP 400) when it cannot resolve that host.
+        /// </remarks>
+        public Task<IEssPartition> CreatePartitionAsync( EssPartitionOptions options, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Validates the definition of a partition that is not made yet. Nothing is changed.
+        /// </summary>
+        /// <param name="options">The definition of the partition, as <see cref="CreatePartition"/> takes it.</param>
+        /// <returns>What the server says is wrong, which is nothing for a definition that it finds valid. It reports problems such as a member it cannot
+        /// read, areas that do not have the same number of cells, and areas that overlap those of another partition.</returns>
+        /// <exception cref="ArgumentNullException">The options are null.</exception>
+        /// <exception cref="ArgumentException">The options give no kind, no source, or only one of a user name and its password.</exception>
+        /// <exception cref="Exception">The server refused to validate the definition (HTTP 400), for example one without the user name and password of
+        /// the source, or with no areas.</exception>
+        public List<EssPartitionValidationMessage> ValidatePartition( EssPartitionOptions options );
+
+        /// <summary>
+        /// Asynchronously validates the definition of a partition that is not made yet. Nothing is changed.
+        /// </summary>
+        /// <param name="options">The definition of the partition, as <see cref="CreatePartition"/> takes it.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>What the server says is wrong, which is nothing for a definition that it finds valid. It reports problems such as a member it cannot
+        /// read, areas that do not have the same number of cells, and areas that overlap those of another partition.</returns>
+        /// <exception cref="ArgumentNullException">The options are null.</exception>
+        /// <exception cref="ArgumentException">The options give no kind, no source, or only one of a user name and its password.</exception>
+        /// <exception cref="Exception">The server refused to validate the definition (HTTP 400), for example one without the user name and password of
+        /// the source, or with no areas.</exception>
+        public Task<List<EssPartitionValidationMessage>> ValidatePartitionAsync( EssPartitionOptions options, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Counts the cells of the areas of the definition of a partition, at the source and at the cube, which must be the same for each area.
+        /// </summary>
+        /// <param name="options">The definition of the partition. The server does not ask for the user names and passwords to count, except those of
+        /// the cube for a source reached with a connection.</param>
+        /// <returns>The areas of the definition, with their numbers of cells. An area that has a member that the server cannot read has none.</returns>
+        /// <exception cref="ArgumentNullException">The options are null.</exception>
+        /// <exception cref="ArgumentException">The options give no kind, no source, or only one of a user name and its password.</exception>
+        /// <exception cref="Exception">The server refused the request (HTTP 400), for example a definition with no areas.</exception>
+        public List<EssPartitionArea> GetPartitionCellCounts( EssPartitionOptions options );
+
+        /// <summary>
+        /// Asynchronously counts the cells of the areas of the definition of a partition, at the source and at the cube, which must be the same for
+        /// each area.
+        /// </summary>
+        /// <param name="options">The definition of the partition. The server does not ask for the user names and passwords to count, except those of
+        /// the cube for a source reached with a connection.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The areas of the definition, with their numbers of cells. An area that has a member that the server cannot read has none.</returns>
+        /// <exception cref="ArgumentNullException">The options are null.</exception>
+        /// <exception cref="ArgumentException">The options give no kind, no source, or only one of a user name and its password.</exception>
+        /// <exception cref="Exception">The server refused the request (HTTP 400), for example a definition with no areas.</exception>
+        public Task<List<EssPartitionArea>> GetPartitionCellCountsAsync( EssPartitionOptions options, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the kinds of federated partition that the server supports on the cube, such as <c>ANALYTIC_VIEW</c>. A server that does not support
+        /// federated partitions answers none.
+        /// </summary>
+        /// <exception cref="Exception">The server refused the request.</exception>
+        public List<string> GetSupportedFederatedPartitionTypes();
+
+        /// <summary>
+        /// Asynchronously gets the kinds of federated partition that the server supports on the cube, such as <c>ANALYTIC_VIEW</c>. A server that does
+        /// not support federated partitions answers none.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refused the request.</exception>
+        public Task<List<string>> GetSupportedFederatedPartitionTypesAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Unlocks an object or block of type <typeparamref name="T"/>.
         /// </summary>
         /// <param name="lockedList">List of locked objects or blocks to unlock.</param>

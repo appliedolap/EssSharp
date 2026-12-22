@@ -46,7 +46,7 @@ namespace EssSharp.Api
                 OperationCanceledException  oce => throw oce,
                 XmlException                    => throw new WebException($@"The request failed with status code {(int)response.StatusCode} ({response.StatusCode}).", response.ErrorException),
                 ApiException                 ae => ae.ErrorCode is 500 && response.StatusCode.IsSuccessful() ? true : 
-                                                   throw new WebException($@"The request failed with status code {(int)response.StatusCode} ({response.StatusCode}).", response.ErrorException, WebExceptionStatus.ProtocolError, new WebExceptionRestResponse(response)),
+                                                   throw new WebException($@"The request failed with status code {(int)response.StatusCode} ({response.StatusCode}). {ParseJsonErrorMessage(response.Content)}".TrimEnd(), response.ErrorException, WebExceptionStatus.ProtocolError, new WebExceptionRestResponse(response)),
                 HttpRequestException        hre => response.StatusCode switch
                 {
                     0                           => throw new WebException($@"The request failed. {(!string.IsNullOrEmpty(hre.Message?.Trim()) ? hre.Message.TrimEnd('.').Trim() + ". " : null)}{(!string.IsNullOrEmpty(hre.InnerException?.Message?.Trim()) ? hre.InnerException.Message.TrimEnd('.').Trim() + "." : null)}".TrimEnd(), hre.InnerException, WebExceptionStatus.UnknownError, new WebExceptionRestResponse(response)),
@@ -73,8 +73,18 @@ namespace EssSharp.Api
         {
             try
             {
-                if ( JObject.Parse(json).TryGetValue("errorMessage", StringComparison.OrdinalIgnoreCase, out var token) && token.Value<string>() is { Length: > 0 } message )
-                    return message.AppendPunctuation('.', abortIfTrailingNewline: false);
+                // Some endpoints answer a list of errors, such as those of the partitions.
+                var parsed = JToken.Parse(json);
+                var errors = parsed is JArray array ? array.OfType<JObject>() : new[] { (JObject)parsed };
+
+                var messages = errors
+                    .Select(error => error.TryGetValue("errorMessage", StringComparison.OrdinalIgnoreCase, out var token) ? token.Value<string>() : null)
+                    .Where(message => !string.IsNullOrEmpty(message))
+                    .Select(message => message.AppendPunctuation('.', abortIfTrailingNewline: false))
+                    .ToArray();
+
+                if ( messages.Length > 0 )
+                    return string.Join(" ", messages);
             }
             catch
             {
@@ -191,6 +201,9 @@ namespace EssSharp.Api
 
         /// <summary />
         public HttpStatusCode? StatusCode => _response?.StatusCode;
+
+        /// <summary>The body of the response.</summary>
+        internal string Content => _response?.Content;
     }
     
 }
