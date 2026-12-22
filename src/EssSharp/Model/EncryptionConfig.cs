@@ -34,25 +34,25 @@ namespace EssSharp.Model
         /// <summary>
         /// Initializes a new instance of the <see cref="EncryptionConfig" /> class.
         /// </summary>
-        /// <param name="essEncryptionMode">essEncryptionMode.</param>
-        /// <param name="types">types.</param>
-        public EncryptionConfig(int essEncryptionMode = default, List<string> types = default)
+        /// <param name="encryptionMode">encryptionMode.</param>
+        /// <param name="availableTypes">availableTypes.</param>
+        public EncryptionConfig(int encryptionMode = default, List<string> availableTypes = default)
         {
-            this.EssEncryptionMode = essEncryptionMode;
-            this.Types = types;
+            this.EncryptionMode = encryptionMode;
+            this.AvailableTypes = availableTypes;
         }
 
         /// <summary>
-        /// Gets or Sets EssEncryptionMode
+        /// Gets or Sets EncryptionMode
         /// </summary>
-        [DataMember(Name = "essEncryptionMode", EmitDefaultValue = false)]
-        public int EssEncryptionMode { get; set; }
+        [DataMember(Name = "EncryptionMode", EmitDefaultValue = false)]
+        public int EncryptionMode { get; set; }
 
         /// <summary>
-        /// Gets or Sets Types
+        /// Gets or Sets AvailableTypes
         /// </summary>
-        [DataMember(Name = "types", EmitDefaultValue = false)]
-        public List<string> Types { get; set; }
+        [DataMember(Name = "AvailableTypes", EmitDefaultValue = false)]
+        public List<string> AvailableTypes { get; set; }
 
         /// <summary>
         /// Returns the string presentation of the object
@@ -62,8 +62,8 @@ namespace EssSharp.Model
         {
             StringBuilder sb = new StringBuilder();
             sb.Append("class EncryptionConfig {\n");
-            sb.Append("  EssEncryptionMode: ").Append(EssEncryptionMode).Append("\n");
-            sb.Append("  Types: ").Append(Types).Append("\n");
+            sb.Append("  EncryptionMode: ").Append(EncryptionMode).Append("\n");
+            sb.Append("  AvailableTypes: ").Append(AvailableTypes).Append("\n");
             sb.Append("}\n");
             return sb.ToString();
         }

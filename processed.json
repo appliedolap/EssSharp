@@ -10579,7 +10579,14 @@
         ],
         "responses": {
           "200": {
-            "description": "<p><strong>OK</strong></p><p>Report generated successfully.</p>"
+            "description": "<p><strong>OK</strong></p><p>Report generated successfully.</p>",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "500": {
             "description": "<p>Internal Server Error.</p>"
@@ -10708,7 +10715,15 @@
         ],
         "responses": {
           "200": {
-            "description": "<p><strong>OK</strong></p><p>Provisioning report returned successfully, as Excel stream.</p>"
+            "description": "<p><strong>OK</strong></p><p>Provisioning report returned successfully, as Excel stream.</p>",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "400": {
             "description": "<p><strong>Bad Request</strong></p><p>Logged in user may not have appropriate application role.</p>"
@@ -10833,11 +10848,6 @@
           "200": {
             "description": "<p><strong>OK</strong></p><p>XML or JSON string containing list of calculation functions returned successfully.</p>",
             "content": {
-              "application/json": {
-                "schema": {
-                  "type": "string"
-                }
-              },
               "application/xml": {
                 "schema": {
                   "type": "string"
@@ -11062,11 +11072,6 @@
           "200": {
             "description": "<p><strong>OK</strong></p><p>List of functions, as XML or JSON string, returned successfully.</p>",
             "content": {
-              "application/json": {
-                "schema": {
-                  "type": "string"
-                }
-              },
               "application/xml": {
                 "schema": {
                   "type": "string"
@@ -29138,14 +29143,14 @@
       "EncryptionConfig": {
         "type": "object",
         "properties": {
-          "essEncryptionMode": {
+          "EncryptionMode": {
             "type": "integer",
             "format": "int32",
             "xml": {
               "name": "EncryptionMode"
             }
           },
-          "types": {
+          "AvailableTypes": {
             "type": "array",
             "xml": {
               "name": "AvailableTypes"

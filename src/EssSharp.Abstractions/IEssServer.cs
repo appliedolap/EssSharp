@@ -485,6 +485,36 @@ namespace EssSharp
         public Task<List<IEssApplication>> GetApplicationsAsync( int applicationsLimit, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Returns the names of the applications, the hidden ones too, which <see cref="GetApplications()"/> leaves out.
+        /// </summary>
+        /// <param name="visibility">(optional) Which applications to name.</param>
+        /// <exception cref="ArgumentOutOfRangeException">The visibility is not a value of <see cref="EssApplicationVisibility"/>.</exception>
+        /// <returns>The names of the applications.</returns>
+        public List<string> GetApplicationNames( EssApplicationVisibility visibility = EssApplicationVisibility.All );
+
+        /// <summary>
+        /// Asynchronously returns the names of the applications, the hidden ones too, which <see cref="GetApplicationsAsync(CancellationToken)"/> leaves out.
+        /// </summary>
+        /// <param name="visibility">(optional) Which applications to name.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentOutOfRangeException">The visibility is not a value of <see cref="EssApplicationVisibility"/>.</exception>
+        /// <returns>The names of the applications.</returns>
+        public Task<List<string>> GetApplicationNamesAsync( EssApplicationVisibility visibility = EssApplicationVisibility.All, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Returns the applications, each with the names of its cubes. A hidden application is left out.
+        /// </summary>
+        /// <returns>The applications of the tree view.</returns>
+        public List<EssApplicationTreeItem> GetApplicationTree();
+
+        /// <summary>
+        /// Asynchronously returns the applications, each with the names of its cubes. A hidden application is left out.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The applications of the tree view.</returns>
+        public Task<List<EssApplicationTreeItem>> GetApplicationTreeAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Gets the default <see cref="EssGridPreferences" /> returned by the server.
         /// </summary>
         public EssGridPreferences GetDefaultGridPreferences();
@@ -656,6 +686,21 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task<List<IEssSession>> GetSessionsAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Returns the kinds of federated partition the server supports, such as <c>ANALYTIC_VIEW</c>.
+        /// </summary>
+        /// <remarks>The list is empty when the server supports none. A federated partition needs a deployment with an autonomous database.</remarks>
+        /// <returns>The kinds of federated partition.</returns>
+        public List<string> GetSupportedFederatedPartitionTypes();
+
+        /// <summary>
+        /// Asynchronously returns the kinds of federated partition the server supports, such as <c>ANALYTIC_VIEW</c>.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <remarks>The list is empty when the server supports none. A federated partition needs a deployment with an autonomous database.</remarks>
+        /// <returns>The kinds of federated partition.</returns>
+        public Task<List<string>> GetSupportedFederatedPartitionTypesAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Returns a list of server URLs available to the connected user as <see cref="IEssUrl"/>.

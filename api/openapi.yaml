@@ -8608,6 +8608,10 @@ paths:
         style: form
       responses:
         "200":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
           description: <p><strong>OK</strong></p><p>Report generated successfully.</p>
         "500":
           description: <p>Internal Server Error.</p>
@@ -8710,6 +8714,11 @@ paths:
         style: simple
       responses:
         "200":
+          content:
+            application/octet-stream:
+              schema:
+                format: binary
+                type: string
           description: "<p><strong>OK</strong></p><p>Provisioning report returned\
             \ successfully, as Excel stream.</p>"
         "400":
@@ -8806,9 +8815,6 @@ paths:
       responses:
         "200":
           content:
-            application/json:
-              schema:
-                type: string
             application/xml:
               schema:
                 type: string
@@ -8982,9 +8988,6 @@ paths:
       responses:
         "200":
           content:
-            application/json:
-              schema:
-                type: string
             application/xml:
               schema:
                 type: string
@@ -26217,17 +26220,17 @@ components:
       type: object
     EncryptionConfig:
       example:
-        types:
-        - types
-        - types
-        essEncryptionMode: 0
+        AvailableTypes:
+        - AvailableTypes
+        - AvailableTypes
+        EncryptionMode: 0
       properties:
-        essEncryptionMode:
+        EncryptionMode:
           format: int32
           type: integer
           xml:
             name: EncryptionMode
-        types:
+        AvailableTypes:
           items:
             type: string
             xml:

@@ -275,8 +275,8 @@ namespace EssSharp.Api
         /// <param name="filename">&lt;p&gt;Report script file name.&lt;/p&gt;</param>
         /// <param name="lockForUpdate">&lt;p&gt;All blocks which are accessed by the report specification are locked.&lt;/p&gt; (optional, default to &quot;false&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void ApplicationsExecuteReportScript(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0);
+        /// <returns>string</returns>
+        string ApplicationsExecuteReportScript(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0);
 
         /// <summary>
         /// Execute Report Script
@@ -290,8 +290,8 @@ namespace EssSharp.Api
         /// <param name="filename">&lt;p&gt;Report script file name.&lt;/p&gt;</param>
         /// <param name="lockForUpdate">&lt;p&gt;All blocks which are accessed by the report specification are locked.&lt;/p&gt; (optional, default to &quot;false&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> ApplicationsExecuteReportScriptWithHttpInfo(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0);
+        /// <returns>ApiResponse of string</returns>
+        ApiResponse<string> ApplicationsExecuteReportScriptWithHttpInfo(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0);
         /// <summary>
         /// List Active Aliases
         /// </summary>
@@ -399,8 +399,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">Application name</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        void ApplicationsGetApplicationProvisionReport(string applicationName, int operationIndex = 0);
+        /// <returns>System.IO.Stream</returns>
+        System.IO.Stream ApplicationsGetApplicationProvisionReport(string applicationName, int operationIndex = 0);
 
         /// <summary>
         /// Get Application Provisioning Report
@@ -411,8 +411,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">Application name</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        ApiResponse<Object> ApplicationsGetApplicationProvisionReportWithHttpInfo(string applicationName, int operationIndex = 0);
+        /// <returns>ApiResponse of System.IO.Stream</returns>
+        ApiResponse<System.IO.Stream> ApplicationsGetApplicationProvisionReportWithHttpInfo(string applicationName, int operationIndex = 0);
         /// <summary>
         /// List Applications
         /// </summary>
@@ -1099,8 +1099,8 @@ namespace EssSharp.Api
         /// <param name="lockForUpdate">&lt;p&gt;All blocks which are accessed by the report specification are locked.&lt;/p&gt; (optional, default to &quot;false&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task ApplicationsExecuteReportScriptAsync(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of string</returns>
+        System.Threading.Tasks.Task<string> ApplicationsExecuteReportScriptAsync(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Execute Report Script
@@ -1115,8 +1115,8 @@ namespace EssSharp.Api
         /// <param name="lockForUpdate">&lt;p&gt;All blocks which are accessed by the report specification are locked.&lt;/p&gt; (optional, default to &quot;false&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> ApplicationsExecuteReportScriptWithHttpInfoAsync(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (string)</returns>
+        System.Threading.Tasks.Task<ApiResponse<string>> ApplicationsExecuteReportScriptWithHttpInfoAsync(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// List Active Aliases
         /// </summary>
@@ -1233,8 +1233,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">Application name</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        System.Threading.Tasks.Task ApplicationsGetApplicationProvisionReportAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of System.IO.Stream</returns>
+        System.Threading.Tasks.Task<System.IO.Stream> ApplicationsGetApplicationProvisionReportAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Application Provisioning Report
@@ -1246,8 +1246,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">Application name</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        System.Threading.Tasks.Task<ApiResponse<Object>> ApplicationsGetApplicationProvisionReportWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (System.IO.Stream)</returns>
+        System.Threading.Tasks.Task<ApiResponse<System.IO.Stream>> ApplicationsGetApplicationProvisionReportWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// List Applications
         /// </summary>
@@ -3739,10 +3739,11 @@ namespace EssSharp.Api
         /// <param name="filename">&lt;p&gt;Report script file name.&lt;/p&gt;</param>
         /// <param name="lockForUpdate">&lt;p&gt;All blocks which are accessed by the report specification are locked.&lt;/p&gt; (optional, default to &quot;false&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void ApplicationsExecuteReportScript(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0)
+        /// <returns>string</returns>
+        public string ApplicationsExecuteReportScript(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0)
         {
-            ApplicationsExecuteReportScriptWithHttpInfo(applicationName, databaseName, filename, lockForUpdate);
+            EssSharp.Client.ApiResponse<string> localVarResponse = ApplicationsExecuteReportScriptWithHttpInfo(applicationName, databaseName, filename, lockForUpdate);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -3754,8 +3755,8 @@ namespace EssSharp.Api
         /// <param name="filename">&lt;p&gt;Report script file name.&lt;/p&gt;</param>
         /// <param name="lockForUpdate">&lt;p&gt;All blocks which are accessed by the report specification are locked.&lt;/p&gt; (optional, default to &quot;false&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> ApplicationsExecuteReportScriptWithHttpInfo(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0)
+        /// <returns>ApiResponse of string</returns>
+        public EssSharp.Client.ApiResponse<string> ApplicationsExecuteReportScriptWithHttpInfo(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -3782,6 +3783,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -3832,7 +3834,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Object>("/applications/{applicationName}/databases/{databaseName}/executeReport", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<string>("/applications/{applicationName}/databases/{databaseName}/executeReport", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("ApplicationsExecuteReportScript", localVarResponse);
@@ -3855,10 +3857,11 @@ namespace EssSharp.Api
         /// <param name="lockForUpdate">&lt;p&gt;All blocks which are accessed by the report specification are locked.&lt;/p&gt; (optional, default to &quot;false&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task ApplicationsExecuteReportScriptAsync(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of string</returns>
+        public async System.Threading.Tasks.Task<string> ApplicationsExecuteReportScriptAsync(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await ApplicationsExecuteReportScriptWithHttpInfoAsync(applicationName, databaseName, filename, lockForUpdate, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<string> localVarResponse = await ApplicationsExecuteReportScriptWithHttpInfoAsync(applicationName, databaseName, filename, lockForUpdate, operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -3871,8 +3874,8 @@ namespace EssSharp.Api
         /// <param name="lockForUpdate">&lt;p&gt;All blocks which are accessed by the report specification are locked.&lt;/p&gt; (optional, default to &quot;false&quot;)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> ApplicationsExecuteReportScriptWithHttpInfoAsync(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (string)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<string>> ApplicationsExecuteReportScriptWithHttpInfoAsync(string applicationName, string databaseName, string filename, string lockForUpdate = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -3900,6 +3903,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -3949,7 +3953,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/applications/{applicationName}/databases/{databaseName}/executeReport", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<string>("/applications/{applicationName}/databases/{databaseName}/executeReport", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -4781,10 +4785,11 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">Application name</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns></returns>
-        public void ApplicationsGetApplicationProvisionReport(string applicationName, int operationIndex = 0)
+        /// <returns>System.IO.Stream</returns>
+        public System.IO.Stream ApplicationsGetApplicationProvisionReport(string applicationName, int operationIndex = 0)
         {
-            ApplicationsGetApplicationProvisionReportWithHttpInfo(applicationName);
+            EssSharp.Client.ApiResponse<System.IO.Stream> localVarResponse = ApplicationsGetApplicationProvisionReportWithHttpInfo(applicationName);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -4793,8 +4798,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">Application name</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of Object(void)</returns>
-        public EssSharp.Client.ApiResponse<Object> ApplicationsGetApplicationProvisionReportWithHttpInfo(string applicationName, int operationIndex = 0)
+        /// <returns>ApiResponse of System.IO.Stream</returns>
+        public EssSharp.Client.ApiResponse<System.IO.Stream> ApplicationsGetApplicationProvisionReportWithHttpInfo(string applicationName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -4809,6 +4814,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -4853,7 +4859,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<Object>("/applications/{applicationName}/provisionReport", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<System.IO.Stream>("/applications/{applicationName}/provisionReport", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("ApplicationsGetApplicationProvisionReport", localVarResponse);
@@ -4873,10 +4879,11 @@ namespace EssSharp.Api
         /// <param name="applicationName">Application name</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of void</returns>
-        public async System.Threading.Tasks.Task ApplicationsGetApplicationProvisionReportAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of System.IO.Stream</returns>
+        public async System.Threading.Tasks.Task<System.IO.Stream> ApplicationsGetApplicationProvisionReportAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            await ApplicationsGetApplicationProvisionReportWithHttpInfoAsync(applicationName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<System.IO.Stream> localVarResponse = await ApplicationsGetApplicationProvisionReportWithHttpInfoAsync(applicationName, operationIndex, cancellationToken).ConfigureAwait(false);
+            return localVarResponse.Data;
         }
 
         /// <summary>
@@ -4886,8 +4893,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">Application name</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<Object>> ApplicationsGetApplicationProvisionReportWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (System.IO.Stream)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<System.IO.Stream>> ApplicationsGetApplicationProvisionReportWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -4903,6 +4910,7 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
+                "application/octet-stream"
             };
 
             var localVarContentType = EssSharp.Client.ClientUtils.SelectHeaderContentType(_contentTypes);
@@ -4946,7 +4954,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<Object>("/applications/{applicationName}/provisionReport", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<System.IO.Stream>("/applications/{applicationName}/provisionReport", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -7045,7 +7053,6 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
-                "application/json",
                 "application/xml"
             };
 
@@ -7151,7 +7158,6 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
-                "application/json",
                 "application/xml"
             };
 
@@ -7254,7 +7260,6 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
-                "application/json",
                 "application/xml"
             };
 
@@ -7360,7 +7365,6 @@ namespace EssSharp.Api
 
             // to determine the Accept header
             string[] _accepts = new string[] {
-                "application/json",
                 "application/xml"
             };
 

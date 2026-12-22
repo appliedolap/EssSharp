@@ -1001,7 +1001,7 @@ void (empty response body)
 
 <a id="applicationsexecutereportscript"></a>
 # **ApplicationsExecuteReportScript**
-> void ApplicationsExecuteReportScript (string applicationName, string databaseName, string filename, string lockForUpdate = null)
+> string ApplicationsExecuteReportScript (string applicationName, string databaseName, string filename, string lockForUpdate = null)
 
 Execute Report Script
 
@@ -1038,7 +1038,8 @@ namespace Example
             try
             {
                 // Execute Report Script
-                apiInstance.ApplicationsExecuteReportScript(applicationName, databaseName, filename, lockForUpdate);
+                string result = apiInstance.ApplicationsExecuteReportScript(applicationName, databaseName, filename, lockForUpdate);
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -1058,7 +1059,10 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Execute Report Script
-    apiInstance.ApplicationsExecuteReportScriptWithHttpInfo(applicationName, databaseName, filename, lockForUpdate);
+    ApiResponse<string> response = apiInstance.ApplicationsExecuteReportScriptWithHttpInfo(applicationName, databaseName, filename, lockForUpdate);
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -1079,7 +1083,7 @@ catch (ApiException e)
 
 ### Return type
 
-void (empty response body)
+**string**
 
 ### Authorization
 
@@ -1088,7 +1092,7 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: Not defined
+ - **Accept**: application/octet-stream
 
 
 ### HTTP response details
@@ -1502,7 +1506,7 @@ catch (ApiException e)
 
 <a id="applicationsgetapplicationprovisionreport"></a>
 # **ApplicationsGetApplicationProvisionReport**
-> void ApplicationsGetApplicationProvisionReport (string applicationName)
+> System.IO.Stream ApplicationsGetApplicationProvisionReport (string applicationName)
 
 Get Application Provisioning Report
 
@@ -1536,7 +1540,8 @@ namespace Example
             try
             {
                 // Get Application Provisioning Report
-                apiInstance.ApplicationsGetApplicationProvisionReport(applicationName);
+                System.IO.Stream result = apiInstance.ApplicationsGetApplicationProvisionReport(applicationName);
+                Debug.WriteLine(result);
             }
             catch (ApiException  e)
             {
@@ -1556,7 +1561,10 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Application Provisioning Report
-    apiInstance.ApplicationsGetApplicationProvisionReportWithHttpInfo(applicationName);
+    ApiResponse<System.IO.Stream> response = apiInstance.ApplicationsGetApplicationProvisionReportWithHttpInfo(applicationName);
+    Debug.Write("Status Code: " + response.StatusCode);
+    Debug.Write("Response Headers: " + response.Headers);
+    Debug.Write("Response Body: " + response.Data);
 }
 catch (ApiException e)
 {
@@ -1574,7 +1582,7 @@ catch (ApiException e)
 
 ### Return type
 
-void (empty response body)
+**System.IO.Stream**
 
 ### Authorization
 
@@ -1583,7 +1591,7 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: Not defined
+ - **Accept**: application/octet-stream
 
 
 ### HTTP response details
@@ -2668,7 +2676,7 @@ catch (ApiException e)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json, application/xml
+ - **Accept**: application/xml
 
 
 ### HTTP response details
@@ -2768,7 +2776,7 @@ catch (ApiException e)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json, application/xml
+ - **Accept**: application/xml
 
 
 ### HTTP response details

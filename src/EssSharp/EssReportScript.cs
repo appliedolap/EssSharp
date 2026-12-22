@@ -135,6 +135,27 @@ namespace EssSharp
             }
         }
 
+        /// <inheritdoc />
+        /// <returns>A <see cref="string"/>.</returns>
+        public string GetReportText( bool lockForUpdate = false ) => GetReportTextAsync(lockForUpdate).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>A <see cref="string"/>.</returns>
+        public async Task<string> GetReportTextAsync( bool lockForUpdate = false, CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var report = await GetApi<ApplicationsApi>().ApplicationsExecuteReportScriptAsync(Cube.Application.Name, Cube.Name, Name, lockForUpdate ? "true" : "false", 0, cancellationToken).ConfigureAwait(false);
+
+                return report ?? string.Empty;
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to run the report script ""{Name}"" of {Cube.Application.Name}.{Cube.Name}. {e.Message}", e);
+            }
+        }
+
         #endregion
 
         #region Private Methods
