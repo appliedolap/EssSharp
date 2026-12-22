@@ -579,6 +579,26 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public string GetAiVectorIndex() => GetAiVectorIndexAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<string> GetAiVectorIndexAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api      = GetApi<AIApi>();
+                var response = await api.AIGetVectorIndexWithHttpInfoAsync(0, cancellationToken).ConfigureAwait(false);
+
+                return EssAiRequests.ReadText(response);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to get the AI vector index of ""{Name}"".");
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>An <see cref="IEssAboutInstance"/> object.</returns>
         public IEssAboutInstance GetAboutInstance() => GetAboutInstanceAsync()?.GetAwaiter().GetResult();
 

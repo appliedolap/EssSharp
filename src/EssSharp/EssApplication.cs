@@ -860,6 +860,95 @@ namespace EssSharp
         /// <inheritdoc />
         public Task StopAsync( CancellationToken cancellationToken = default ) => PerformOperationAsync(ApplicationAction.Stop, cancellationToken);
 
+        /// <inheritdoc />
+        public string GetAiConnectionName() => GetAiConnectionNameAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<string> GetAiConnectionNameAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api      = GetApi<AIApi>();
+                var response = await api.AIGetConnectionWithHttpInfoAsync(Name, 0, cancellationToken).ConfigureAwait(false);
+
+                // The server answers the bare name, labelled as JSON, so it is read from the text of the response.
+                var name = EssAiRequests.ReadText(response).Trim();
+
+                return name.Length == 0 ? null : name;
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to get the AI connection of application ""{Name}"".");
+            }
+        }
+
+        /// <inheritdoc />
+        public void AssociateAiConnection( string connectionName ) => AssociateAiConnectionAsync(connectionName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task AssociateAiConnectionAsync( string connectionName, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(connectionName) )
+                throw new ArgumentException("A connection name is required to associate an AI connection.", nameof(connectionName));
+
+            try
+            {
+                var api = GetApi<AIApi>();
+                await api.AIAssociateConnectionAsync(Name, connectionName, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to associate the AI connection ""{connectionName}"" with application ""{Name}"".");
+            }
+        }
+
+        /// <inheritdoc />
+        public void DissociateAiConnection() => DissociateAiConnectionAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task DissociateAiConnectionAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<AIApi>();
+                await api.AIDissociateConnectionAsync(Name, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to dissociate the AI connection of application ""{Name}"".");
+            }
+        }
+
+        /// <inheritdoc />
+        public string SendAiPrompt( string prompt, string profileName, bool startNewConversation = true ) =>
+            SendAiPromptAsync(prompt, profileName, startNewConversation).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<string> SendAiPromptAsync( string prompt, string profileName, bool startNewConversation = true, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(prompt) )
+                throw new ArgumentException("A prompt is required.", nameof(prompt));
+
+            if ( string.IsNullOrWhiteSpace(profileName) )
+                throw new ArgumentException("An AI chat profile name is required to send a prompt.", nameof(profileName));
+
+            try
+            {
+                var api      = GetApi<AIApi>();
+                var response = await api.AIPassThroughWithHttpInfoAsync(Name, profileName, startNewConversation, new PassThroughDTO(prompt), 0, cancellationToken).ConfigureAwait(false);
+
+                return EssAiRequests.ReadText(response);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to send a prompt to the AI of application ""{Name}"".");
+            }
+        }
+
         #endregion
 
         #region Private Methods

@@ -227,10 +227,7 @@ namespace EssSharp
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
-                if ( IsAiQueryUnsupported(e) )
-                    throw CreateAiQueryNotSupportedException(e);
-
-                throw new Exception($@"Unable to clear the AI query conversation for cube ""{Name}"". {e.Message}", e);
+                throw EssAiRequests.Failure(e, $@"Unable to clear the AI query conversation for cube ""{Name}"".", "AI Query");
             }
         }
 
@@ -650,10 +647,7 @@ namespace EssSharp
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
-                if ( IsAiQueryUnsupported(e) )
-                    throw CreateAiQueryNotSupportedException(e);
-
-                throw new Exception($@"Unable to generate an AI query for cube ""{Name}"". {e.Message}", e);
+                throw EssAiRequests.Failure(e, $@"Unable to generate an AI query for cube ""{Name}"".", "AI Query");
             }
         }
 
@@ -696,10 +690,255 @@ namespace EssSharp
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
-                if ( IsAiQueryUnsupported(e) )
-                    throw CreateAiQueryNotSupportedException(e);
+                throw EssAiRequests.Failure(e, $@"Unable to get AI query samples for cube ""{Name}"".", "AI Query");
+            }
+        }
 
-                throw new Exception($@"Unable to get AI query samples for cube ""{Name}"". {e.Message}", e);
+        /// <inheritdoc />
+        public IEssJob VectorizeOutline() => VectorizeOutlineAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<IEssJob> VectorizeOutlineAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api      = GetApi<AIApi>();
+                var response = await api.AIVectorizeOutlineJobWithHttpInfoAsync(Application.Name, Name, 0, cancellationToken).ConfigureAwait(false);
+
+                return await EssAiRequests.WaitForJobAsync(response, (EssServer)Application.Server, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to vectorize the outline of cube ""{Name}"".");
+            }
+        }
+
+        /// <inheritdoc />
+        public DateTime? GetOutlineVectorizationDate() => GetOutlineVectorizationDateAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<DateTime?> GetOutlineVectorizationDateAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api      = GetApi<AIApi>();
+                var response = await api.AIVectorizationDateWithHttpInfoAsync(Application.Name, Name, 0, cancellationToken).ConfigureAwait(false);
+
+                return EssAiRequests.ReadTime(response);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to get the vectorization date of the outline of cube ""{Name}"".");
+            }
+        }
+
+        /// <inheritdoc />
+        public string SearchNearestNeighbors( Dictionary<string, Dictionary<string, List<string>>> data, string responseParam, int topMatches = 1, string aliasTable = null, double? threshold = null ) =>
+            SearchNearestNeighborsAsync(data, responseParam, topMatches, aliasTable, threshold).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<string> SearchNearestNeighborsAsync( Dictionary<string, Dictionary<string, List<string>>> data, string responseParam, int topMatches = 1, string aliasTable = null, double? threshold = null, CancellationToken cancellationToken = default )
+        {
+            if ( data is null )
+                throw new ArgumentNullException(nameof(data), "Data is required for a nearest neighbour search.");
+
+            if ( string.IsNullOrWhiteSpace(responseParam) )
+                throw new ArgumentException("A response parameter is required for a nearest neighbour search.", nameof(responseParam));
+
+            if ( topMatches < 1 )
+                throw new ArgumentOutOfRangeException(nameof(topMatches), topMatches, "At least one match must be asked for.");
+
+            try
+            {
+                var api      = GetApi<AIApi>();
+                var response = await api.AINNearestNeighbourSearchWithHttpInfoAsync(
+                    applicationName:   Application.Name,
+                    databaseName:      Name,
+                    responseParam:     responseParam,
+                    topMatches:        topMatches,
+                    body:              new NNearestNeighbourDTO(data),
+                    aliasType:         aliasTable,
+                    threshold:         threshold,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                return EssAiRequests.ReadText(response);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to run a nearest neighbour search on cube ""{Name}"".");
+            }
+        }
+
+        /// <inheritdoc />
+        public string SemanticSearch( string query, string profileName, string responseParam, bool startNewConversation = true, string aliasTable = null ) =>
+            SemanticSearchAsync(query, profileName, responseParam, startNewConversation, aliasTable).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<string> SemanticSearchAsync( string query, string profileName, string responseParam, bool startNewConversation = true, string aliasTable = null, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(query) )
+                throw new ArgumentException("A natural-language query is required for a semantic search.", nameof(query));
+
+            if ( string.IsNullOrWhiteSpace(profileName) )
+                throw new ArgumentException("An AI chat profile name is required for a semantic search.", nameof(profileName));
+
+            if ( string.IsNullOrWhiteSpace(responseParam) )
+                throw new ArgumentException("A response parameter is required for a semantic search.", nameof(responseParam));
+
+            try
+            {
+                var api      = GetApi<AIApi>();
+                var response = await api.AISemanticSearchWithHttpInfoAsync(
+                    applicationName:   Application.Name,
+                    databaseName:      Name,
+                    responseParam:     responseParam,
+                    nlq:               query,
+                    profileName:       profileName,
+                    isConvStart:       startNewConversation,
+                    aliasType:         aliasTable,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                return EssAiRequests.ReadText(response);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to run a semantic search on cube ""{Name}"".");
+            }
+        }
+
+        /// <inheritdoc />
+        public string GenerateCalcScriptFromNaturalLanguage( string prompt, string conversationId = null, int conversationCount = 0 ) =>
+            GenerateCalcScriptFromNaturalLanguageAsync(prompt, conversationId, conversationCount).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<string> GenerateCalcScriptFromNaturalLanguageAsync( string prompt, string conversationId = null, int conversationCount = 0, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(prompt) )
+                throw new ArgumentException("A prompt is required to generate a calculation script.", nameof(prompt));
+
+            try
+            {
+                var api      = GetApi<AIApi>();
+                var body     = new CalcAssistGeneratorDTO(userPrompt: prompt, conversationId: conversationId, conversationCount: conversationCount);
+                var response = await api.AIGenerateCalculationScriptWithHttpInfoAsync(Application.Name, Name, body, 0, cancellationToken).ConfigureAwait(false);
+
+                return EssAiRequests.ReadText(response);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to generate a calculation script for cube ""{Name}"".");
+            }
+        }
+
+        /// <inheritdoc />
+        public string GetAiCalcConversations() => GetAiCalcConversationsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<string> GetAiCalcConversationsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api      = GetApi<AIApi>();
+                var response = await api.AIListCalculationConversationsWithHttpInfoAsync(Application.Name, Name, 0, cancellationToken).ConfigureAwait(false);
+
+                return EssAiRequests.ReadText(response);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to get the AI calculation conversations of cube ""{Name}"".");
+            }
+        }
+
+        /// <inheritdoc />
+        public string GetAiCalcConversation( string conversationId ) => GetAiCalcConversationAsync(conversationId).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<string> GetAiCalcConversationAsync( string conversationId, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(conversationId) )
+                throw new ArgumentException("A conversation ID is required to get a conversation.", nameof(conversationId));
+
+            try
+            {
+                var api      = GetApi<AIApi>();
+                var response = await api.AIGetCalculationConversationsWithHttpInfoAsync(Application.Name, Name, conversationId, 0, cancellationToken).ConfigureAwait(false);
+
+                return EssAiRequests.ReadText(response);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to get the AI calculation conversation ""{conversationId}"" of cube ""{Name}"".");
+            }
+        }
+
+        /// <inheritdoc />
+        public void DeleteAiCalcConversation( string conversationId ) => DeleteAiCalcConversationAsync(conversationId).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task DeleteAiCalcConversationAsync( string conversationId, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(conversationId) )
+                throw new ArgumentException("A conversation ID is required to delete a conversation.", nameof(conversationId));
+
+            try
+            {
+                var api = GetApi<AIApi>();
+                await api.AIDeleteCalculationConversationsAsync(Application.Name, Name, conversationId, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to delete the AI calculation conversation ""{conversationId}"" of cube ""{Name}"".");
+            }
+        }
+
+        /// <inheritdoc />
+        public List<string> GetAiConversations() => GetAiConversationsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<string>> GetAiConversationsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api      = GetApi<AIApi>();
+                var response = await api.AIListConversationsWithHttpInfoAsync(Application.Name, Name, 0, cancellationToken).ConfigureAwait(false);
+
+                return EssAiRequests.ReadList(response);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to get the AI conversations of cube ""{Name}"".");
+            }
+        }
+
+        /// <inheritdoc />
+        public string GetAiQueryConversationHistory( string profileName ) => GetAiQueryConversationHistoryAsync(profileName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<string> GetAiQueryConversationHistoryAsync( string profileName, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(profileName) )
+                throw new ArgumentException("An AI chat profile name is required to get a conversation history.", nameof(profileName));
+
+            try
+            {
+                var api      = GetApi<AIApi>();
+                var response = await api.AIGetConversationHistoryWithHttpInfoAsync(Application.Name, Name, profileName, 0, cancellationToken).ConfigureAwait(false);
+
+                return EssAiRequests.ReadText(response);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw EssAiRequests.Failure(e, $@"Unable to get the AI query conversation history for cube ""{Name}"".");
             }
         }
 
@@ -1727,38 +1966,6 @@ namespace EssSharp
             {
                 if ( exception is ApiException { ErrorCode: 400 } ||
                      exception is WebException { Response: WebExceptionRestResponse { StatusCode: HttpStatusCode.BadRequest } } )
-                    return true;
-
-                exception = exception.InnerException;
-            }
-
-            return false;
-        }
-
-        /// <summary>
-        /// Returns the exception for an AI request that failed because the endpoint is unavailable. It keeps what the server
-        /// said, which tells a missing endpoint from a server that has AI query switched off.
-        /// </summary>
-        private static NotSupportedException CreateAiQueryNotSupportedException( Exception exception ) =>
-            new NotSupportedException($"AI Query is not supported by this Essbase server. {exception?.Message}".TrimEnd(), exception);
-
-        /// <summary>
-        /// Returns whether an AI request failed because the endpoint is unavailable.
-        /// </summary>
-        private static bool IsAiQueryUnsupported( Exception exception )
-        {
-            while ( exception is not null )
-            {
-                if ( exception is ApiException { ErrorCode: 404 or 405 } )
-                    return true;
-
-                if ( exception is WebException
-                     {
-                         Response: WebExceptionRestResponse
-                         {
-                             StatusCode: HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed
-                         }
-                     } )
                     return true;
 
                 exception = exception.InnerException;

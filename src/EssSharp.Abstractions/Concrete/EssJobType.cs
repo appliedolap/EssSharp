@@ -78,6 +78,18 @@ namespace EssSharp
 
         /// <summary>Groovy Script</summary>
         [Description("Groovy Script")]
-        Groovy = 17
+        Groovy = 17,
+
+        /// <summary>Vectorize outline, started by <see cref="IEssCube.VectorizeOutline"/>. It cannot be created with <see cref="IEssServer.CreateJob"/>.</summary>
+        [Description("Vectorize outline")]
+        VectorizeOutline = 19,
+
+        /// <summary>Create vector index, started by <see cref="IEssDatasourceConnection.CreateAiVectorIndex"/>. It cannot be created with <see cref="IEssServer.CreateJob"/>.</summary>
+        [Description("Create vector index")]
+        CreateVectorIndex = 20,
+
+        /// <summary>Drop vector index, started by <see cref="IEssDatasourceConnection.DeleteAiVectorIndex"/>. It cannot be created with <see cref="IEssServer.CreateJob"/>.</summary>
+        [Description("Drop vector index")]
+        DropVectorIndex = 21
     }
 }

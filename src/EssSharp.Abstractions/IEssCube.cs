@@ -410,6 +410,240 @@ namespace EssSharp
         public Task<List<string>> GetAiQuerySamplesAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Starts the job that vectorizes the outline of the cube for the AI features, and waits for it to finish.
+        /// </summary>
+        /// <returns>The job as it finished, whether it succeeded or not; <see cref="IEssJob.ThrowIfFailed"/> throws when it failed.</returns>
+        /// <remarks>The application needs an AI connection; see <see cref="IEssApplication.AssociateAiConnection"/>.</remarks>
+        /// <exception cref="Exception">The server refuses the request, or the job cannot be followed.</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public IEssJob VectorizeOutline();
+
+        /// <summary>
+        /// Asynchronously starts the job that vectorizes the outline of the cube for the AI features, and waits for it to finish.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The job as it finished, whether it succeeded or not; <see cref="IEssJob.ThrowIfFailed"/> throws when it failed.</returns>
+        /// <remarks>The application needs an AI connection; see <see cref="IEssApplication.AssociateAiConnection"/>.</remarks>
+        /// <exception cref="Exception">The server refuses the request, or the job cannot be followed.</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task<IEssJob> VectorizeOutlineAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets when the outline of the cube was last vectorized.
+        /// </summary>
+        /// <returns>The time in UTC, or null when the server holds none, which it answers with -1.</returns>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400), for example for an application without an AI connection.</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public DateTime? GetOutlineVectorizationDate();
+
+        /// <summary>
+        /// Asynchronously gets when the outline of the cube was last vectorized.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The time in UTC, or null when the server holds none, which it answers with -1.</returns>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400), for example for an application without an AI connection.</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task<DateTime?> GetOutlineVectorizationDateAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Runs an N-nearest neighbour search on the cube.
+        /// </summary>
+        /// <param name="data">The data of the request, sent as it is given: the texts to search for, by dimension name, under the key <c>0</c>, as in
+        /// <c>{"0":{"Market":["eastern states"]}}</c>. The server's OpenAPI document gives only the shape; under other keys the server tried fails with HTTP 400.</param>
+        /// <param name="responseParam">What the answer gives of a member: <c>MEM_NAME</c> or <c>MEM_ID</c>. The server refuses a value that it does not know (HTTP 400).</param>
+        /// <param name="topMatches">How many of the top matches to give.</param>
+        /// <param name="aliasTable">The alias table, or null to send none.</param>
+        /// <param name="threshold">The threshold, or null to send none, for which the server's default is 1.</param>
+        /// <returns>The server's answer, as it sent it. It is JSON that gives, under the same keys as the data, the matches of each text: each with its
+        /// <c>KEY</c>, its <c>DIM_NAME</c>, the <c>MEM_NAME</c> or <c>MEM_ID</c> that was asked for, and a <c>SCORE</c> when it was found by meaning. Empty data is answered with an empty object.</returns>
+        /// <exception cref="ArgumentNullException">The data is null.</exception>
+        /// <exception cref="ArgumentException">The response parameter is null, empty or only white space.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The number of matches is less than 1.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public string SearchNearestNeighbors( Dictionary<string, Dictionary<string, List<string>>> data, string responseParam, int topMatches = 1, string aliasTable = null, double? threshold = null );
+
+        /// <summary>
+        /// Asynchronously runs an N-nearest neighbour search on the cube.
+        /// </summary>
+        /// <param name="data">The data of the request, sent as it is given: the texts to search for, by dimension name, under the key <c>0</c>, as in
+        /// <c>{"0":{"Market":["eastern states"]}}</c>. The server's OpenAPI document gives only the shape; under other keys the server tried fails with HTTP 400.</param>
+        /// <param name="responseParam">What the answer gives of a member: <c>MEM_NAME</c> or <c>MEM_ID</c>. The server refuses a value that it does not know (HTTP 400).</param>
+        /// <param name="topMatches">How many of the top matches to give.</param>
+        /// <param name="aliasTable">The alias table, or null to send none.</param>
+        /// <param name="threshold">The threshold, or null to send none, for which the server's default is 1.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The server's answer, as it sent it. It is JSON that gives, under the same keys as the data, the matches of each text: each with its
+        /// <c>KEY</c>, its <c>DIM_NAME</c>, the <c>MEM_NAME</c> or <c>MEM_ID</c> that was asked for, and a <c>SCORE</c> when it was found by meaning. Empty data is answered with an empty object.</returns>
+        /// <exception cref="ArgumentNullException">The data is null.</exception>
+        /// <exception cref="ArgumentException">The response parameter is null, empty or only white space.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The number of matches is less than 1.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task<string> SearchNearestNeighborsAsync( Dictionary<string, Dictionary<string, List<string>>> data, string responseParam, int topMatches = 1, string aliasTable = null, double? threshold = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Searches the cube's outline with a question in natural language, by meaning rather than by name.
+        /// </summary>
+        /// <param name="query">The question in natural language.</param>
+        /// <param name="profileName">The AI chat profile name.</param>
+        /// <param name="responseParam">What the answer gives of a member: <c>MEM_NAME</c> or <c>MEM_ID</c>.</param>
+        /// <param name="startNewConversation">Whether the question starts a new conversation under the profile name (the default), rather than continuing one.</param>
+        /// <param name="aliasTable">The alias table, or null to send none.</param>
+        /// <returns>The server's answer. The server's OpenAPI document does not describe the answer, so it is returned as the server sent it.</returns>
+        /// <remarks>The server asks the chat model of the application's AI connection. A search that starts a conversation makes a chat profile of the profile name, which stays
+        /// even when the search fails, and the server refuses to start another under that name until it is deleted with <see cref="ClearAiQueryConversation(string)"/>.
+        /// <see cref="IEssServer.Supports(EssFeature)"/> with <see cref="EssFeature.AISemanticSearch"/> tells whether the server offers it.</remarks>
+        /// <exception cref="ArgumentException">The query, the profile name or the response parameter is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public string SemanticSearch( string query, string profileName, string responseParam, bool startNewConversation = true, string aliasTable = null );
+
+        /// <summary>
+        /// Asynchronously searches the cube's outline with a question in natural language, by meaning rather than by name.
+        /// </summary>
+        /// <param name="query">The question in natural language.</param>
+        /// <param name="profileName">The AI chat profile name.</param>
+        /// <param name="responseParam">What the answer gives of a member: <c>MEM_NAME</c> or <c>MEM_ID</c>.</param>
+        /// <param name="startNewConversation">Whether the question starts a new conversation under the profile name (the default), rather than continuing one.</param>
+        /// <param name="aliasTable">The alias table, or null to send none.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The server's answer. The server's OpenAPI document does not describe the answer, so it is returned as the server sent it.</returns>
+        /// <remarks>The server asks the chat model of the application's AI connection. A search that starts a conversation makes a chat profile of the profile name, which stays
+        /// even when the search fails, and the server refuses to start another under that name until it is deleted with <see cref="ClearAiQueryConversation(string)"/>.
+        /// <see cref="IEssServer.Supports(EssFeature)"/> with <see cref="EssFeature.AISemanticSearch"/> tells whether the server offers it.</remarks>
+        /// <exception cref="ArgumentException">The query, the profile name or the response parameter is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task<string> SemanticSearchAsync( string query, string profileName, string responseParam, bool startNewConversation = true, string aliasTable = null, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Asks AI for a calculation script for the cube that does what the prompt says.
+        /// </summary>
+        /// <param name="prompt">What the script is to do, in natural language.</param>
+        /// <param name="conversationId">The ID of the conversation to continue, or null to send none.</param>
+        /// <param name="conversationCount">The <c>conversation_count</c> of the request, which the server's OpenAPI document requires and does not describe.</param>
+        /// <returns>The server's answer. The server's OpenAPI document does not describe the answer, so it is returned as the server sent it.</returns>
+        /// <remarks>It only asks for a script: it does not save or run one. AI generated scripts can be wrong. <see cref="IEssServer.Supports(EssFeature)"/> with <see cref="EssFeature.AICalcGeneration"/> tells whether the server offers it.</remarks>
+        /// <exception cref="ArgumentException">The prompt is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public string GenerateCalcScriptFromNaturalLanguage( string prompt, string conversationId = null, int conversationCount = 0 );
+
+        /// <summary>
+        /// Asynchronously asks AI for a calculation script for the cube that does what the prompt says.
+        /// </summary>
+        /// <param name="prompt">What the script is to do, in natural language.</param>
+        /// <param name="conversationId">The ID of the conversation to continue, or null to send none.</param>
+        /// <param name="conversationCount">The <c>conversation_count</c> of the request, which the server's OpenAPI document requires and does not describe.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The server's answer. The server's OpenAPI document does not describe the answer, so it is returned as the server sent it.</returns>
+        /// <remarks>It only asks for a script: it does not save or run one. AI generated scripts can be wrong. <see cref="IEssServer.Supports(EssFeature)"/> with <see cref="EssFeature.AICalcGeneration"/> tells whether the server offers it.</remarks>
+        /// <exception cref="ArgumentException">The prompt is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task<string> GenerateCalcScriptFromNaturalLanguageAsync( string prompt, string conversationId = null, int conversationCount = 0, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the cube's conversations about calculation scripts with AI.
+        /// </summary>
+        /// <returns>The server's answer, as it sent it: a JSON object that gives, for the ID of each conversation, the prompt that started it, and is empty when there are none.</returns>
+        /// <remarks>The server keeps a conversation also for a prompt that it could not make a script for.</remarks>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public string GetAiCalcConversations();
+
+        /// <summary>
+        /// Asynchronously gets the cube's conversations about calculation scripts with AI.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The server's answer, as it sent it: a JSON object that gives, for the ID of each conversation, the prompt that started it, and is empty when there are none.</returns>
+        /// <remarks>The server keeps a conversation also for a prompt that it could not make a script for.</remarks>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task<string> GetAiCalcConversationsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets a conversation about calculation scripts with AI.
+        /// </summary>
+        /// <param name="conversationId">The ID of the conversation.</param>
+        /// <returns>The server's answer. The server's OpenAPI document does not describe the answer, so it is returned as the server sent it. For an ID that it does not have, and for a conversation with no answer, the server answers an empty JSON object.</returns>
+        /// <exception cref="ArgumentException">The ID is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public string GetAiCalcConversation( string conversationId );
+
+        /// <summary>
+        /// Asynchronously gets a conversation about calculation scripts with AI.
+        /// </summary>
+        /// <param name="conversationId">The ID of the conversation.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The server's answer. The server's OpenAPI document does not describe the answer, so it is returned as the server sent it. For an ID that it does not have, and for a conversation with no answer, the server answers an empty JSON object.</returns>
+        /// <exception cref="ArgumentException">The ID is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task<string> GetAiCalcConversationAsync( string conversationId, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Deletes a conversation about calculation scripts with AI.
+        /// </summary>
+        /// <param name="conversationId">The ID of the conversation.</param>
+        /// <exception cref="ArgumentException">The ID is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400), for example an ID that it does not have.</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public void DeleteAiCalcConversation( string conversationId );
+
+        /// <summary>
+        /// Asynchronously deletes a conversation about calculation scripts with AI.
+        /// </summary>
+        /// <param name="conversationId">The ID of the conversation.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The ID is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400), for example an ID that it does not have.</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task DeleteAiCalcConversationAsync( string conversationId, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the cube's conversations with AI.
+        /// </summary>
+        /// <returns>The server's items, which may be none: an item that is text as it is, and any other as its JSON text.</returns>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400), for example when it cannot get an AI connection for the application, or its answer is not a list.</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public List<string> GetAiConversations();
+
+        /// <summary>
+        /// Asynchronously gets the cube's conversations with AI.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <returns>The server's items, which may be none: an item that is text as it is, and any other as its JSON text.</returns>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400), for example when it cannot get an AI connection for the application, or its answer is not a list.</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task<List<string>> GetAiConversationsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the history of the AI query conversation under the given chat profile name.
+        /// </summary>
+        /// <param name="profileName">The AI chat profile name.</param>
+        /// <returns>The server's answer. The server's OpenAPI document does not describe the answer, so it is returned as the server sent it.</returns>
+        /// <remarks>A name with no history is answered with an empty text. <see cref="ClearAiQueryConversation(string)"/> deletes the conversation.</remarks>
+        /// <exception cref="ArgumentException">The profile name is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public string GetAiQueryConversationHistory( string profileName );
+
+        /// <summary>
+        /// Asynchronously gets the history of the AI query conversation under the given chat profile name.
+        /// </summary>
+        /// <param name="profileName">The AI chat profile name.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>The server's answer. The server's OpenAPI document does not describe the answer, so it is returned as the server sent it.</returns>
+        /// <remarks>A name with no history is answered with an empty text. <see cref="ClearAiQueryConversation(string)"/> deletes the conversation.</remarks>
+        /// <exception cref="ArgumentException">The profile name is null, empty or only white space.</exception>
+        /// <exception cref="Exception">The server refuses the request (HTTP 400).</exception>
+        /// <exception cref="NotSupportedException">The server does not provide the endpoint (it answered with HTTP 404 or 405), for example an older Essbase or a deployment without AI.</exception>
+        public Task<string> GetAiQueryConversationHistoryAsync( string profileName, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Returns a list of aliases on a cube.
         /// </summary>
         public List<string> GetAliases();

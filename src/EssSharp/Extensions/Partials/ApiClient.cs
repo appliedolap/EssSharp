@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Threading;
@@ -261,6 +262,28 @@ namespace EssSharp.Client
 
         #endregion
 
+        #region Internal Methods
+
+        /// <summary>
+        /// Returns the ID of the job that the answer to a job start reports, if any. The answer gives it as a number, or, from some
+        /// endpoints, as text.
+        /// </summary>
+        /// <param name="content">The text of the answer.</param>
+        internal static long? ReadJobId( string content )
+        {
+            try
+            {
+                return JObject.Parse(content ?? string.Empty)["job_ID"] is JValue { Type: JTokenType.Integer or JTokenType.String } jobId &&
+                       long.TryParse(jobId.ToString(CultureInfo.InvariantCulture), NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : null;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+
+        #endregion
+
         #region Private Methods
 
         /// <summary>
@@ -331,7 +354,7 @@ namespace EssSharp.Client
 
             // A job keeps running on the session that started it after this response, so hold that session out of the
             // pool until the job has finished; otherwise, pool it.
-            if (IsJobStart(options) && GetJobId(response) is { } jobId)
+            if (IsJobStart(options) && ReadJobId(response?.Content) is { } jobId)
                 JobSessionCookies[jobId] = sessionCookies;
             else
                 SessionCookies.Add(sessionCookies);
@@ -379,23 +402,8 @@ namespace EssSharp.Client
         /// </summary>
         /// <param name="options">The per-request options.</param>
         private static bool IsJobStart( RequestOptions options ) =>
-            options?.Operation is "JobsApi.JobsExecuteJob" or "JobsApi.JobsExecuteByJobId";
-
-        /// <summary>
-        /// Returns the ID of the job that the given response to a job start reports, if any.
-        /// </summary>
-        /// <param name="response">The RestSharp response object</param>
-        private static long? GetJobId( RestResponse response )
-        {
-            try
-            {
-                return JObject.Parse(response?.Content ?? string.Empty)["job_ID"] is JValue { Type: JTokenType.Integer } jobId ? jobId.Value<long>() : null;
-            }
-            catch (JsonException)
-            {
-                return null;
-            }
-        }
+            options?.Operation is "JobsApi.JobsExecuteJob" or "JobsApi.JobsExecuteByJobId" or
+                                  "AIApi.AIVectorizeOutlineJob" or "AIApi.AICreateVectorIndexJob" or "AIApi.AIDropVectorIndexJob";
 
         /// <summary>
         /// Returns whether the given request is a successful logout, after which no session state should be retained.
