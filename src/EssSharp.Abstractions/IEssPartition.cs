@@ -175,8 +175,8 @@ namespace EssSharp
         /// are cleared, while the user names and passwords that it leaves out are kept. It may leave out the kind and the source, or give those of this
         /// partition.</param>
         /// <exception cref="ArgumentNullException">The options are null.</exception>
-        /// <exception cref="ArgumentException">The options give another kind or source than that of this partition, a connection, or only one of a
-        /// user name and its password.</exception>
+        /// <exception cref="ArgumentException">The options give another kind or source than that of this partition, a connection, only one of a user name
+        /// and its password, or a <see cref="EssPartitionOptions.TargetServerName"/> without a <see cref="EssPartitionOptions.TargetUserName"/>.</exception>
         /// <exception cref="Exception">The server refused the request, as it does when there are no areas.</exception>
         /// <remarks>
         /// The server does not check the areas of the change, such as whether they have the same number of cells, so <see cref="Validate"/> it first. A
@@ -192,8 +192,8 @@ namespace EssSharp
         /// partition.</param>
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentNullException">The options are null.</exception>
-        /// <exception cref="ArgumentException">The options give another kind or source than that of this partition, a connection, or only one of a
-        /// user name and its password.</exception>
+        /// <exception cref="ArgumentException">The options give another kind or source than that of this partition, a connection, only one of a user name
+        /// and its password, or a <see cref="EssPartitionOptions.TargetServerName"/> without a <see cref="EssPartitionOptions.TargetUserName"/>.</exception>
         /// <exception cref="Exception">The server refused the request, as it does when there are no areas.</exception>
         /// <remarks>
         /// The server does not check the areas of the change, such as whether they have the same number of cells, so <see cref="ValidateAsync"/> it
@@ -207,8 +207,8 @@ namespace EssSharp
         /// <param name="options">(optional) The definition to validate, as <see cref="Update(EssPartitionOptions)"/> takes it. The partition as it was
         /// read is validated when none is given.</param>
         /// <returns>What the server says is wrong, which is nothing for a definition that it finds valid.</returns>
-        /// <exception cref="ArgumentException">The options give another kind or source than that of this partition, a connection, or only one of a
-        /// user name and its password.</exception>
+        /// <exception cref="ArgumentException">The options give another kind or source than that of this partition, a connection, only one of a user name
+        /// and its password, or a <see cref="EssPartitionOptions.TargetServerName"/> without a <see cref="EssPartitionOptions.TargetUserName"/>.</exception>
         /// <exception cref="Exception">The server refused to validate the definition (HTTP 400), for example one with no areas.</exception>
         public List<EssPartitionValidationMessage> Validate( EssPartitionOptions options = null );
 
@@ -220,8 +220,8 @@ namespace EssSharp
         /// read is validated when none is given.</param>
         /// <param name="cancellationToken" />
         /// <returns>What the server says is wrong, which is nothing for a definition that it finds valid.</returns>
-        /// <exception cref="ArgumentException">The options give another kind or source than that of this partition, a connection, or only one of a
-        /// user name and its password.</exception>
+        /// <exception cref="ArgumentException">The options give another kind or source than that of this partition, a connection, only one of a user name
+        /// and its password, or a <see cref="EssPartitionOptions.TargetServerName"/> without a <see cref="EssPartitionOptions.TargetUserName"/>.</exception>
         /// <exception cref="Exception">The server refused to validate the definition (HTTP 400), for example one with no areas.</exception>
         public Task<List<EssPartitionValidationMessage>> ValidateAsync( EssPartitionOptions options = null, CancellationToken cancellationToken = default );
 

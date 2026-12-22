@@ -92,7 +92,7 @@ namespace EssSharp.Test.Library
         [Fact(DisplayName = "PartitionTests - CreatePartitionAsync_PostsTheDefinition_AndReadsThePartitionFromTheList")]
         public async Task CreatePartitionAsync_PostsTheDefinition_AndReadsThePartitionFromTheList()
         {
-            using var stub = Stub();
+            using var stub = Stub(refuse: Making(OnAnotherServer(_replicated)));
 
             var cube      = await GetCubeAsync(stub);
             var options   = new EssPartitionOptions(EssPartitionType.Replicated, "source", "BASIC")
@@ -141,7 +141,7 @@ namespace EssSharp.Test.Library
         [Fact(DisplayName = "PartitionTests - CreatePartitionAsync_WithAConnectionOrADatasource_SendsItAndNoCredentials")]
         public async Task CreatePartitionAsync_WithAConnectionOrADatasource_SendsItAndNoCredentials()
         {
-            using var stub = Stub();
+            using var stub = Stub(refuse: Listing(Array.Empty<string>(), new[] { _transparent }, new[] { _transparent, _federated }));
 
             var cube = await GetCubeAsync(stub);
 
@@ -233,15 +233,36 @@ namespace EssSharp.Test.Library
             Assert.All(messages, message => Assert.Contains(message, exception.Message));
         }
 
-        [Fact(DisplayName = "PartitionTests - CreatePartitionAsync_WhenTheListHasNoSuchPartition_SaysThatItWasMade")]
-        public async Task CreatePartitionAsync_WhenTheListHasNoSuchPartition_SaysThatItWasMade()
+        [Theory(DisplayName = "PartitionTests - CreatePartitionAsync_ReturnsThePartitionThatIsNew_WhereverItIsListed")]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task CreatePartitionAsync_ReturnsThePartitionThatIsNew_WhereverItIsListed( bool first )
         {
-            using var stub = Stub(refuse: line => line.StartsWith($"GET {_cubePath}/partitions") ? (HttpStatusCode.OK, @"{""items"":[]}") : null);
+            // The cube already has a partition of the kind from a cube of the same names on another server.
+            var made = OnAnotherServer(_transparent);
+
+            using var stub = Stub(refuse: Listing(new[] { _transparent }, first ? new[] { made, _transparent } : new[] { _transparent, made }));
+
+            var cube      = await GetCubeAsync(stub);
+            var partition = await cube.CreatePartitionAsync(Options(), TestContext.Current.CancellationToken);
+
+            Assert.Equal("http://other:9000/essbase/agent", partition.SourceServerName);
+        }
+
+        [Theory(DisplayName = "PartitionTests - CreatePartitionAsync_WhenTheNewPartitionCannotBeTold_SaysThatItWasMade_AndGuessesNone")]
+        [InlineData(0, "does not list a partition that it did not list before")]
+        [InlineData(2, "more than one new partition")]
+        public async Task CreatePartitionAsync_WhenTheNewPartitionCannotBeTold_SaysThatItWasMade_AndGuessesNone( int added, string reason )
+        {
+            var after = new[] { _transparent, OnAnotherServer(_transparent), _transparent.Replace("//source:9000", "//third:9000") };
+
+            using var stub = Stub(refuse: Listing(new[] { _transparent }, after.Take(1 + added).ToArray()));
 
             var cube      = await GetCubeAsync(stub);
             var exception = await Assert.ThrowsAsync<Exception>(() => cube.CreatePartitionAsync(Options(), TestContext.Current.CancellationToken));
 
             Assert.Contains("was made, but it could not be read", exception.Message);
+            Assert.Contains(reason, exception.Message);
         }
 
         [Fact(DisplayName = "PartitionTests - ValidatePartitionAsync_ReturnsNothingForAValidDefinition_AndWhatIsWrongForOneThatIsNot")]
@@ -464,6 +485,7 @@ namespace EssSharp.Test.Library
                 new EssPartitionOptions() { DatasourceName = "sales" },
                 new EssPartitionOptions() { SourceConnectionName = "there" },
                 new EssPartitionOptions() { SourcePassword = "secret" },
+                new EssPartitionOptions() { TargetServerName = "elsewhere:1423" },
             };
 
             foreach ( var options in refused )
@@ -557,7 +579,7 @@ namespace EssSharp.Test.Library
         [Fact(DisplayName = "PartitionTests - TheSynchronousMembers_FinishForACallerWhoseSynchronizationContextNeverRuns")]
         public async Task TheSynchronousMembers_FinishForACallerWhoseSynchronizationContextNeverRuns()
         {
-            using var stub = Stub();
+            using var stub = Stub(refuse: Making(OnAnotherServer(_transparent)));
 
             var cube = await GetCubeAsync(stub);
 
@@ -599,6 +621,34 @@ namespace EssSharp.Test.Library
             "Update"        => partition.UpdateAsync(new EssPartitionOptions() { Areas = { new EssPartitionArea(@"""West""") } }, cancellationToken),
             _               => partition.ValidateAsync(cancellationToken: cancellationToken)
         };
+
+        private static string OnAnotherServer( string partition ) => partition.Replace("//source:9000", "//other:9000");
+
+        /// <summary>
+        /// Returns answers for the list of the partitions that change each time a partition is posted.
+        /// </summary>
+        /// <param name="lists">The partitions listed before the first post, after it, and after each later one.</param>
+        private static Func<string, (HttpStatusCode StatusCode, string Body)?> Listing( params string[][] lists )
+        {
+            var posted = 0;
+
+            return line =>
+            {
+                if ( line.StartsWith($"POST {_cubePath}/partitions HTTP") )
+                    posted++;
+
+                return line.StartsWith($"GET {_cubePath}/partitions")
+                    ? (HttpStatusCode.OK, $@"{{""items"":[{string.Join(",", lists[Math.Min(posted, lists.Length - 1)])}]}}")
+                    : null;
+            };
+        }
+
+        /// <summary>
+        /// Returns answers for a list that has the three usual partitions, and also the one given once a partition is posted.
+        /// </summary>
+        /// <param name="made">The partition that the post makes.</param>
+        private static Func<string, (HttpStatusCode StatusCode, string Body)?> Making( string made ) =>
+            Listing(new[] { _transparent, _replicated, _federated }, new[] { _transparent, _replicated, _federated, made });
 
         private static async Task<IEssCube> GetCubeAsync( LoopbackEssbaseStub stub ) =>
             await new EssServer(stub.BasePath, "admin", "password").GetApplicationAsync("Sample", TestContext.Current.CancellationToken).GetCubeAsync("Basic", TestContext.Current.CancellationToken);

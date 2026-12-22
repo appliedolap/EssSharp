@@ -332,6 +332,15 @@ namespace EssSharp
         }
 
         /// <summary>
+        /// Returns whether two listed partitions are one: of the same kind, from the same source and, unless federated, on the same source server.
+        /// </summary>
+        /// <param name="partition">A listed partition.</param>
+        /// <param name="other">Another listed partition, which has a source.</param>
+        internal static bool IsSamePartition( PartitionBean partition, PartitionBean other ) =>
+            IsFromSource(partition, other) &&
+            (FromModelType(other.Type) is EssPartitionType.Federated || string.Equals(partition.SourceInfo.ServerName ?? string.Empty, other.SourceInfo.ServerName ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
         /// Validates the definition of a partition, and returns what the server says is wrong with it.
         /// </summary>
         /// <param name="api">The partitions API.</param>
@@ -448,6 +457,10 @@ namespace EssSharp
             if ( options.SourceConnectionName is not null )
                 throw new ArgumentException("The connection of a partition cannot be changed. Delete the partition and make it again.", nameof(options));
 
+            // The name of the target server is sent only with a user name for it, so one without would be dropped.
+            if ( options.TargetServerName is not null && options.TargetUserName is null )
+                throw new ArgumentException("The name of the target server is changed only with a user name and password of the target.", nameof(options));
+
             var isFederated = PartitionType is EssPartitionType.Federated;
 
             var source = new ConnectionInfoBean()
@@ -485,9 +498,7 @@ namespace EssSharp
                 ? (null, null, null, DatasourceName, MeasuresDimensionName, IsDatasourceApplicationLevel)
                 : (NullIfEmpty(SourceServerName), SourceApplicationName, SourceCubeName, null, null, null);
 
-        private bool IsThisPartition( PartitionBean partition ) =>
-            IsFromSource(partition, _partition) &&
-            (PartitionType is EssPartitionType.Federated || string.Equals(partition.SourceInfo.ServerName ?? string.Empty, SourceServerName ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+        private bool IsThisPartition( PartitionBean partition ) => IsSamePartition(partition, _partition);
 
         #endregion
     }

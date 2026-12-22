@@ -1304,8 +1304,23 @@ namespace EssSharp
             var body   = EssPartition.ToNewBean(options);
             var source = options.PartitionType is EssPartitionType.Federated ? options.DatasourceName : $@"{options.SourceApplicationName}.{options.SourceCubeName}";
 
+            async Task<List<PartitionBean>> ListAsync()
+            {
+                var api = GetApi<PartitionsApi>();
+
+                if ( await api.PartitionGetPartitionsAsync(Application.Name, Name, type: body.Type, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } partitions )
+                    throw new Exception("Cannot get partitions.");
+
+                return partitions.Items ?? new List<PartitionBean>();
+            }
+
+            List<PartitionBean> held;
+
             try
             {
+                // The server answers a new partition with nothing, so it is told apart in the list by comparing with the list as it was before.
+                held = await ListAsync().ConfigureAwait(false);
+
                 var api = GetApi<PartitionsApi>();
 
                 await api.PartitionCreatePartitionAsync(Application.Name, Name, body, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -1316,18 +1331,18 @@ namespace EssSharp
                 throw new Exception($@"Unable to create a partition from ""{source}"" on cube ""{Name}"". {e.Message}", e);
             }
 
-            // The server answers the new partition with nothing, so it is read from the list of the partitions of its kind.
             try
             {
-                var api = GetApi<PartitionsApi>();
+                var made = (await ListAsync().ConfigureAwait(false))
+                    .Where(partition => EssPartition.IsFromSource(partition, body) && !held.Any(other => EssPartition.IsSamePartition(other, partition)))
+                    .ToList();
 
-                if ( await api.PartitionGetPartitionsAsync(Application.Name, Name, type: body.Type, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } partitions )
-                    throw new Exception("Cannot get partitions.");
+                if ( made.Count != 1 )
+                    throw new Exception(made.Count == 0
+                        ? "The server does not list a partition that it did not list before."
+                        : "The server lists more than one new partition from the source, and which one was made cannot be told.");
 
-                var made = partitions.Items?.LastOrDefault(partition => EssPartition.IsFromSource(partition, body)) ??
-                    throw new Exception("The server does not list it.");
-
-                return new EssPartition(made, this);
+                return new EssPartition(made[0], this);
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )

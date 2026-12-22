@@ -751,11 +751,12 @@ namespace EssSharp
         /// </summary>
         /// <param name="options">The definition of the partition: its kind, its source and at least one area. A transparent or replicated partition
         /// needs the user name and password of the source cube, or a connection to it.</param>
-        /// <returns>The partition, as the server lists it.</returns>
+        /// <returns>The partition, as the server lists it: the one of its kind and source that the list did not have before.</returns>
         /// <exception cref="ArgumentNullException">The options are null.</exception>
         /// <exception cref="ArgumentException">The options give no kind, no source, or only one of a user name and its password.</exception>
         /// <exception cref="Exception">The server refused the request, for example because the cube already has a partition of the kind from the source,
-        /// or because it does not offer federated partitions.</exception>
+        /// or because it does not offer federated partitions. It is also thrown, with a message that says the partition was made, when the list cannot
+        /// be read or does not show which partition is the new one.</exception>
         /// <remarks>
         /// The server does not check the areas when it makes a partition: it makes one that <see cref="ValidatePartition"/> finds invalid, such as
         /// one with areas that do not have the same number of cells, so validate the definition first. A transparent partition works without the
@@ -773,11 +774,12 @@ namespace EssSharp
         /// <param name="options">The definition of the partition: its kind, its source and at least one area. A transparent or replicated partition
         /// needs the user name and password of the source cube, or a connection to it.</param>
         /// <param name="cancellationToken" />
-        /// <returns>The partition, as the server lists it.</returns>
+        /// <returns>The partition, as the server lists it: the one of its kind and source that the list did not have before.</returns>
         /// <exception cref="ArgumentNullException">The options are null.</exception>
         /// <exception cref="ArgumentException">The options give no kind, no source, or only one of a user name and its password.</exception>
         /// <exception cref="Exception">The server refused the request, for example because the cube already has a partition of the kind from the source,
-        /// or because it does not offer federated partitions.</exception>
+        /// or because it does not offer federated partitions. It is also thrown, with a message that says the partition was made, when the list cannot
+        /// be read or does not show which partition is the new one.</exception>
         /// <remarks>
         /// The server does not check the areas when it makes a partition: it makes one that <see cref="ValidatePartitionAsync"/> finds invalid, such as
         /// one with areas that do not have the same number of cells, so validate the definition first. A transparent partition works without the
