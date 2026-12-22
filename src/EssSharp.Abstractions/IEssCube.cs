@@ -159,9 +159,10 @@ namespace EssSharp
         /// one it takes (HTTP 400, "Invalid layout name. ..."), or the user may not save layouts (see <see cref="IEssSavedLayout"/>).</exception>
         /// <remarks>
         /// <para>The server does not check the members in the grid's cells, so a layout that names a member that the cube does not have is saved, and refused when it is run.</para>
-        /// <para>The server reads each cell of a layout as the type that the layout gives it, so the cells are typed from their values, as an operation on the grid types them: a member that was
-        /// typed into a blank cell, or a grid that was made without types, is saved as a refresh of the grid would read it. A layout keeps no comments: text in the data block is saved as data
-        /// or blank, as the server cannot run a layout that holds a comment.</para>
+        /// <para>The server reads each cell of a layout as the type that the layout gives it. A cell that the grid gives no type, or types as blank or as a member, is typed from its value, as an
+        /// operation on the grid types it, so a member that was typed into a blank cell, or a grid that was made without types, is saved with its members. A cell that the grid types as data
+        /// stays data whatever it holds, as the text of a text measure does, so a member that was written over a datum is passed over unless the cell is typed as a member too. A layout keeps
+        /// no comments: a comment, and other text in the data block, is saved as an empty cell or as data, as the server cannot run a layout that holds it.</para>
         /// </remarks>
         public IEssSavedLayout CreateSavedLayout( string name, IEssGrid grid, EssSavedLayoutOptions options = null );
 
@@ -181,9 +182,10 @@ namespace EssSharp
         /// one it takes (HTTP 400, "Invalid layout name. ..."), or the user may not save layouts (see <see cref="IEssSavedLayout"/>).</exception>
         /// <remarks>
         /// <para>The server does not check the members in the grid's cells, so a layout that names a member that the cube does not have is saved, and refused when it is run.</para>
-        /// <para>The server reads each cell of a layout as the type that the layout gives it, so the cells are typed from their values, as an operation on the grid types them: a member that was
-        /// typed into a blank cell, or a grid that was made without types, is saved as a refresh of the grid would read it. A layout keeps no comments: text in the data block is saved as data
-        /// or blank, as the server cannot run a layout that holds a comment.</para>
+        /// <para>The server reads each cell of a layout as the type that the layout gives it. A cell that the grid gives no type, or types as blank or as a member, is typed from its value, as an
+        /// operation on the grid types it, so a member that was typed into a blank cell, or a grid that was made without types, is saved with its members. A cell that the grid types as data
+        /// stays data whatever it holds, as the text of a text measure does, so a member that was written over a datum is passed over unless the cell is typed as a member too. A layout keeps
+        /// no comments: a comment, and other text in the data block, is saved as an empty cell or as data, as the server cannot run a layout that holds it.</para>
         /// </remarks>
         public Task<IEssSavedLayout> CreateSavedLayoutAsync( string name, IEssGrid grid, EssSavedLayoutOptions options = null, CancellationToken cancellationToken = default );
 

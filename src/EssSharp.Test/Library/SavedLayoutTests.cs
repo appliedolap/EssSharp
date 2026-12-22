@@ -1051,8 +1051,8 @@ namespace EssSharp.Test.Library
             // A kind of cell that has fewer cells than the values has a last row that is not as wide as the others.
             Assert.Equal(@"[[""x0"",""x1""],[""x2"",""x3""],[""x4""]]", Compact(data["texts"]));
 
-            // The types are of the values, which are all members, whatever the grid gave for them.
-            Assert.Equal(@"[[""0"",""0""],[""0"",""0""],[""0"",""0""]]", Compact(data["types"]));
+            // A type that is neither a member nor blank is kept, whatever it is, and the last cell, which has none, is typed from its value.
+            Assert.Equal(@"[[""t0"",""t1""],[""t2"",""t3""],[""t4"",""0""]]", Compact(data["types"]));
         }
 
         [Fact(DisplayName = "SavedLayoutTests - CreateSavedLayoutAsync_GivenACellListThatIsNotInWholeRows_OrNoValuesAtAll_Throws_AndAsksTheServerNothing")]
@@ -1381,8 +1381,8 @@ namespace EssSharp.Test.Library
             Assert.Equal(@"[[""7"",""0""],[""0"",""7""]]", Compact(data["types"]));
         }
 
-        [Fact(DisplayName = "SavedLayoutTests - CreateSavedLayoutAsync_TypesTextInTheDataBlockAsDataOrBlank_AndNeverAsAMemberOrAComment")]
-        public async Task CreateSavedLayoutAsync_TypesTextInTheDataBlockAsDataOrBlank_AndNeverAsAMemberOrAComment()
+        [Fact(DisplayName = "SavedLayoutTests - CreateSavedLayoutAsync_TypesTextInTheDataBlockAsDataOrAsAnEmptyCell_AndNeverAsAMemberOrAComment")]
+        public async Task CreateSavedLayoutAsync_TypesTextInTheDataBlockAsDataOrAsAnEmptyCell_AndNeverAsAMemberOrAComment()
         {
             using var stub = Stub();
 
@@ -1390,8 +1390,37 @@ namespace EssSharp.Test.Library
                 values: new() { "", "Sales", "Profit", "COGS", "Margin", "East", "1", "2", "3", "4", "West", "a note", "a note", "a note", "a note" },
                 types:  new() { "7", "0", "0", "0", "0", "0", "2", "2", "2", "2", "0", "0", "3", "2", "7" });
 
-            Assert.Equal(@"[""West"",""a note"",""a note"",""a note"",""a note""]", Compact(sent["values"][2]));
+            Assert.Equal(@"[""West"","""","""",""a note"",""""]", Compact(sent["values"][2]));
             Assert.Equal(@"[""0"",""7"",""7"",""2"",""7""]", Compact(sent["types"][2]));
+        }
+
+        [Fact(DisplayName = "SavedLayoutTests - CreateSavedLayoutAsync_DoesNotTakeTheTextOfACellTypedAsDataForAMember_EvenInTheFirstDataCell")]
+        public async Task CreateSavedLayoutAsync_DoesNotTakeTheTextOfACellTypedAsDataForAMember_EvenInTheFirstDataCell()
+        {
+            using var stub = Stub();
+
+            // "Approved" is the text of a text measure, in the first cell of the data: taken for a member, it would push the data block past it, and the server would be asked for a member of that name.
+            var sent = await SentCellsAsync(stub, 3, new EssGridPreferences(),
+                values: new() { "", "Status", "Sales", "Jan", "Approved", "100", "Feb", "a note", "200" },
+                types:  new() { "7", "0", "0", "0", "2", "2", "0", "7", "2" });
+
+            Assert.Equal(@"[[""7"",""0"",""0""],[""0"",""2"",""2""],[""0"",""7"",""2""]]", Compact(sent["types"]));
+            Assert.Equal(@"[""Jan"",""Approved"",""100""]", Compact(sent["values"][1]));
+            Assert.Equal(@"[""Feb"","""",""200""]", Compact(sent["values"][2]));
+        }
+
+        [Fact(DisplayName = "SavedLayoutTests - CreateSavedLayoutAsync_SendsAComment_WhereverItIs_AsAnEmptyCell_AndAnApostropheAsAMemberWhateverTheType")]
+        public async Task CreateSavedLayoutAsync_SendsAComment_WhereverItIs_AsAnEmptyCell_AndAnApostropheAsAMemberWhateverTheType()
+        {
+            using var stub = Stub();
+
+            // A title above the columns and a note in the first data cell, which the grid types as comments, and a member written with an apostrophe into a cell typed as data.
+            var sent = await SentCellsAsync(stub, 3, new EssGridPreferences(),
+                values: new() { "a title", "Sales", "Profit", "'100", "a note", "5", "East", null, "6" },
+                types:  new() { "3", "0", "0", "2", "3", "2", "0", "2", "2" });
+
+            Assert.Equal(@"[["""",""Sales"",""Profit""],[""'100"","""",""5""],[""East"","""",""6""]]", Compact(sent["values"]));
+            Assert.Equal(@"[[""7"",""0"",""0""],[""0"",""7"",""2""],[""0"",""2"",""2""]]", Compact(sent["types"]));
         }
 
         [Fact(DisplayName = "SavedLayoutTests - CreateSavedLayoutAsync_TakesTheMissingLabelOfTheGridsPreferences_OrOfTheServersDefaults_ForData")]

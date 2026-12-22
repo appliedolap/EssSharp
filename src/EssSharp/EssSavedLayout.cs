@@ -299,21 +299,32 @@ namespace EssSharp
 
         /// <summary>
         /// Gives the values and the types to save the cells of a grid with. The server reads each cell of a layout as the type that the layout gives it, and works none out from the values: it
-        /// leaves out a member in a cell typed as blank, and a row without types, and cannot run a layout that has no types at all, or a null value. So the cells are typed from their values,
-        /// as an operation on a grid types them.
+        /// leaves out a member in a cell typed as blank, and a row without types, and cannot run a layout that has no types at all, or a null value. So a cell that the grid gives no type, or
+        /// types as blank or as a member, is typed from its value, as an operation on a grid types it. Any other type that the grid gives is kept, as it says what a value cannot, such as that
+        /// the text of a cell is data and not a member.
         /// </summary>
         private static (List<string> Values, List<string> Types) ToTypedCells( EssGridRange range, int columns, EssGridPreferences preferences )
         {
             var values = range.Values.Select(value => value ?? string.Empty).ToList();
-            var cells  = new EssGridCellLayout(values, range.Types, columns, preferences);
 
-            // Text in the data block is not a member. The server refuses to run a layout that has it as a member or as a comment, and passes over it as data or as blank.
+            // The type that a cell keeps, or null for a cell that is typed from its value. A comment is a blank cell, as the server cannot run a layout that holds one. A leading apostrophe
+            // marks a member whatever the type says.
+            string KeptType( int index ) =>
+                index < range.Types?.Count && range.Types[index] is { Length: > 0 } given && given != EssGridCellLayout.Member && given != EssGridCellLayout.Blank &&
+                !values[index].TrimStart().StartsWith("'", StringComparison.Ordinal)
+                    ? given == EssGridCellLayout.Comment ? EssGridCellLayout.Blank : given
+                    : null;
+
+            // A cell that keeps its type is not a member, so it is empty where the data block is found: its text would be taken for that of a row member.
+            var cells = new EssGridCellLayout(values.Select((value, index) => KeptType(index) is null ? value : string.Empty).ToList(), range.Types, columns, preferences);
+
+            // Other text in the data block is not a member either, and the server refuses to run a layout that has it as one.
             var types = Enumerable.Range(0, values.Count)
-                .Select(index => !cells.IsComment(index) ? cells.Kinds[index]
-                    : index < range.Types?.Count && range.Types[index] == EssGridCellLayout.Data ? EssGridCellLayout.Data : EssGridCellLayout.Blank)
+                .Select(index => KeptType(index) ?? ( cells.IsComment(index) ? EssGridCellLayout.Blank : cells.Kinds[index] ))
                 .ToList();
 
-            return (values, types);
+            // A blank cell is sent empty, as for an operation on a grid.
+            return (values.Select((value, index) => types[index] == EssGridCellLayout.Blank ? string.Empty : value).ToList(), types);
         }
 
         /// <summary>

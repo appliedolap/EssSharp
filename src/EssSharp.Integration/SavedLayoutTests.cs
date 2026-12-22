@@ -634,6 +634,22 @@ namespace EssSharp.Integration
 
                 await AssertRunsAsRefreshedAsync(cube, "esssharp_sl_built", built, "Sales", "Profit", "Qtr1", "Qtr2");
 
+                // Text in a cell that the grid types as data is not a member, though it is in the first cell of the data, and a comment is not one wherever it is.
+                var noted = await cube.GetDefaultGridAsync(cancellationToken: Token);
+                var marks = noted.Slice;
+
+                Assert.Equal("2", marks.Data.Ranges[0].Types[9]);
+
+                marks.Data.Ranges[0].Values[0] = "a title";
+                marks.Data.Ranges[0].Types[0]  = "3";
+                marks.Data.Ranges[0].Values[9] = "Approved";
+                noted.Slice = marks;
+
+                var plain = await cube.GetDefaultGridAsync(cancellationToken: Token);
+                var held  = await cube.CreateSavedLayoutAsync("esssharp_sl_noted", noted, cancellationToken: Token);
+
+                Assert.Equal(plain.Slice.Data.Ranges[0].Values, (await held.GetGridAsync(Token)).Slice.Data.Ranges[0].Values);
+
                 // The preferences that a layout was saved with are not applied when it is run, and are applied by giving them to the grid.
                 var zoomed = await (await cube.GetDefaultGridAsync(cancellationToken: Token)).ZoomAsync(EssGridZoomType.ZOOMIN, new EssGridSelection(2, 0), Token);
                 var layout = await cube.CreateSavedLayoutAsync("esssharp_sl_indent", zoomed, new EssSavedLayoutOptions { Preferences = new EssGridPreferences { Indentation = IndentationType.NONE } }, Token);
