@@ -183,12 +183,14 @@ namespace EssSharp.Integration
             Assert.Empty(await scenario.GetApproversAsync(Token));
             Assert.Empty(await scenario.GetParticipantsAsync(Token));
 
-            // Each list is replaced only when it is given, and an empty one removes them all.
+            // Each list is replaced only when it is given, and an empty one removes them all. A script that was set stays.
+            await scenario.UpdateScriptAsync(EssScenarioScriptType.Apply, @"/* kept */", Token);
             await scenario.ReplaceApproversAndParticipantsAsync(new[] { Approver }, new[] { Participant }, Token);
             await scenario.ReplaceApproversAndParticipantsAsync(participantIds: Array.Empty<string>(), cancellationToken: Token);
 
             Assert.Equal(Approver, Assert.Single(await scenario.GetApproversAsync(Token)).Id);
             Assert.Empty(await scenario.GetParticipantsAsync(Token));
+            Assert.Equal(@"/* kept */", Assert.Single(await scenario.GetScriptsAsync(Token), script => script.Type == EssScenarioScriptType.Apply).Content.Trim());
             Assert.True((await server.GetScenarioAsync(scenario.Id, Token)).UseCalculatedValues);
 
             // Comments.

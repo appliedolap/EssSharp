@@ -272,7 +272,9 @@ namespace EssSharp.Test.Library
         [Fact(DisplayName = "ScenarioTests - ReplaceApproversAndParticipantsAsync_SendsBackWhatStays_WithTheNewLists")]
         public async Task ReplaceApproversAndParticipantsAsync_SendsBackWhatStays_WithTheNewLists()
         {
-            using var stub = Stub(( method, path ) => (HttpStatusCode.OK, method == "PUT" ? _plain : _full));
+            var scripted = _full.Replace(@"""sandbox"":""sb0""", @"""sandbox"":""sb0"",""scripts"":[{""type"":""APPLY"",""content"":""CALC ALL;""}]");
+
+            using var stub = Stub(( method, path ) => (HttpStatusCode.OK, method == "PUT" ? _plain : scripted));
 
             var scenario = await Server(stub).GetScenarioAsync(7, Token);
 
@@ -293,7 +295,8 @@ namespace EssSharp.Test.Library
             Assert.Equal("next year", (string)body["description"]);
             Assert.True((bool)body["useCalculatedValues"]);
             Assert.Null(body["state"]);
-            Assert.Null(body["scripts"]);
+            var script = Assert.Single(body["scripts"]);
+            Assert.Equal(("APPLY", "CALC ALL;"), ((string)script["type"], (string)script["content"]));
             Assert.True(scenario.UseCalculatedValues);
 
             // An empty list removes them all.
@@ -447,6 +450,25 @@ namespace EssSharp.Test.Library
 
             await Assert.ThrowsAsync<InvalidOperationException>(() => scenario.GetChangesAsync(Token));
             Assert.Equal(requests, stub.Requests.Count);
+        }
+
+        [Fact(DisplayName = "ScenarioTests - AListThatTheServerGivesOnlyPartOf_Throws")]
+        public async Task AListThatTheServerGivesOnlyPartOf_Throws()
+        {
+            using var stub = Stub(( method, path ) => (HttpStatusCode.OK, path.EndsWith("/scenarios/7") ? _plain : @"{""items"":[],""hasMore"":true}"));
+
+            var scenario = await Scenario(Server(stub));
+            var reads    = new Func<Task>[]
+            {
+                () => scenario.GetChangesAsync(Token),
+                () => scenario.GetApproversAsync(Token),
+                () => scenario.GetParticipantsAsync(Token),
+                () => scenario.GetCommentsAsync(Token),
+                () => scenario.GetScriptsAsync(Token)
+            };
+
+            foreach ( var read in reads )
+                Assert.Contains("only part of the list", (await Assert.ThrowsAsync<Exception>(read)).Message);
         }
 
         [Fact(DisplayName = "ScenarioTests - TheApproversAndParticipants_AreListedAddedAndRemovedByUserId")]

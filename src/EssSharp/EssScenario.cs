@@ -167,7 +167,7 @@ namespace EssSharp
             var failure = $@"replace the approvers and participants of the scenario ""{Name}"".";
 
             // The server's full update replaces everything it is sent and removes the approvers and participants it is not
-            // sent, so what stays is read first and sent back.
+            // sent, so what stays is read first and sent back. The scripts go back too, so that they cannot be lost by it.
             var current = await SendAsync(api => api.ScenariosGetAsync(id: Id, expand: @"all", cancellationToken: cancellationToken), failure).ConfigureAwait(false);
 
             Adopt(current, failure, isFullRead: true);
@@ -181,6 +181,7 @@ namespace EssSharp
                 priority:            current.Priority,
                 description:         current.Description,
                 useCalculatedValues: current.UseCalculatedValues,
+                scripts:             current.Scripts,
                 approvers:           approvers?.Select(id => new ApproverBean(id: id)).ToList() ?? current.Approvers,
                 participants:        participants?.Select(id => new ParticipantBean(id: id)).ToList() ?? current.Participants);
 
@@ -269,7 +270,11 @@ namespace EssSharp
             if ( string.Equals(Name, BaseColumn, StringComparison.Ordinal) )
                 throw new InvalidOperationException($@"The changes of a scenario called ""{BaseColumn}"" cannot be read, because the server gives its values and the base values under the same name.");
 
-            var answer = await SendAsync(api => api.ScenariosGetChangeDataAsync(id: Id, cancellationToken: cancellationToken), $@"get the changes of the scenario ""{Name}"".").ConfigureAwait(false);
+            var failure = $@"get the changes of the scenario ""{Name}"".";
+
+            var answer = await SendAsync(api => api.ScenariosGetChangeDataAsync(id: Id, cancellationToken: cancellationToken), failure).ConfigureAwait(false);
+
+            RequireWholeList(answer?.HasMore, failure);
 
             return answer?.Items?.Select(ToChange).ToList() ?? new List<EssScenarioChange>();
         }
@@ -280,7 +285,11 @@ namespace EssSharp
         /// <inheritdoc />
         public async Task<List<EssScenarioApprover>> GetApproversAsync( CancellationToken cancellationToken = default )
         {
-            var answer = await SendAsync(api => api.ScenariosGetApproversAsync(scenarioId: Id, cancellationToken: cancellationToken), $@"get the approvers of the scenario ""{Name}"".").ConfigureAwait(false);
+            var failure = $@"get the approvers of the scenario ""{Name}"".";
+
+            var answer = await SendAsync(api => api.ScenariosGetApproversAsync(scenarioId: Id, cancellationToken: cancellationToken), failure).ConfigureAwait(false);
+
+            RequireWholeList(answer?.HasMore, failure);
 
             return answer?.Items?.Select(approver => new EssScenarioApprover(approver.Id, approver.Name, approver.Email, approver.Approved, ToTime(approver.Time))).ToList()
                 ?? new List<EssScenarioApprover>();
@@ -314,7 +323,11 @@ namespace EssSharp
         /// <inheritdoc />
         public async Task<List<EssScenarioParticipant>> GetParticipantsAsync( CancellationToken cancellationToken = default )
         {
-            var answer = await SendAsync(api => api.ScenariosGetParticipantsAsync(scenarioId: Id, cancellationToken: cancellationToken), $@"get the participants of the scenario ""{Name}"".").ConfigureAwait(false);
+            var failure = $@"get the participants of the scenario ""{Name}"".";
+
+            var answer = await SendAsync(api => api.ScenariosGetParticipantsAsync(scenarioId: Id, cancellationToken: cancellationToken), failure).ConfigureAwait(false);
+
+            RequireWholeList(answer?.HasMore, failure);
 
             return answer?.Items?.Select(participant => new EssScenarioParticipant(participant.Id, participant.Name, participant.Email)).ToList()
                 ?? new List<EssScenarioParticipant>();
@@ -348,7 +361,11 @@ namespace EssSharp
         /// <inheritdoc />
         public async Task<List<IEssScenarioComment>> GetCommentsAsync( CancellationToken cancellationToken = default )
         {
-            var answer = await SendAsync(api => api.ScenariosGetCommentsAsync(scenarioId: Id, cancellationToken: cancellationToken), $@"get the comments of the scenario ""{Name}"".").ConfigureAwait(false);
+            var failure = $@"get the comments of the scenario ""{Name}"".";
+
+            var answer = await SendAsync(api => api.ScenariosGetCommentsAsync(scenarioId: Id, cancellationToken: cancellationToken), failure).ConfigureAwait(false);
+
+            RequireWholeList(answer?.HasMore, failure);
 
             return answer?.Items?.Select(comment => (IEssScenarioComment)new EssScenarioComment(comment, this)).ToList()
                 ?? new List<IEssScenarioComment>();
@@ -392,7 +409,11 @@ namespace EssSharp
         /// <inheritdoc />
         public async Task<List<EssScenarioScript>> GetScriptsAsync( CancellationToken cancellationToken = default )
         {
-            var answer = await SendAsync(api => api.ScenariosGetScriptsAsync(scenarioId: Id, cancellationToken: cancellationToken), $@"get the scripts of the scenario ""{Name}"".").ConfigureAwait(false);
+            var failure = $@"get the scripts of the scenario ""{Name}"".";
+
+            var answer = await SendAsync(api => api.ScenariosGetScriptsAsync(scenarioId: Id, cancellationToken: cancellationToken), failure).ConfigureAwait(false);
+
+            RequireWholeList(answer?.HasMore, failure);
 
             return answer?.Items?.Select(script => new EssScenarioScript(script.Type switch
                 {
@@ -606,6 +627,13 @@ namespace EssSharp
 
         private static T Require<T>( T answer, string failure ) where T : class =>
             answer ?? throw new Exception($@"Unable to {failure} The server answered with no content.");
+
+        private static void RequireWholeList( bool? hasMore, string failure )
+        {
+            // The request for such a list has no way to ask for the rest of it.
+            if ( hasMore is true )
+                throw new Exception($@"Unable to {failure} The server gave only part of the list.");
+        }
 
         private async Task<T> SendAsync<T>( Func<ScenariosApi, Task<T>> request, string failure )
         {

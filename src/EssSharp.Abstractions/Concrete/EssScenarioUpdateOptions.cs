@@ -13,7 +13,7 @@ namespace EssSharp
         public string Description { get; set; }
 
         /// <summary>
-        /// The new due date, which has to be in the future.
+        /// The new due date, which has to be in the future. A time of unspecified kind is taken as local time.
         /// </summary>
         public DateTime? DueDate { get; set; }
 

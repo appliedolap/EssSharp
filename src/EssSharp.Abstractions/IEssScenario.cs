@@ -137,7 +137,9 @@ namespace EssSharp
         /// <returns>This scenario.</returns>
         /// <remarks>
         /// The server allows this only while the scenario is <see cref="EssScenarioState.New"/>. It is a full update of the
-        /// scenario, so the scenario is read first and sent back with the new lists.
+        /// scenario, so the scenario is read first and sent back with the new lists. It is not atomic: a change made to the
+        /// scenario between the read and the update is undone. The due date is sent back too, so the server may refuse this for
+        /// an overdue scenario; move its due date with <see cref="Update"/> first.
         /// </remarks>
         public IEssScenario ReplaceApproversAndParticipants( IEnumerable<string> approverIds = null, IEnumerable<string> participantIds = null );
 
@@ -151,7 +153,9 @@ namespace EssSharp
         /// <returns>This scenario.</returns>
         /// <remarks>
         /// The server allows this only while the scenario is <see cref="EssScenarioState.New"/>. It is a full update of the
-        /// scenario, so the scenario is read first and sent back with the new lists.
+        /// scenario, so the scenario is read first and sent back with the new lists. It is not atomic: a change made to the
+        /// scenario between the read and the update is undone. The due date is sent back too, so the server may refuse this for
+        /// an overdue scenario; move its due date with <see cref="UpdateAsync"/> first.
         /// </remarks>
         public Task<IEssScenario> ReplaceApproversAndParticipantsAsync( IEnumerable<string> approverIds = null, IEnumerable<string> participantIds = null, CancellationToken cancellationToken = default );
 
@@ -302,6 +306,7 @@ namespace EssSharp
         /// Returns the cells in which the scenario differs from the base data.
         /// </summary>
         /// <exception cref="InvalidOperationException">The scenario is called "Base", so the server's answer cannot tell its values from the base values.</exception>
+        /// <exception cref="Exception">The request failed, or the server gave only part of the list.</exception>
         /// <remarks>
         /// The server names the parts of each row after the dimensions, "Base" and the scenario. A scenario that has the name of
         /// a dimension therefore loses that dimension's member from every row.
@@ -313,6 +318,7 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         /// <exception cref="InvalidOperationException">The scenario is called "Base", so the server's answer cannot tell its values from the base values.</exception>
+        /// <exception cref="Exception">The request failed, or the server gave only part of the list.</exception>
         /// <remarks>
         /// The server names the parts of each row after the dimensions, "Base" and the scenario. A scenario that has the name of
         /// a dimension therefore loses that dimension's member from every row.
@@ -322,12 +328,14 @@ namespace EssSharp
         /// <summary>
         /// Returns the approvers of the scenario.
         /// </summary>
+        /// <exception cref="Exception">The request failed, or the server gave only part of the list.</exception>
         public List<EssScenarioApprover> GetApprovers();
 
         /// <summary>
         /// Asynchronously returns the approvers of the scenario.
         /// </summary>
         /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The request failed, or the server gave only part of the list.</exception>
         public Task<List<EssScenarioApprover>> GetApproversAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -369,12 +377,14 @@ namespace EssSharp
         /// <summary>
         /// Returns the participants of the scenario.
         /// </summary>
+        /// <exception cref="Exception">The request failed, or the server gave only part of the list.</exception>
         public List<EssScenarioParticipant> GetParticipants();
 
         /// <summary>
         /// Asynchronously returns the participants of the scenario.
         /// </summary>
         /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The request failed, or the server gave only part of the list.</exception>
         public Task<List<EssScenarioParticipant>> GetParticipantsAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -416,12 +426,14 @@ namespace EssSharp
         /// <summary>
         /// Returns the comments on the scenario.
         /// </summary>
+        /// <exception cref="Exception">The request failed, or the server gave only part of the list.</exception>
         public List<IEssScenarioComment> GetComments();
 
         /// <summary>
         /// Asynchronously returns the comments on the scenario.
         /// </summary>
         /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The request failed, or the server gave only part of the list.</exception>
         public Task<List<IEssScenarioComment>> GetCommentsAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -453,6 +465,7 @@ namespace EssSharp
         /// <summary>
         /// Returns the refresh, clear and apply scripts of the scenario. The server writes them when it creates the scenario.
         /// </summary>
+        /// <exception cref="Exception">The request failed, or the server gave only part of the list.</exception>
         public List<EssScenarioScript> GetScripts();
 
         /// <summary>
@@ -460,6 +473,7 @@ namespace EssSharp
         /// the scenario.
         /// </summary>
         /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The request failed, or the server gave only part of the list.</exception>
         public Task<List<EssScenarioScript>> GetScriptsAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
