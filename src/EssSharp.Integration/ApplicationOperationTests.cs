@@ -120,7 +120,7 @@ namespace EssSharp.Integration
                     Assert.Equal(new byte[] { (byte)'P', (byte)'K' }, copy.ToArray().Take(2));
                 }
 
-                Assert.NotNull(await server.GetSupportedFederatedTypesAsync(token));
+                Assert.NotNull(await server.GetSupportedFederatedPartitionTypesAsync(token));
 
                 var encryption = await application.GetEncryptionAsync(token);
 
@@ -254,7 +254,8 @@ namespace EssSharp.Integration
                 var home = await server.GetFolderAsync($@"/users/{user}", token);
 
                 foreach ( var file in await home.GetFilesAsync(CurrencyZip, token) )
-                    await file.DeleteAsync(token);
+                    if ( string.Equals(file.Name, CurrencyZip, StringComparison.OrdinalIgnoreCase) )
+                        await file.DeleteAsync(token);
             }
         }
 

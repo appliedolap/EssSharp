@@ -692,7 +692,7 @@ namespace EssSharp
         /// </summary>
         /// <remarks>The list is empty when the server supports none. A federated partition needs a deployment with an autonomous database.</remarks>
         /// <returns>The kinds of federated partition.</returns>
-        public List<string> GetSupportedFederatedTypes();
+        public List<string> GetSupportedFederatedPartitionTypes();
 
         /// <summary>
         /// Asynchronously returns the kinds of federated partition the server supports, such as <c>ANALYTIC_VIEW</c>.
@@ -700,7 +700,7 @@ namespace EssSharp
         /// <param name="cancellationToken" />
         /// <remarks>The list is empty when the server supports none. A federated partition needs a deployment with an autonomous database.</remarks>
         /// <returns>The kinds of federated partition.</returns>
-        public Task<List<string>> GetSupportedFederatedTypesAsync( CancellationToken cancellationToken = default );
+        public Task<List<string>> GetSupportedFederatedPartitionTypesAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Returns a list of server URLs available to the connected user as <see cref="IEssUrl"/>.

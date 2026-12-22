@@ -1126,11 +1126,11 @@ namespace EssSharp
 
         /// <inheritdoc />
         /// <returns>A list of <see cref="string"/>.</returns>
-        public List<string> GetSupportedFederatedTypes() => GetSupportedFederatedTypesAsync().GetAwaiter().GetResult();
+        public List<string> GetSupportedFederatedPartitionTypes() => GetSupportedFederatedPartitionTypesAsync().GetAwaiter().GetResult();
 
         /// <inheritdoc />
         /// <returns>A list of <see cref="string"/>.</returns>
-        public async Task<List<string>> GetSupportedFederatedTypesAsync( CancellationToken cancellationToken = default )
+        public async Task<List<string>> GetSupportedFederatedPartitionTypesAsync( CancellationToken cancellationToken = default )
         {
             try
             {

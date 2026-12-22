@@ -388,13 +388,21 @@ namespace EssSharp
                 var body = new ShadowCopyBean(primaryAppName: Name, shadowAppName: shadowName, hideShadow: hidden, waitForOngoingUpdatesInSecs: waitForUpdatesInSeconds);
 
                 await GetApi<ApplicationsApi>().ApplicationsCreateShadowApplicationAsync(body, 0, cancellationToken).ConfigureAwait(false);
-
-                return await _server.GetApplicationAsync(shadowName, cancellationToken).ConfigureAwait(false);
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
             {
                 throw new Exception($@"Unable to make the shadow copy ""{shadowName}"" of application ""{Name}"". {e.Message}", e);
+            }
+
+            try
+            {
+                return await _server.GetApplicationAsync(shadowName, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"The shadow copy ""{shadowName}"" of application ""{Name}"" was made, but it could not be read. {e.Message}", e);
             }
         }
 

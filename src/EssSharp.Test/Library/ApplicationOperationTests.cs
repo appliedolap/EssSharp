@@ -64,15 +64,15 @@ namespace EssSharp.Test.Library
             Assert.Empty(tree[1].Cubes);
         }
 
-        [Theory(DisplayName = "ApplicationOperationTests - GetSupportedFederatedTypesAsync_GetsTheTypes")]
+        [Theory(DisplayName = "ApplicationOperationTests - GetSupportedFederatedPartitionTypesAsync_GetsTheTypes")]
         [InlineData("[ ]",                   "")]
         [InlineData("",                      "")]
         [InlineData(@"[ ""ANALYTIC_VIEW"" ]", "ANALYTIC_VIEW")]
-        public async Task GetSupportedFederatedTypesAsync_GetsTheTypes( string answer, string expected )
+        public async Task GetSupportedFederatedPartitionTypesAsync_GetsTheTypes( string answer, string expected )
         {
             using var stub = Stub(answer);
 
-            var types = await Server(stub).GetSupportedFederatedTypesAsync(TestContext.Current.CancellationToken);
+            var types = await Server(stub).GetSupportedFederatedPartitionTypesAsync(TestContext.Current.CancellationToken);
 
             Assert.StartsWith($"GET {_basePath}/applications/partitions/supportedfederatedtypes ", stub.Requests.Last());
             Assert.Equal(expected, string.Join(",", types));
@@ -101,6 +101,23 @@ namespace EssSharp.Test.Library
 
             Assert.StartsWith($"GET {_basePath}/applications/Shadow ", stub.Requests[^1]);
             Assert.Equal("Shadow", shadow.Name);
+        }
+
+        [Fact(DisplayName = "ApplicationOperationTests - CreateShadowCopyAsync_WhenTheCopyCannotBeRead_SaysItWasMade")]
+        public async Task CreateShadowCopyAsync_WhenTheCopyCannotBeRead_SaysItWasMade()
+        {
+            using var stub = Stub();
+
+            var answer = stub.ResponseProvider;
+
+            stub.ResponseProvider = requestLine => requestLine.StartsWith($"GET {_basePath}/applications/Shadow")
+                ? (HttpStatusCode.BadRequest, @"{""errorMessage"":""The server says no.""}")
+                : answer(requestLine);
+
+            var application = await ApplicationAsync(stub);
+            var thrown      = await Assert.ThrowsAsync<Exception>(() => application.CreateShadowCopyAsync("Shadow", cancellationToken: TestContext.Current.CancellationToken));
+
+            Assert.StartsWith(@"The shadow copy ""Shadow"" of application ""Sample"" was made, but it could not be read.", thrown.Message);
         }
 
         [Fact(DisplayName = "ApplicationOperationTests - PromoteShadowCopyAsync_PostsThePromotionOverThisApplication")]
@@ -413,7 +430,7 @@ namespace EssSharp.Test.Library
             {
                 answer = @"[""Sample""]";
                 Assert.Single(server.GetApplicationNames());
-                Assert.Single(server.GetSupportedFederatedTypes());
+                Assert.Single(server.GetSupportedFederatedPartitionTypes());
 
                 answer = @"{""items"":[]}";
                 Assert.Empty(server.GetApplicationTree());
@@ -460,7 +477,7 @@ namespace EssSharp.Test.Library
             {
                 ("GetApplicationNames",        token => server.GetApplicationNamesAsync(cancellationToken: token)),
                 ("GetApplicationTree",         token => server.GetApplicationTreeAsync(token)),
-                ("GetSupportedFederatedTypes", token => server.GetSupportedFederatedTypesAsync(token)),
+                ("GetSupportedFederatedPartitionTypes", token => server.GetSupportedFederatedPartitionTypesAsync(token)),
                 ("CreateShadowCopy",           token => application.CreateShadowCopyAsync("Shadow", cancellationToken: token)),
                 ("PromoteShadowCopy",          token => application.PromoteShadowCopyAsync("Shadow", cancellationToken: token)),
                 ("ForceDelete",                token => application.ForceDeleteAsync(token)),
