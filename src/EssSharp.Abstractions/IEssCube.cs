@@ -961,7 +961,11 @@ namespace EssSharp
         /// <returns>The stream, to send the data to and then end.</returns>
         /// <exception cref="ArgumentException">The name is empty or only white space, or the delimiter is empty.</exception>
         /// <exception cref="Exception">The server refuses the request, for example because the cube has no rules file of the name.</exception>
-        /// <remarks>Nothing is loaded until the stream is ended. See <see cref="IEssDataLoadStream"/>.</remarks>
+        /// <remarks>
+        /// Nothing is loaded until the stream is ended. See <see cref="IEssDataLoadStream"/>.
+        /// <para />
+        /// A start that the client gives up on, as after a timeout, or whose answer is lost can leave a stream on the server that nobody holds.
+        /// </remarks>
         public IEssDataLoadStream StartDataLoadStream( string ruleFileName = null, string delimiter = null );
 
         /// <summary>
@@ -973,7 +977,13 @@ namespace EssSharp
         /// <returns>The stream, to send the data to and then end.</returns>
         /// <exception cref="ArgumentException">The name is empty or only white space, or the delimiter is empty.</exception>
         /// <exception cref="Exception">The server refuses the request, for example because the cube has no rules file of the name.</exception>
-        /// <remarks>Nothing is loaded until the stream is ended. See <see cref="IEssDataLoadStream"/>.</remarks>
+        /// <remarks>
+        /// Nothing is loaded until the stream is ended. See <see cref="IEssDataLoadStream"/>.
+        /// <para />
+        /// The token stops the request only before it is sent. A token that is cancelled while the server starts the stream is ignored, and the
+        /// stream is returned so that it can be ended. A start that the client gives up on, as after a timeout, or whose answer is lost can still
+        /// leave a stream on the server that nobody holds.
+        /// </remarks>
         public Task<IEssDataLoadStream> StartDataLoadStreamAsync( string ruleFileName = null, string delimiter = null, CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -983,7 +993,12 @@ namespace EssSharp
         /// <returns>The stream, to build rules files in and then end.</returns>
         /// <exception cref="ArgumentOutOfRangeException">The option is not one of its values.</exception>
         /// <exception cref="Exception">The server refuses the request, for example because it counts other users of the database as active, which it has done for a while after a query of the cube.</exception>
-        /// <remarks>Always end the stream: see <see cref="IEssDimensionBuildStream"/>.</remarks>
+        /// <remarks>
+        /// Always end the stream: see <see cref="IEssDimensionBuildStream"/>.
+        /// <para />
+        /// A start that the client gives up on, as after a timeout, or whose answer is lost can leave a stream on the server that nobody can end,
+        /// and the server then refuses another streaming dimension build of the cube until its application is stopped.
+        /// </remarks>
         public IEssDimensionBuildStream StartDimensionBuildStream( EssRestructureOption? restructureOption = null );
 
         /// <summary>
@@ -994,7 +1009,14 @@ namespace EssSharp
         /// <returns>The stream, to build rules files in and then end.</returns>
         /// <exception cref="ArgumentOutOfRangeException">The option is not one of its values.</exception>
         /// <exception cref="Exception">The server refuses the request, for example because it counts other users of the database as active, which it has done for a while after a query of the cube.</exception>
-        /// <remarks>Always end the stream: see <see cref="IEssDimensionBuildStream"/>.</remarks>
+        /// <remarks>
+        /// Always end the stream: see <see cref="IEssDimensionBuildStream"/>.
+        /// <para />
+        /// The token stops the request only before it is sent. A token that is cancelled while the server starts the stream is ignored, and the
+        /// stream is returned: the library does not end it, because ending even an empty stream restructures the cube. A start that the client
+        /// gives up on, as after a timeout, or whose answer is lost can still leave a stream on the server that nobody can end, and the server
+        /// then refuses another streaming dimension build of the cube until its application is stopped.
+        /// </remarks>
         public Task<IEssDimensionBuildStream> StartDimensionBuildStreamAsync( EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
 
         /// <summary>

@@ -121,6 +121,14 @@ namespace EssSharp
                 catch (OperationCanceledException) { throw; }
                 catch (Exception e)
                 {
+                    // A stream that the server no longer has, as after the application was stopped, can never be ended.
+                    if (IsRefusal(e) && e.Message.IndexOf(@"Stream id does not exist", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        IsEnded = true;
+                        RuleFileName = null;
+                        Session.Forget();
+                    }
+
                     throw new Exception($@"Unable to end the dimension build stream ""{StreamId}"" of the cube ""{Cube.Name}"". {e.Message}", e);
                 }
             }

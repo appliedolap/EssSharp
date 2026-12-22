@@ -1710,10 +1710,14 @@ namespace EssSharp
             if (delimiter is { Length: 0 })
                 throw new ArgumentException($@"A delimiter cannot be empty. Give none for the server's own.", nameof(delimiter));
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             try
             {
                 var session  = new EssStreamSession(Configuration, Client);
-                var response = await session.RequestAsync<StreamingDataLoadApi, StreamProcessStartResponse>(api => api.DataloadStartAsync(_application.Name, Name, new DataLoadStartPayload(ruleFileName, delimiter), cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+                // A start that was sent is not cancelled: its stream has to reach the caller, and ending it here would change the cube.
+                var response = await session.RequestAsync<StreamingDataLoadApi, StreamProcessStartResponse>(api => api.DataloadStartAsync(_application.Name, Name, new DataLoadStartPayload(ruleFileName, delimiter), cancellationToken: CancellationToken.None)).ConfigureAwait(false);
 
                 return new EssDataLoadStream(GetStreamId(response), session, this);
             }
@@ -1741,10 +1745,14 @@ namespace EssSharp
                 _                                            => throw new ArgumentOutOfRangeException(nameof(restructureOption), restructureOption, $@"Unknown option.")
             };
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             try
             {
                 var session  = new EssStreamSession(Configuration, Client);
-                var response = await session.RequestAsync<StreamingDimensionBuildApi, StreamProcessStartResponse>(api => api.DimensionBuildStartAsync(_application.Name, Name, new DimBuildStartPayload(option), cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+                // A start that was sent is not cancelled: its stream has to reach the caller, and ending it here would change the cube.
+                var response = await session.RequestAsync<StreamingDimensionBuildApi, StreamProcessStartResponse>(api => api.DimensionBuildStartAsync(_application.Name, Name, new DimBuildStartPayload(option), cancellationToken: CancellationToken.None)).ConfigureAwait(false);
 
                 return new EssDimensionBuildStream(GetStreamId(response), session, this);
             }

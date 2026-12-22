@@ -118,15 +118,18 @@ namespace EssSharp.Integration
             Assert.Contains("Zz_Two", children);
             Assert.Equal("678.0", await SalesAsync(cube, "100-10"));
 
-            // The restructure can be told to keep no data.
+            // Ending a stream restructures the cube even when nothing was built. With all data kept, nothing is lost.
+            var empty = await StartDimensionBuildAsync(cube, EssRestructureOption.PRESERVE_ALL_DATA);
+
+            await empty.EndAsync(Token);
+
+            Assert.Equal("678.0", await SalesAsync(cube, "100-10"));
+
+            // The restructure can be told to keep no data, and then even a stream with nothing built empties the cube.
             var clearing = await StartDimensionBuildAsync(cube, EssRestructureOption.PRESERVE_NO_DATA);
 
-            await clearing.StartRuleBuildAsync("c11_market", Token);
-            await clearing.SendAsync("East,Zz_Three", Token);
-            await clearing.EndRuleBuildAsync(Token);
             await clearing.EndAsync(Token);
 
-            Assert.Contains("Zz_Three", await ChildrenAsync(cube, "East"));
             Assert.Equal("#Missing", await SalesAsync(cube, "100-10"));
 
             var missing = await StartDimensionBuildAsync(cube);

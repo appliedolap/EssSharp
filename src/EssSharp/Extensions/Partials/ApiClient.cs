@@ -342,7 +342,8 @@ namespace EssSharp.Client
         /// grid and, for any other request, one that has not; or returns null when the pool is empty.
         /// </summary>
         /// <param name="forGrid">Whether the set is for a grid request.</param>
-        private CookieCollection TakeSessionCookies( bool forGrid )
+        /// <param name="onlyThatSort">Whether to return null, and leave the pool as it is, rather than a set of the other sort.</param>
+        internal CookieCollection TakeSessionCookies( bool forGrid, bool onlyThatSort = false )
         {
             lock (_sessionChoiceLock)
             {
@@ -351,7 +352,8 @@ namespace EssSharp.Client
                 while (SessionCookies.TryTake(out var sessionCookies))
                     available.Add(sessionCookies);
 
-                var chosen = available.FirstOrDefault(sessionCookies => IsGridSession(sessionCookies) == forGrid) ?? available.FirstOrDefault();
+                var chosen = available.FirstOrDefault(sessionCookies => IsGridSession(sessionCookies) == forGrid) ??
+                    (onlyThatSort ? null : available.FirstOrDefault());
 
                 foreach (var sessionCookies in available.Where(sessionCookies => !ReferenceEquals(sessionCookies, chosen)))
                     SessionCookies.Add(sessionCookies);

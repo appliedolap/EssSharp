@@ -19,6 +19,14 @@ namespace EssSharp
     /// <para>
     /// The server answers a build or a restructure that failed with success and a status that says it failed, which is thrown as an exception.
     /// </para>
+    /// <para>
+    /// Ending a stream restructures the cube with the option the stream was started with, even when nothing was built: a stream that was started
+    /// to keep no data empties the cube when it is ended.
+    /// </para>
+    /// <para>
+    /// When the server no longer has the stream, as after the application of the cube was stopped, <see cref="IEssStream.End"/> throws and
+    /// <see cref="IEssStream.IsEnded"/> is then true.
+    /// </para>
     /// </remarks>
     public interface IEssDimensionBuildStream : IEssStream
     {

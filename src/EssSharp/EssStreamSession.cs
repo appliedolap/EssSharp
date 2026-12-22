@@ -39,8 +39,9 @@ namespace EssSharp
             _shared        = shared;
             _own           = new ApiClient(configuration.BasePath);
 
-            // A stream takes a session the connection already holds rather than opening another. Without one, its first request opens it.
-            _shared.SessionCookies.TryTake(out _cookies);
+            // A stream takes a session the connection already holds rather than opening another, but not one that has crossed into the grid,
+            // which is kept for grid requests. Without one, its first request opens it.
+            _cookies = _shared.TakeSessionCookies(forGrid: false, onlyThatSort: true);
         }
 
         #endregion

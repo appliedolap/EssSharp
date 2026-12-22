@@ -165,6 +165,46 @@ namespace EssSharp.Test.Library
             Assert.Contains("Authorization:", stub.Requests.Last());
         }
 
+        [Fact(DisplayName = "DataStreamTests - Stream_LeavesASessionThatHasCrossedIntoTheGridToTheGrid")]
+        public async Task Stream_LeavesASessionThatHasCrossedIntoTheGridToTheGrid()
+        {
+            using var stub = Stub();
+            var cube = await CubeAsync(stub);
+
+            // The one session that the connection holds crosses into the grid. The stub's answer is not a grid, which does not matter here.
+            await Record.ExceptionAsync(() => cube.GetDefaultGridAsync(cancellationToken: Token));
+            Assert.Contains("/grid", stub.Requests.Last());
+            Assert.Equal("JSESSIONID=session0", Cookie(stub.Requests.Last()));
+
+            await cube.StartDataLoadStreamAsync(cancellationToken: Token);
+
+            Assert.Contains("Authorization:", stub.Requests.Last());
+        }
+
+        [Theory(DisplayName = "DataStreamTests - AStartCancelledWhileTheServerStartsTheStream_ReturnsTheStream_AndEndsNothing")]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task AStartCancelledWhileTheServerStartsTheStream_ReturnsTheStream_AndEndsNothing( bool build )
+        {
+            using var cancelled = CancellationTokenSource.CreateLinkedTokenSource(Token);
+            using var stub = Stub(line =>
+            {
+                if (line.StartsWith("POST"))
+                    cancelled.Cancel();
+
+                return null;
+            });
+            var cube = await CubeAsync(stub);
+
+            IEssStream stream = build
+                ? await cube.StartDimensionBuildStreamAsync(cancellationToken: cancelled.Token)
+                : await cube.StartDataLoadStreamAsync(cancellationToken: cancelled.Token);
+
+            // Ending a stream would restructure or load the cube, so that is left to the caller.
+            Assert.False(stream.IsEnded);
+            Assert.StartsWith("POST", stub.Requests.Last());
+        }
+
         #endregion
 
         #region Dimension Build
@@ -259,6 +299,20 @@ namespace EssSharp.Test.Library
 
             Assert.StartsWith($"DELETE {_cubePath}/dimbuild/123/Market HTTP", stub.Requests.Last());
             Assert.Equal("JSESSIONID=session0", Cookie(stub.Requests.Last()));
+        }
+
+        [Fact(DisplayName = "DataStreamTests - DimensionBuildStream_IsOverWhenTheServerNoLongerHasIt")]
+        public async Task DimensionBuildStream_IsOverWhenTheServerNoLongerHasIt()
+        {
+            using var stub = Stub(line => line.StartsWith("DELETE") ? (HttpStatusCode.BadRequest, @"{""errorMessage"":""Stream id does not exist""}") : null);
+            var stream = await (await CubeAsync(stub)).StartDimensionBuildStreamAsync(cancellationToken: Token);
+
+            var error = await Assert.ThrowsAsync<Exception>(() => stream.EndAsync(Token));
+
+            Assert.Contains("Stream id does not exist", error.Message);
+            Assert.True(stream.IsEnded);
+            Assert.Null(stream.RuleFileName);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => stream.EndAsync(Token));
         }
 
         #endregion
