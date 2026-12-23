@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -46,20 +45,20 @@ namespace EssSharp.Integration
                 var cube = await CreateCopyOfSampleBasicAsync(server);
 
                 // The settings of each group change, and the cube gives them back as they were changed.
-                await cube.UpdateSettingsAsync(new Dictionary<string, object>
+                await cube.UpdateSettingsAsync(new EssCubeSettingsChanges
                 {
-                    ["/general/description"]                         = "Changed by a test",
-                    ["/startup/allowUsersToStartDatabase"]           = true,
-                    ["/startup/startDatabaseWhenApplicationStarts"]  = false,
-                    ["/calculation/aggregateMissingValues"]          = true,
-                    ["/calculation/createBlocksOnEquations"]         = true,
-                    ["/calculation/twoPassCalculation"]              = false,
-                    ["/buffers/dataRetrievalBufferSize"]             = 30720,
-                    ["/buffers/dataRetrievalSortBufferSize"]         = 40960,
-                    ["/caches/indexCacheSetting"]                    = 2097152,
-                    ["/caches/dataFileCacheSetting"]                 = 34603008,
-                    ["/transactions/commitBlocks"]                   = 2000,
-                    ["/transactions/commitRows"]                     = 100
+                    Description                    = "Changed by a test",
+                    AllowUsersToStartCube          = true,
+                    StartCubeWhenApplicationStarts = false,
+                    AggregateMissingValues         = true,
+                    CreateBlocksOnEquations        = true,
+                    TwoPassCalculation             = false,
+                    DataRetrievalBufferSize        = 30720,
+                    DataRetrievalSortBufferSize    = 40960,
+                    IndexCacheSetting              = 2097152,
+                    DataFileCacheSetting           = 34603008,
+                    CommitBlocks                   = 2000,
+                    CommitRows                     = 100
                 }, ct);
 
                 var settings = await cube.GetSettingsAsync(ct);
@@ -79,7 +78,7 @@ namespace EssSharp.Integration
 
                 // The server takes a change of the wait and the pre-image access only while committed access is on, and of the commit blocks
                 // and rows only while it is off, and it keeps the others as they were without saying so.
-                await cube.UpdateSettingsAsync(new[] { Change("/transactions/concurrencyWaitSeconds", 30), Change("/transactions/concurrencyPreImageAccess", false) }, ct);
+                await cube.UpdateSettingsAsync(new EssCubeSettingsChanges { ConcurrencyWaitSeconds = 30, ConcurrencyPreImageAccess = false }, ct);
 
                 var transactions = await cube.GetTransactionSettingsAsync(ct);
 
@@ -87,8 +86,8 @@ namespace EssSharp.Integration
                 Assert.Equal(20, transactions.ConcurrencyWaitSeconds);
                 Assert.True(transactions.ConcurrencyPreImageAccess);
 
-                await cube.UpdateSettingsAsync(new[] { Change("/transactions/committedAccess", true) }, ct);
-                await cube.UpdateSettingsAsync(new[] { Change("/transactions/concurrencyWaitSeconds", 30), Change("/transactions/concurrencyPreImageAccess", false), Change("/transactions/commitBlocks", 1500), Change("/transactions/commitRows", 50) }, ct);
+                // Committed access can be changed in the same update as the settings that depend on it.
+                await cube.UpdateSettingsAsync(new EssCubeSettingsChanges { CommittedAccess = true, ConcurrencyWaitSeconds = 30, ConcurrencyPreImageAccess = false, CommitBlocks = 1500, CommitRows = 50 }, ct);
 
                 transactions = await cube.GetTransactionSettingsAsync(ct);
 
@@ -100,45 +99,34 @@ namespace EssSharp.Integration
 
                 // A value that the server does not take is not refused: it answers as if it had made the change, and keeps what it had, or
                 // stores the smallest for a cache size that is smaller.
-                var dataCache = settings.Caches.DataCacheSetting;
-
-                await cube.UpdateSettingsAsync(new[] { Change("/caches/indexCacheSetting", 100), Change("/caches/dataCacheSetting", 4194304), Change("/buffers/dataRetrievalBufferSize", 1000), Change("/buffers/dataRetrievalSortBufferSize", 10000) }, ct);
+                await cube.UpdateSettingsAsync(new EssCubeSettingsChanges { IndexCacheSetting = 100, DataRetrievalBufferSize = 1000, DataRetrievalSortBufferSize = 10000 }, ct);
 
                 settings = await cube.GetSettingsAsync(ct);
 
                 Assert.Equal(1048576, settings.Caches.IndexCacheSetting);
-                Assert.Equal(dataCache, settings.Caches.DataCacheSetting);
                 Assert.Equal(30720, settings.Buffers.DataRetrievalBufferSize);
                 Assert.Equal(40960, settings.Buffers.DataRetrievalSortBufferSize);
 
                 // A wait of -1 seconds is a wait with no end, which the server stores as the largest number it holds.
-                await cube.UpdateSettingsAsync(new[] { Change("/transactions/concurrencyWaitSeconds", -1) }, ct);
+                await cube.UpdateSettingsAsync(new EssCubeSettingsChanges { ConcurrencyWaitSeconds = -1 }, ct);
 
                 Assert.Equal(int.MaxValue, (await cube.GetTransactionSettingsAsync(ct)).ConcurrencyWaitSeconds);
 
-                // A setting that cannot be changed is refused with the server's message, and so is a path it does not have.
-                var queryTracking = await Assert.ThrowsAsync<Exception>(() => cube.UpdateSettingsAsync(new[] { Change("/general/queryTracking", true) }, ct));
+                // A setting that the cube does not have is refused with the server's message.
+                var queryTracking = await Assert.ThrowsAsync<Exception>(() => cube.UpdateSettingsAsync(new EssCubeSettingsChanges { QueryTracking = true }, ct));
 
                 Assert.StartsWith($@"Unable to update the settings of cube ""{CopyName}"".", queryTracking.Message);
                 Assert.Contains("Following settings cannot be edited : /general/queryTracking", queryTracking.Message);
 
-                var current = await Assert.ThrowsAsync<Exception>(() => cube.UpdateSettingsAsync(new[] { Change("/caches/indexCacheCurrentValue", 1048576) }, ct));
-
-                Assert.Contains("Following settings cannot be edited : /caches/indexCacheCurrentValue", current.Message);
-
-                var unknown = await Assert.ThrowsAsync<Exception>(() => cube.UpdateSettingsAsync(new[] { Change("/nowhere/nothing", 1) }, ct));
-
-                Assert.Contains("Following settings cannot be edited : /nowhere/nothing", unknown.Message);
-
-                var longDescription = await Assert.ThrowsAsync<Exception>(() => cube.UpdateSettingsAsync(new[] { Change("/general/description", new string('d', 81)) }, ct));
+                var longDescription = await Assert.ThrowsAsync<Exception>(() => cube.UpdateSettingsAsync(new EssCubeSettingsChanges { Description = new string('d', 81) }, ct));
 
                 Assert.Contains("Cannot exceed 80 Characters", longDescription.Message);
                 Assert.Equal("Changed by a test", (await cube.GetSettingsAsync(ct)).General.Description);
 
                 // An update that the server refuses in part is not undone: the change before the refusal was made, and so was one after it.
-                var partial = await Assert.ThrowsAsync<Exception>(() => cube.UpdateSettingsAsync(new[] { Change("/general/description", "Changed in part"), Change("/nowhere/nothing", 1), Change("/calculation/twoPassCalculation", true) }, ct));
+                var partial = await Assert.ThrowsAsync<Exception>(() => cube.UpdateSettingsAsync(new EssCubeSettingsChanges { Description = "Changed in part", QueryTracking = true, TwoPassCalculation = true }, ct));
 
-                Assert.Contains("Following settings cannot be edited : /nowhere/nothing", partial.Message);
+                Assert.Contains("Following settings cannot be edited : /general/queryTracking", partial.Message);
 
                 settings = await cube.GetSettingsAsync(ct);
 
@@ -149,12 +137,12 @@ namespace EssSharp.Integration
                 // and the cube gives it the value the outline has, so that an update changes only what it names.
                 Assert.False((await cube.GetOutlineSettingsAsync(ct)).CaseSensitiveMembers);
 
-                await cube.UpdateOutlineSettingsAsync(new[] { Change("/general/caseSensitiveMembers", true), Change("/attributes/calcSumMember", "Total") }, ct);
+                await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CaseSensitiveMembers = true, CalcSumMember = "Total" }, ct);
 
                 Assert.True((await cube.GetOutlineSettingsAsync(ct)).CaseSensitiveMembers);
                 Assert.Equal("Total", (await cube.GetOutlineAttributeSettingsAsync(ct)).CalcSumMember);
 
-                await cube.UpdateOutlineSettingsAsync(new[] { Change("/attributes/calcCountMember", "Number") }, ct);
+                await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CalcCountMember = "Number" }, ct);
 
                 Assert.True((await cube.GetOutlineSettingsAsync(ct)).CaseSensitiveMembers);
 
@@ -164,7 +152,7 @@ namespace EssSharp.Integration
                 Assert.Equal("Number", attributes.CalcCountMember);
 
                 // A change to the case sensitivity that the caller makes is the one that is made.
-                await cube.UpdateOutlineSettingsAsync(new[] { Change("/general/caseSensitiveMembers", false) }, ct);
+                await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CaseSensitiveMembers = false }, ct);
 
                 Assert.False((await cube.GetOutlineSettingsAsync(ct)).CaseSensitiveMembers);
                 Assert.Equal("Number", (await cube.GetOutlineAttributeSettingsAsync(ct)).CalcCountMember);
@@ -173,19 +161,39 @@ namespace EssSharp.Integration
                 // The library does not give the format, so it is read through the generated API.
                 var format = (await cube.GetOutlineDateFormatsAsync(ct)).First(candidate => candidate.Format != "yyyy-mm-dd").Format;
 
-                await cube.UpdateOutlineSettingsAsync(new[] { Change("/general/dateFormat", format) }, ct);
+                await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { DateFormat = format }, ct);
 
                 Assert.Equal(format, await GetDateFormatAsync(cube));
 
-                await cube.UpdateOutlineSettingsAsync(new[] { Change("/general/dateFormat", "not a format") }, ct);
+                await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { DateFormat = "not a format" }, ct);
 
                 Assert.Equal(format, await GetDateFormatAsync(cube));
 
-                // A setting of the outline that cannot be changed is refused with the server's message.
-                var outlineType = await Assert.ThrowsAsync<Exception>(() => cube.UpdateOutlineSettingsAsync(new[] { Change("/general/outlineType", "ASO") }, ct));
+                // This cube has attribute dimensions, and the server keeps a name that stands for true or false that is changed alone, though it
+                // answers as if it had changed it.
+                await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { TrueMemberName = "Yes" }, ct);
+                await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { FalseMemberName = "No" }, ct);
 
-                Assert.StartsWith($@"Unable to update the outline settings of cube ""{CopyName}"".", outlineType.Message);
-                Assert.Contains("Following settings cannot be edited : /general/outlineType", outlineType.Message);
+                attributes = await cube.GetOutlineAttributeSettingsAsync(ct);
+
+                Assert.Equal("True",  attributes.TrueMemberName);
+                Assert.Equal("False", attributes.FalseMemberName);
+
+                // Given together they are changed.
+                await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { TrueMemberName = "Yes", FalseMemberName = "No" }, ct);
+
+                attributes = await cube.GetOutlineAttributeSettingsAsync(ct);
+
+                Assert.Equal("Yes", attributes.TrueMemberName);
+                Assert.Equal("No",  attributes.FalseMemberName);
+
+                // So is one of them given with a change of the prefix or suffix.
+                await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { PrefixSuffixSeparator = EssPrefixSuffixSeparator.Pipe, TrueMemberName = "True" }, ct);
+
+                attributes = await cube.GetOutlineAttributeSettingsAsync(ct);
+
+                Assert.Equal("Pipe", attributes.PrefixSuffixSeparator);
+                Assert.Equal("True", attributes.TrueMemberName);
 
                 // A block storage cube does not track queries, so there is nothing to export or import.
                 var export = await Assert.ThrowsAsync<Exception>(() => cube.ExportQueryTrackingAsync("tracking.txt", ct));
@@ -231,11 +239,11 @@ namespace EssSharp.Integration
                 await cube.StartAsync(ct);
 
                 // The settings of an aggregate storage cube, which are fewer.
-                await cube.UpdateSettingsAsync(new Dictionary<string, object>
+                await cube.UpdateSettingsAsync(new EssCubeSettingsChanges
                 {
-                    ["/general/description"]                 = "Changed by a test",
-                    ["/buffers/dataRetrievalBufferSize"]     = 21504,
-                    ["/buffers/dataRetrievalSortBufferSize"] = 22528
+                    Description                 = "Changed by a test",
+                    DataRetrievalBufferSize     = 21504,
+                    DataRetrievalSortBufferSize = 22528
                 }, ct);
 
                 var settings = await cube.GetSettingsAsync(ct);
@@ -245,26 +253,37 @@ namespace EssSharp.Integration
                 Assert.Equal(22528, settings.Buffers.DataRetrievalSortBufferSize);
 
                 // A setting that a block storage cube has is refused for it.
-                var cache = await Assert.ThrowsAsync<Exception>(() => cube.UpdateSettingsAsync(new[] { Change("/caches/indexCacheSetting", 2097152) }, ct));
+                var cache = await Assert.ThrowsAsync<Exception>(() => cube.UpdateSettingsAsync(new EssCubeSettingsChanges { IndexCacheSetting = 2097152 }, ct));
 
                 Assert.StartsWith($@"Unable to update the settings of cube ""Basic"".", cache.Message);
                 Assert.Contains("Following settings cannot be edited : /caches/indexCacheSetting", cache.Message);
 
                 // The outline's case sensitivity is kept as it is, and the update does not ask for the automatic configuration, which the server
                 // refuses to change for an aggregate storage outline, so that the update is made and not refused.
-                await cube.UpdateOutlineSettingsAsync(new[] { Change("/general/caseSensitiveMembers", true) }, ct);
-                await cube.UpdateOutlineSettingsAsync(new[] { Change("/attributes/calcSumMember", "Total") }, ct);
+                await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CaseSensitiveMembers = true }, ct);
+                await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CalcSumMember = "Total" }, ct);
 
                 Assert.True((await cube.GetOutlineSettingsAsync(ct)).CaseSensitiveMembers);
                 Assert.Equal("Total", (await cube.GetOutlineAttributeSettingsAsync(ct)).CalcSumMember);
 
-                var automatic = await Assert.ThrowsAsync<Exception>(() => cube.UpdateOutlineSettingsAsync(new[] { Change("/general/autoConfigure", false) }, ct));
+                var automatic = await Assert.ThrowsAsync<Exception>(() => cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { AutoConfigure = false }, ct));
 
                 Assert.Contains("Following settings cannot be edited : /general/autoConfigure", automatic.Message);
 
+                var count = await Assert.ThrowsAsync<Exception>(() => cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CalcCountMember = "Number" }, ct));
+
+                Assert.Contains("Following settings cannot be edited : /attributes/calcCountMember", count.Message);
+
+                // A setting that only a block storage application has is refused, and the change before it is made.
+                var partial = await Assert.ThrowsAsync<Exception>(() => cube.Application.UpdateSettingsAsync(new EssApplicationSettingsChanges { Description = "Changed in part", TimeoutOnDataBlockLocks = 65 }, ct));
+
+                Assert.StartsWith($@"Unable to update the settings of application ""{AggregateApplication}"".", partial.Message);
+                Assert.Contains("Following settings cannot be edited : /general/timeoutOnDataBlockLocks", partial.Message);
+                Assert.Equal("Changed in part", (await cube.Application.GetSettingsAsync(ct)).General.Description);
+
                 // A cube that has tracked no query exports a file with nothing in it, which the server refuses to import. The query tracking is
                 // turned on first, since not every server has it on for a cube.
-                await cube.UpdateSettingsAsync(new[] { Change("/general/queryTracking", true) }, ct);
+                await cube.UpdateSettingsAsync(new EssCubeSettingsChanges { QueryTracking = true }, ct);
 
                 Assert.True((await cube.GetSettingsAsync(ct)).General.QueryTracking);
 
@@ -292,7 +311,7 @@ namespace EssSharp.Integration
                 await Assert.ThrowsAsync<ArgumentException>(() => cube.ImportQueryTrackingAsync("sub/tracking.txt", ct));
 
                 // A cube that does not track queries has nothing to export or import, and the server says so.
-                await cube.UpdateSettingsAsync(new[] { Change("/general/queryTracking", false) }, ct);
+                await cube.UpdateSettingsAsync(new EssCubeSettingsChanges { QueryTracking = false }, ct);
 
                 Assert.False((await cube.GetSettingsAsync(ct)).General.QueryTracking);
 
@@ -301,7 +320,7 @@ namespace EssSharp.Integration
                 Assert.StartsWith($@"Unable to export the query tracking of cube ""Basic"" to ""tracking_off.txt"".", off.Message);
                 Assert.Contains("Query tracking is not enabled or no queries were executed since the last reset of the tracking data", off.Message);
 
-                await cube.UpdateSettingsAsync(new[] { Change("/general/queryTracking", true) }, ct);
+                await cube.UpdateSettingsAsync(new EssCubeSettingsChanges { QueryTracking = true }, ct);
 
                 Assert.True((await cube.GetSettingsAsync(ct)).General.QueryTracking);
 
@@ -328,16 +347,16 @@ namespace EssSharp.Integration
 
                 var application = await server.CreateApplicationAsync(PlainApplication, @"Basic", cancellationToken: ct);
 
-                await application.UpdateSettingsAsync(new Dictionary<string, object>
+                await application.UpdateSettingsAsync(new EssApplicationSettingsChanges
                 {
-                    ["/general/description"]                         = "Changed by a test",
-                    ["/general/logLevelAsString"]                    = "INFO",
-                    ["/general/timeoutOnDataBlockLocks"]             = 65,
-                    ["/general/maxAttachmentFileSizeInKbs"]          = 7,
-                    ["/startup/allowUsersToStartApplication"]        = false,
-                    ["/startup/startApplicationWhenServerStarts"]    = true,
-                    ["/security/allowCommands"]                      = false,
-                    ["/security/allowUpdates"]                       = false
+                    Description                      = "Changed by a test",
+                    LogLevel                         = EssApplicationLogLevel.Info,
+                    TimeoutOnDataBlockLocks          = 65,
+                    MaxAttachmentFileSizeInKbs       = 7,
+                    AllowUsersToStartApplication     = false,
+                    StartApplicationWhenServerStarts = true,
+                    AllowCommands                    = false,
+                    AllowUpdates                     = false
                 }, ct);
 
                 var settings = await application.GetSettingsAsync(ct);
@@ -352,37 +371,24 @@ namespace EssSharp.Integration
                 Assert.True(settings.Security.AllowConnects);
                 Assert.False(settings.Security.AllowUpdates);
 
-                // The log levels the server takes are written in any case, and it keeps the level it had for another.
-                await application.UpdateSettingsAsync(new[] { Change("/general/logLevelAsString", "debug") }, ct);
+                // The server takes every log level.
+                foreach ( var (level, name) in new[] { (EssApplicationLogLevel.Error, "ERROR"), (EssApplicationLogLevel.Warn, "WARN"), (EssApplicationLogLevel.Info, "INFO"), (EssApplicationLogLevel.Debug, "DEBUG") } )
+                {
+                    await application.UpdateSettingsAsync(new EssApplicationSettingsChanges { LogLevel = level }, ct);
 
-                Assert.Equal("DEBUG", (await application.GetSettingsAsync(ct)).General.LogLevel);
-
-                await application.UpdateSettingsAsync(new[] { Change("/general/logLevelAsString", "WARNING") }, ct);
-
-                Assert.Equal("DEBUG", (await application.GetSettingsAsync(ct)).General.LogLevel);
+                    Assert.Equal(name, (await application.GetSettingsAsync(ct)).General.LogLevel);
+                }
 
                 // The server lists two configurations once the settings of an application were updated, though none was configured.
                 Assert.Equal(new[] { "ASODEFAULTCACHESIZE", "LOGMESSAGELEVEL" }, (await application.GetConfigurationsAsync(ct)).Select(item => item.Key).Order(StringComparer.Ordinal));
                 Assert.Equal("DEBUG", (await application.GetConfigurationAsync("LOGMESSAGELEVEL", ct)).Value, ignoreCase: true);
-
-                // A setting that cannot be changed is refused with the server's message.
-                var refused = await Assert.ThrowsAsync<Exception>(() => application.UpdateSettingsAsync(new[] { Change("/general/pendingCacheSizeLimitInMbs", 7) }, ct));
-
-                Assert.StartsWith($@"Unable to update the settings of application ""{PlainApplication}"".", refused.Message);
-                Assert.Contains("Following settings cannot be edited : /general/pendingCacheSizeLimitInMbs", refused.Message);
-
-                // An update that the server refuses in part is not undone: the change before the refusal was made.
-                var partial = await Assert.ThrowsAsync<Exception>(() => application.UpdateSettingsAsync(new[] { Change("/general/description", "Changed in part"), Change("/nowhere/nothing", 1) }, ct));
-
-                Assert.Contains("Following settings cannot be edited : /nowhere/nothing", partial.Message);
-                Assert.Equal("Changed in part", (await application.GetSettingsAsync(ct)).General.Description);
 
                 // An application that the server does not have is refused with its message.
                 var other = await server.GetApplicationAsync(PlainApplication, ct);
 
                 await application.DeleteAsync(ct);
 
-                var missing = await Assert.ThrowsAsync<Exception>(() => other.UpdateSettingsAsync(new[] { Change("/general/description", "x") }, ct));
+                var missing = await Assert.ThrowsAsync<Exception>(() => other.UpdateSettingsAsync(new EssApplicationSettingsChanges { Description = "x" }, ct));
 
                 Assert.StartsWith($@"Unable to update the settings of application ""{PlainApplication}"".", missing.Message);
                 Assert.Contains("does not exist", missing.Message);
@@ -393,14 +399,85 @@ namespace EssSharp.Integration
             }
         }
 
-        #region Helpers
+        [Fact(DisplayName = @"UpdateSettingsTests - 04 - Essbase_CubeWithNoAttributeDimensions_TakesEveryAttributeSetting_AndEveryValueOfThem"), Priority(04)]
+        public async Task Essbase_CubeWithNoAttributeDimensions_TakesEveryAttributeSetting_AndEveryValueOfThem()
+        {
+            var server = GetEssServer();
+            var ct     = TestContext.Current.CancellationToken;
 
-        /// <summary>
-        /// Gives a change of a setting.
-        /// </summary>
-        /// <param name="path">The path of the setting.</param>
-        /// <param name="value">The new value.</param>
-        private static KeyValuePair<string, object> Change( string path, object value ) => new KeyValuePair<string, object>(path, value);
+            try
+            {
+                await DeleteApplicationsIfPresentAsync(server);
+
+                var cube = await (await server.CreateApplicationAsync(PlainApplication, @"Basic", cancellationToken: ct)).GetCubeAsync(@"Basic", ct);
+
+                await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges
+                {
+                    TrueMemberName    = "Yes",
+                    FalseMemberName   = "No",
+                    CalcDimensionName = "Calculations",
+                    CalcSumMember     = "Total",
+                    CalcCountMember   = "Number",
+                    CalcMinimumMember = "Lowest",
+                    CalcMaximumMember = "Highest",
+                    CalcAverageMember = "Mean"
+                }, ct);
+
+                var attributes = await cube.GetOutlineAttributeSettingsAsync(ct);
+
+                Assert.Equal("Yes",          attributes.TrueMemberName);
+                Assert.Equal("No",           attributes.FalseMemberName);
+                Assert.Equal("Calculations", attributes.CalcDimensionName);
+                Assert.Equal("Total",        attributes.CalcSumMember);
+                Assert.Equal("Number",       attributes.CalcCountMember);
+                Assert.Equal("Lowest",       attributes.CalcMinimumMember);
+                Assert.Equal("Highest",      attributes.CalcMaximumMember);
+                Assert.Equal("Mean",         attributes.CalcAverageMember);
+
+                // The server keeps what it had for a value that it does not know, so each value is read back. The first of each is what the
+                // outline has to begin with, so it is set last.
+                foreach ( var (value, name) in new[] { (EssPrefixSuffixValue.Parent, "Parent"), (EssPrefixSuffixValue.GrandparentAndParent, "Grandparent and parent"), (EssPrefixSuffixValue.AllAncestors, "All ancestors"), (EssPrefixSuffixValue.Dimension, "Dimension"), (EssPrefixSuffixValue.None, "None") } )
+                {
+                    await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { PrefixSuffixValue = value }, ct);
+
+                    Assert.Equal(name, (await cube.GetOutlineAttributeSettingsAsync(ct)).PrefixSuffixValue);
+                }
+
+                foreach ( var (value, name) in new[] { (EssPrefixSuffixSeparator.Pipe, "Pipe"), (EssPrefixSuffixSeparator.Caret, "Caret"), (EssPrefixSuffixSeparator.Underscore, "Underscore") } )
+                {
+                    await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { PrefixSuffixSeparator = value }, ct);
+
+                    Assert.Equal(name, (await cube.GetOutlineAttributeSettingsAsync(ct)).PrefixSuffixSeparator);
+                }
+
+                foreach ( var (value, name) in new[] { (EssPrefixSuffixFormat.Suffix, "Suffix"), (EssPrefixSuffixFormat.Prefix, "Prefix") } )
+                {
+                    await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { PrefixSuffixFormat = value }, ct);
+
+                    Assert.Equal(name, (await cube.GetOutlineAttributeSettingsAsync(ct)).PrefixSuffixFormat);
+                }
+
+                foreach ( var (value, name) in new[] { (EssDateMemberNames.DayFirst, "Day First (dd-mm-yyyy)"), (EssDateMemberNames.MonthFirst, "Month First (mm-dd-yyyy)") } )
+                {
+                    await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { DateMemberNames = value }, ct);
+
+                    Assert.Equal(name, (await cube.GetOutlineAttributeSettingsAsync(ct)).DateMemberNames);
+                }
+
+                foreach ( var (value, name) in new[] { (EssNumericRanges.LowerBoundInclusive, "Lower bound inclusive"), (EssNumericRanges.UpperBoundInclusive, "Upper bound inclusive") } )
+                {
+                    await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { NumericRangesRepresent = value }, ct);
+
+                    Assert.Equal(name, (await cube.GetOutlineAttributeSettingsAsync(ct)).NumericRangesRepresent);
+                }
+            }
+            finally
+            {
+                await DeleteApplicationsIfPresentAsync(server);
+            }
+        }
+
+        #region Helpers
 
         /// <summary>
         /// Reads the date format that the outline of a cube writes dates in, which the library does not give, through the generated API.

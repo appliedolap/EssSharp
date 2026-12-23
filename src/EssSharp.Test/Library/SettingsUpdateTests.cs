@@ -25,19 +25,31 @@ namespace EssSharp.Test.Library
 
         #region Update Settings
 
-        [Fact(DisplayName = "SettingsUpdateTests - UpdateSettingsAsync_OfACube_SendsEachChangeAsAReplace_InOrder_WithTheTypeOfItsValue")]
-        public async Task UpdateSettingsAsync_OfACube_SendsEachChangeAsAReplace_InOrder_WithTheTypeOfItsValue()
+        [Fact(DisplayName = "SettingsUpdateTests - UpdateSettingsAsync_OfACube_SendsEverySettingAsAReplace_AtItsPath_WithTheTypeOfItsValue")]
+        public async Task UpdateSettingsAsync_OfACube_SendsEverySettingAsAReplace_AtItsPath_WithTheTypeOfItsValue()
         {
             using var stub = Stub();
 
             var cube = await GetCubeAsync(stub, "Basic");
 
-            await cube.UpdateSettingsAsync(new[]
+            await cube.UpdateSettingsAsync(new EssCubeSettingsChanges
             {
-                Change("/general/description", "A description"),
-                Change("/caches/indexCacheSetting", 2097152),
-                Change("/calculation/twoPassCalculation", true),
-                Change("/buffers/dataRetrievalBufferSize", 30720L)
+                Description                    = "A description",
+                QueryTracking                  = true,
+                AllowUsersToStartCube          = true,
+                StartCubeWhenApplicationStarts = false,
+                AggregateMissingValues         = true,
+                CreateBlocksOnEquations        = false,
+                TwoPassCalculation             = true,
+                DataRetrievalBufferSize        = 30720,
+                DataRetrievalSortBufferSize    = 40960,
+                IndexCacheSetting              = 2097152,
+                DataFileCacheSetting           = 5_000_000_000L,
+                CommittedAccess                = true,
+                ConcurrencyWaitSeconds         = -1,
+                ConcurrencyPreImageAccess      = false,
+                CommitBlocks                   = 2000,
+                CommitRows                     = 100
             }, TestContext.Current.CancellationToken);
 
             var request = stub.Requests.Last();
@@ -45,59 +57,160 @@ namespace EssSharp.Test.Library
             Assert.Equal($"PATCH {_root}/databases/Basic/settings HTTP/1.1", RequestLine(request));
             Assert.Contains("Content-Type: application/json", request);
             AssertPatch(request,
-                (@"/general/description",          JToken.FromObject("A description")),
-                (@"/caches/indexCacheSetting",     JToken.FromObject(2097152)),
-                (@"/calculation/twoPassCalculation", JToken.FromObject(true)),
-                (@"/buffers/dataRetrievalBufferSize", JToken.FromObject(30720)));
+                (@"/general/description",                        "A description"),
+                (@"/general/queryTracking",                      true),
+                (@"/startup/allowUsersToStartDatabase",          true),
+                (@"/startup/startDatabaseWhenApplicationStarts", false),
+                (@"/calculation/aggregateMissingValues",         true),
+                (@"/calculation/createBlocksOnEquations",        false),
+                (@"/calculation/twoPassCalculation",             true),
+                (@"/buffers/dataRetrievalBufferSize",            30720),
+                (@"/buffers/dataRetrievalSortBufferSize",        40960),
+                (@"/caches/indexCacheSetting",                   2097152),
+                (@"/caches/dataFileCacheSetting",                5_000_000_000L),
+                (@"/transactions/committedAccess",               true),
+                (@"/transactions/concurrencyWaitSeconds",        -1),
+                (@"/transactions/concurrencyPreImageAccess",     false),
+                (@"/transactions/commitBlocks",                  2000),
+                (@"/transactions/commitRows",                    100));
         }
 
-        [Fact(DisplayName = "SettingsUpdateTests - UpdateSettingsAsync_OfAnApplication_SendsEachChangeAsAReplace_ToTheApplicationsSettings")]
-        public async Task UpdateSettingsAsync_OfAnApplication_SendsEachChangeAsAReplace_ToTheApplicationsSettings()
+        [Fact(DisplayName = "SettingsUpdateTests - UpdateOutlineSettingsAsync_SendsEverySettingAsAReplace_AtItsPath")]
+        public async Task UpdateOutlineSettingsAsync_SendsEverySettingAsAReplace_AtItsPath()
+        {
+            using var stub = Stub();
+
+            var cube = await GetCubeAsync(stub, "Basic");
+
+            await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges
+            {
+                CaseSensitiveMembers    = true,
+                DateFormat              = "mon dd yyyy",
+                AutoConfigure           = false,
+                PrefixSuffixValue       = EssPrefixSuffixValue.Dimension,
+                PrefixSuffixSeparator   = EssPrefixSuffixSeparator.Pipe,
+                PrefixSuffixFormat      = EssPrefixSuffixFormat.Suffix,
+                TrueMemberName          = "Yes",
+                FalseMemberName         = "No",
+                DateMemberNames         = EssDateMemberNames.DayFirst,
+                NumericRangesRepresent  = EssNumericRanges.LowerBoundInclusive,
+                CalcDimensionName       = "Calculations",
+                CalcSumMember           = "Total",
+                CalcCountMember         = "Number",
+                CalcMinimumMember       = "Lowest",
+                CalcMaximumMember       = "Highest",
+                CalcAverageMember       = "Mean"
+            }, TestContext.Current.CancellationToken);
+
+            var request = stub.Requests.Last();
+
+            Assert.Equal($"PATCH {_root}/databases/Basic/settings/outline HTTP/1.1", RequestLine(request));
+            AssertPatch(request,
+                (@"/general/caseSensitiveMembers",      true),
+                (@"/general/dateFormat",                "mon dd yyyy"),
+                (@"/general/autoConfigure",             false),
+                (@"/attributes/prefixSuffixValue",      "Dimension"),
+                (@"/attributes/prefixSuffixSeparator",  "Pipe"),
+                (@"/attributes/prefixSuffixFormat",     "Suffix"),
+                (@"/attributes/trueMemberName",         "Yes"),
+                (@"/attributes/falseMemberName",        "No"),
+                (@"/attributes/dateMemberNames",        "Day First (dd-mm-yyyy)"),
+                (@"/attributes/numericRangesRepresent", "Lower bound inclusive"),
+                (@"/attributes/calcDimensionName",      "Calculations"),
+                (@"/attributes/calcSumMember",          "Total"),
+                (@"/attributes/calcCountMember",        "Number"),
+                (@"/attributes/calcMinimumMember",      "Lowest"),
+                (@"/attributes/calcMaximumMember",      "Highest"),
+                (@"/attributes/calcAverageMember",      "Mean"));
+        }
+
+        [Fact(DisplayName = "SettingsUpdateTests - UpdateSettingsAsync_OfAnApplication_SendsEverySettingAsAReplace_ToTheApplicationsSettings")]
+        public async Task UpdateSettingsAsync_OfAnApplication_SendsEverySettingAsAReplace_ToTheApplicationsSettings()
         {
             using var stub = Stub();
 
             var application = await GetApplicationAsync(stub);
 
-            // A dictionary is the usual way to give changes, and it keeps what it was given.
-            await application.UpdateSettingsAsync(new Dictionary<string, object>
+            await application.UpdateSettingsAsync(new EssApplicationSettingsChanges
             {
-                ["/general/logLevelAsString"]  = "INFO",
-                ["/security/allowUpdates"]     = false,
-                ["/general/timeoutOnDataBlockLocks"] = 90
+                Description                      = "A description",
+                LogLevel                         = EssApplicationLogLevel.Info,
+                TimeoutOnDataBlockLocks          = 90,
+                MaxAttachmentFileSizeInKbs       = 7,
+                AllowUsersToStartApplication     = false,
+                StartApplicationWhenServerStarts = true,
+                AllowCommands                    = false,
+                AllowConnects                    = true,
+                AllowUpdates                     = false
             }, TestContext.Current.CancellationToken);
 
             var request = stub.Requests.Last();
 
             Assert.Equal($"PATCH {_root}/settings HTTP/1.1", RequestLine(request));
             AssertPatch(request,
-                (@"/general/logLevelAsString",       JToken.FromObject("INFO")),
-                (@"/security/allowUpdates",          JToken.FromObject(false)),
-                (@"/general/timeoutOnDataBlockLocks", JToken.FromObject(90)));
+                (@"/general/description",                      "A description"),
+                (@"/general/logLevelAsString",                 "INFO"),
+                (@"/general/timeoutOnDataBlockLocks",          90),
+                (@"/general/maxAttachmentFileSizeInKbs",       7),
+                (@"/startup/allowUsersToStartApplication",     false),
+                (@"/startup/startApplicationWhenServerStarts", true),
+                (@"/security/allowCommands",                   false),
+                (@"/security/allowConnects",                   true),
+                (@"/security/allowUpdates",                    false));
         }
 
-        [Fact(DisplayName = "SettingsUpdateTests - AChangeToTheSameSettingTwice_IsSentTwice_AsTheServerTakesTheLaterOne")]
-        public async Task AChangeToTheSameSettingTwice_IsSentTwice_AsTheServerTakesTheLaterOne()
+        [Fact(DisplayName = "SettingsUpdateTests - EveryValueOfEveryFixedSet_IsSentAsTheServerSpellsIt")]
+        public async Task EveryValueOfEveryFixedSet_IsSentAsTheServerSpellsIt()
         {
             using var stub = Stub();
 
-            await (await GetCubeAsync(stub, "Basic")).UpdateSettingsAsync(new[] { Change("/general/description", "a"), Change("/general/description", "b") }, TestContext.Current.CancellationToken);
+            var cube        = await GetCubeAsync(stub, "Basic");
+            var application = await GetApplicationAsync(stub);
+            var ct          = TestContext.Current.CancellationToken;
 
-            AssertPatch(stub.Requests.Last(), (@"/general/description", JToken.FromObject("a")), (@"/general/description", JToken.FromObject("b")));
+            // Naming both of the settings that the outline update would otherwise read leaves one request, with the value last.
+            async Task AssertOutlineAsync( EssOutlineSettingsChanges changes, string path, string spelling )
+            {
+                changes.CaseSensitiveMembers = true;
+                changes.AutoConfigure        = false;
+
+                await cube.UpdateOutlineSettingsAsync(changes, ct);
+
+                AssertPatch(stub.Requests.Last(), (@"/general/caseSensitiveMembers", true), (@"/general/autoConfigure", false), (path, spelling));
+            }
+
+            foreach ( var (value, spelling) in Spelled<EssPrefixSuffixValue>("None", "Parent", "Grandparent and parent", "All ancestors", "Dimension") )
+                await AssertOutlineAsync(new EssOutlineSettingsChanges { PrefixSuffixValue = value }, @"/attributes/prefixSuffixValue", spelling);
+
+            foreach ( var (value, spelling) in Spelled<EssPrefixSuffixSeparator>("Underscore", "Pipe", "Caret") )
+                await AssertOutlineAsync(new EssOutlineSettingsChanges { PrefixSuffixSeparator = value }, @"/attributes/prefixSuffixSeparator", spelling);
+
+            foreach ( var (value, spelling) in Spelled<EssPrefixSuffixFormat>("Prefix", "Suffix") )
+                await AssertOutlineAsync(new EssOutlineSettingsChanges { PrefixSuffixFormat = value }, @"/attributes/prefixSuffixFormat", spelling);
+
+            foreach ( var (value, spelling) in Spelled<EssDateMemberNames>("Month First (mm-dd-yyyy)", "Day First (dd-mm-yyyy)") )
+                await AssertOutlineAsync(new EssOutlineSettingsChanges { DateMemberNames = value }, @"/attributes/dateMemberNames", spelling);
+
+            foreach ( var (value, spelling) in Spelled<EssNumericRanges>("Upper bound inclusive", "Lower bound inclusive") )
+                await AssertOutlineAsync(new EssOutlineSettingsChanges { NumericRangesRepresent = value }, @"/attributes/numericRangesRepresent", spelling);
+
+            foreach ( var (value, spelling) in Spelled<EssApplicationLogLevel>("ERROR", "WARN", "INFO", "DEBUG") )
+            {
+                await application.UpdateSettingsAsync(new EssApplicationSettingsChanges { LogLevel = value }, ct);
+
+                AssertPatch(stub.Requests.Last(), (@"/general/logLevelAsString", spelling));
+            }
         }
 
-        [Fact(DisplayName = "SettingsUpdateTests - AValueOfAnyJsonType_IsSentAsItIs")]
-        public async Task AValueOfAnyJsonType_IsSentAsItIs()
+        [Fact(DisplayName = "SettingsUpdateTests - AValueThatIsFalseZeroOrEmpty_IsSet_AndIsSent")]
+        public async Task AValueThatIsFalseZeroOrEmpty_IsSet_AndIsSent()
         {
             using var stub = Stub();
 
-            await (await GetCubeAsync(stub, "Basic")).UpdateSettingsAsync(new[] { Change("/a/string", ""), Change("/a/zero", 0), Change("/a/false", false), Change("/a/long", 5_000_000_000L), Change("/a/double", 2.5) }, TestContext.Current.CancellationToken);
+            // A description is cleared by an empty string.
+            await (await GetCubeAsync(stub, "Basic")).UpdateSettingsAsync(new EssCubeSettingsChanges { Description = "", QueryTracking = false, CommitRows = 0 }, TestContext.Current.CancellationToken);
 
-            AssertPatch(stub.Requests.Last(),
-                (@"/a/string", JToken.FromObject("")),
-                (@"/a/zero",   JToken.FromObject(0)),
-                (@"/a/false",  JToken.FromObject(false)),
-                (@"/a/long",   JToken.FromObject(5_000_000_000L)),
-                (@"/a/double", JToken.FromObject(2.5)));
+            AssertPatch(stub.Requests.Last(), (@"/general/description", ""), (@"/general/queryTracking", false), (@"/transactions/commitRows", 0));
         }
 
         [Fact(DisplayName = "SettingsUpdateTests - ASettingTheServerRefuses_ThrowsWithTheServersMessage_ForEveryUpdate")]
@@ -108,11 +221,10 @@ namespace EssSharp.Test.Library
             var cube        = await GetCubeAsync(stub, "Basic");
             var application = await GetApplicationAsync(stub);
             var ct          = TestContext.Current.CancellationToken;
-            var changes     = new[] { Change("/general/queryTracking", true) };
 
-            var settings = await Assert.ThrowsAsync<Exception>(() => cube.UpdateSettingsAsync(changes, ct));
-            var outline  = await Assert.ThrowsAsync<Exception>(() => cube.UpdateOutlineSettingsAsync(changes, ct));
-            var app      = await Assert.ThrowsAsync<Exception>(() => application.UpdateSettingsAsync(changes, ct));
+            var settings = await Assert.ThrowsAsync<Exception>(() => cube.UpdateSettingsAsync(new EssCubeSettingsChanges { QueryTracking = true }, ct));
+            var outline  = await Assert.ThrowsAsync<Exception>(() => cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CalcSumMember = "Total" }, ct));
+            var app      = await Assert.ThrowsAsync<Exception>(() => application.UpdateSettingsAsync(new EssApplicationSettingsChanges { AllowUpdates = true }, ct));
 
             Assert.StartsWith(@"Unable to update the settings of cube ""Basic"". The request failed with status code 400 (BadRequest). ", settings.Message);
             Assert.StartsWith(@"Unable to update the outline settings of cube ""Basic"". The request failed with status code 400 (BadRequest). ", outline.Message);
@@ -132,20 +244,10 @@ namespace EssSharp.Test.Library
         {
             using var stub = Stub(refuse: line => line.StartsWith("PATCH ") ? (HttpStatusCode.InternalServerError, "Request failed.") : null);
 
-            var exception = await Assert.ThrowsAsync<Exception>(async () => await (await GetCubeAsync(stub, "Basic")).UpdateSettingsAsync(new[] { Change("/general/description", "x") }, TestContext.Current.CancellationToken));
+            var exception = await Assert.ThrowsAsync<Exception>(async () => await (await GetCubeAsync(stub, "Basic")).UpdateSettingsAsync(new EssCubeSettingsChanges { Description = "x" }, TestContext.Current.CancellationToken));
 
             Assert.StartsWith(@"Unable to update the settings of cube ""Basic"".", exception.Message);
             Assert.Contains("500", exception.Message);
-        }
-
-        [Fact(DisplayName = "SettingsUpdateTests - APath_IsSentAsItIs_WithoutTrimmingIt_AsTheServerKnowsPathsByTheirExactSpelling")]
-        public async Task APath_IsSentAsItIs_WithoutTrimmingIt_AsTheServerKnowsPathsByTheirExactSpelling()
-        {
-            using var stub = Stub();
-
-            await (await GetCubeAsync(stub, "Basic")).UpdateSettingsAsync(new[] { Change(" /general/description ", "x") }, TestContext.Current.CancellationToken);
-
-            AssertPatch(stub.Requests.Last(), (@" /general/description ", JToken.FromObject("x")));
         }
 
         #endregion
@@ -161,8 +263,8 @@ namespace EssSharp.Test.Library
             {
                 var requests = stub.Requests.Count;
 
-                var empty = await Assert.ThrowsAsync<ArgumentException>(() => update.Call(Array.Empty<KeyValuePair<string, object>>(), TestContext.Current.CancellationToken));
-                var none  = await Assert.ThrowsAsync<ArgumentNullException>(() => update.Call(null, TestContext.Current.CancellationToken));
+                var empty = await Assert.ThrowsAsync<ArgumentException>(() => update.Empty(TestContext.Current.CancellationToken));
+                var none  = await Assert.ThrowsAsync<ArgumentNullException>(() => update.Null(TestContext.Current.CancellationToken));
 
                 Assert.Equal("changes", empty.ParamName);
                 Assert.Contains("At least one change is required", empty.Message);
@@ -172,55 +274,24 @@ namespace EssSharp.Test.Library
             }
         }
 
-        [Theory(DisplayName = "SettingsUpdateTests - EveryUpdate_GivenAnEmptyPath_Throws_AndAsksTheServerNothing")]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("  ")]
-        [InlineData("\t")]
-        public async Task EveryUpdate_GivenAnEmptyPath_Throws_AndAsksTheServerNothing( string path )
+        [Fact(DisplayName = "SettingsUpdateTests - AValueThatItsTypeDoesNotName_Throws_AndAsksTheServerNothing")]
+        public async Task AValueThatItsTypeDoesNotName_Throws_AndAsksTheServerNothing()
         {
             using var stub = Stub();
 
-            foreach ( var update in AllUpdates(await GetCubeAsync(stub, "Basic"), await GetApplicationAsync(stub)) )
-            {
-                var requests = stub.Requests.Count;
+            var cube        = await GetCubeAsync(stub, "Basic");
+            var application = await GetApplicationAsync(stub);
+            var requests    = stub.Requests.Count;
+            var ct          = TestContext.Current.CancellationToken;
 
-                // A path that is wrong is the server's to refuse, but the server answers a change that has no path with a status of 500 and nothing else.
-                var exception = await Assert.ThrowsAsync<ArgumentException>(() => update.Call(new[] { Change("/general/description", "x"), Change(path, "y") }, TestContext.Current.CancellationToken));
+            var outline = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { PrefixSuffixValue = (EssPrefixSuffixValue)99 }, ct));
+            var app     = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => application.UpdateSettingsAsync(new EssApplicationSettingsChanges { LogLevel = (EssApplicationLogLevel)99 }, ct));
 
-                Assert.Equal("changes", exception.ParamName);
-                Assert.Contains("A path is required", exception.Message);
-                Assert.Equal(requests, stub.Requests.Count);
-            }
-        }
-
-        [Fact(DisplayName = "SettingsUpdateTests - EveryUpdate_GivenANullValue_Throws_WithThePath_AndAsksTheServerNothing")]
-        public async Task EveryUpdate_GivenANullValue_Throws_WithThePath_AndAsksTheServerNothing()
-        {
-            using var stub = Stub();
-
-            foreach ( var update in AllUpdates(await GetCubeAsync(stub, "Basic"), await GetApplicationAsync(stub)) )
-            {
-                var requests = stub.Requests.Count;
-
-                // The server answers a change that has no value as one it has made, and makes none.
-                var exception = await Assert.ThrowsAsync<ArgumentException>(() => update.Call(new[] { Change("/general/description", "x"), Change("/general/queryTracking", null) }, TestContext.Current.CancellationToken));
-
-                Assert.Equal("changes", exception.ParamName);
-                Assert.Contains(@"A value is required to change the setting ""/general/queryTracking""", exception.Message);
-                Assert.Equal(requests, stub.Requests.Count);
-            }
-        }
-
-        [Fact(DisplayName = "SettingsUpdateTests - AnEmptyStringValue_IsAValue_AndIsSent")]
-        public async Task AnEmptyStringValue_IsAValue_AndIsSent()
-        {
-            using var stub = Stub();
-
-            // A description is cleared by an empty string.
-            await (await GetApplicationAsync(stub)).UpdateSettingsAsync(new[] { Change("/general/description", "") }, TestContext.Current.CancellationToken);
-
-            AssertPatch(stub.Requests.Last(), (@"/general/description", JToken.FromObject("")));
+            Assert.Equal("changes", outline.ParamName);
+            Assert.Contains("is not a value of EssPrefixSuffixValue", outline.Message);
+            Assert.Equal("changes", app.ParamName);
+            Assert.Contains("is not a value of EssApplicationLogLevel", app.Message);
+            Assert.Equal(requests, stub.Requests.Count);
         }
 
         #endregion
@@ -235,7 +306,7 @@ namespace EssSharp.Test.Library
             var cube     = await GetCubeAsync(stub, "Basic");
             var requests = stub.Requests.Count;
 
-            await cube.UpdateOutlineSettingsAsync(new[] { Change("/attributes/calcSumMember", "Total") }, TestContext.Current.CancellationToken);
+            await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CalcSumMember = "Total" }, TestContext.Current.CancellationToken);
 
             // The outline is read, and then updated with its own values for the two settings the server would turn off.
             var lines = stub.Requests.Skip(requests).Select(RequestLine).ToList();
@@ -252,7 +323,7 @@ namespace EssSharp.Test.Library
         {
             using var stub = Stub();
 
-            await (await GetCubeAsync(stub, "Basic")).UpdateOutlineSettingsAsync(new[] { Change("/general/caseSensitiveMembers", false) }, TestContext.Current.CancellationToken);
+            await (await GetCubeAsync(stub, "Basic")).UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CaseSensitiveMembers = false }, TestContext.Current.CancellationToken);
 
             // The outline is case sensitive, and the caller turns that off, which is what is sent, once.
             AssertPatch(stub.Requests.Last(),
@@ -265,7 +336,7 @@ namespace EssSharp.Test.Library
         {
             using var stub = Stub();
 
-            await (await GetCubeAsync(stub, "Basic")).UpdateOutlineSettingsAsync(new[] { Change("/general/autoConfigure", true) }, TestContext.Current.CancellationToken);
+            await (await GetCubeAsync(stub, "Basic")).UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { AutoConfigure = true }, TestContext.Current.CancellationToken);
 
             AssertPatch(stub.Requests.Last(),
                 (@"/general/autoConfigure",        JToken.FromObject(true)),
@@ -280,14 +351,14 @@ namespace EssSharp.Test.Library
             var cube     = await GetCubeAsync(stub, "Basic");
             var requests = stub.Requests.Count;
 
-            await cube.UpdateOutlineSettingsAsync(new[] { Change("/general/autoConfigure", true), Change("/general/dateFormat", "mon dd yyyy"), Change("/general/caseSensitiveMembers", false) }, TestContext.Current.CancellationToken);
+            await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { AutoConfigure = true, DateFormat = "mon dd yyyy", CaseSensitiveMembers = false }, TestContext.Current.CancellationToken);
 
             Assert.Equal(requests + 1, stub.Requests.Count);
             Assert.StartsWith("PATCH ", RequestLine(stub.Requests.Last()));
             AssertPatch(stub.Requests.Last(),
-                (@"/general/autoConfigure",        JToken.FromObject(true)),
-                (@"/general/dateFormat",           JToken.FromObject("mon dd yyyy")),
-                (@"/general/caseSensitiveMembers", JToken.FromObject(false)));
+                (@"/general/caseSensitiveMembers", false),
+                (@"/general/dateFormat",           "mon dd yyyy"),
+                (@"/general/autoConfigure",        true));
         }
 
         [Fact(DisplayName = "SettingsUpdateTests - UpdateOutlineSettingsAsync_OfAnAggregateStorageCube_DoesNotGiveTheConfiguration_TheServerRefusesToChange")]
@@ -295,7 +366,7 @@ namespace EssSharp.Test.Library
         {
             using var stub = Stub();
 
-            await (await GetCubeAsync(stub, "Aso")).UpdateOutlineSettingsAsync(new[] { Change("/attributes/calcSumMember", "Total") }, TestContext.Current.CancellationToken);
+            await (await GetCubeAsync(stub, "Aso")).UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CalcSumMember = "Total" }, TestContext.Current.CancellationToken);
 
             AssertPatch(stub.Requests.Last(),
                 (@"/attributes/calcSumMember",     JToken.FromObject("Total")),
@@ -314,7 +385,7 @@ namespace EssSharp.Test.Library
             using var stub = Stub(refuse: line => line.StartsWith("GET ") && line.Contains("/databases/Basic/settings/outline ")
                 ? (HttpStatusCode.OK, new JObject { ["general"] = new JObject { ["caseSensitiveMembers"] = false, ["outlineType"] = outlineType, ["autoConfigure"] = true } }.ToString()) : null);
 
-            await (await GetCubeAsync(stub, "Basic")).UpdateOutlineSettingsAsync(new[] { Change("/attributes/calcSumMember", "Total") }, TestContext.Current.CancellationToken);
+            await (await GetCubeAsync(stub, "Basic")).UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CalcSumMember = "Total" }, TestContext.Current.CancellationToken);
 
             var expected = new List<(string, JToken)> { (@"/attributes/calcSumMember", JToken.FromObject("Total")), (@"/general/caseSensitiveMembers", JToken.FromObject(false)) };
 
@@ -329,7 +400,7 @@ namespace EssSharp.Test.Library
         {
             using var stub = Stub(refuse: line => line.StartsWith("GET ") && line.Contains("/settings/outline ") ? (HttpStatusCode.BadRequest, @"{""errorMessage"":""Database \""Basic\"" does not exist.""}") : null);
 
-            var exception = await Assert.ThrowsAsync<Exception>(async () => await (await GetCubeAsync(stub, "Basic")).UpdateOutlineSettingsAsync(new[] { Change("/attributes/calcSumMember", "Total") }, TestContext.Current.CancellationToken));
+            var exception = await Assert.ThrowsAsync<Exception>(async () => await (await GetCubeAsync(stub, "Basic")).UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CalcSumMember = "Total" }, TestContext.Current.CancellationToken));
 
             Assert.StartsWith(@"Unable to update the outline settings of cube ""Basic"". ", exception.Message);
             Assert.Contains(@"Database ""Basic"" does not exist.", exception.Message);
@@ -341,7 +412,7 @@ namespace EssSharp.Test.Library
         {
             using var stub = Stub(refuse: line => line.StartsWith("GET ") && line.Contains("/settings/outline ") ? (HttpStatusCode.OK, "{}") : null);
 
-            var exception = await Assert.ThrowsAsync<Exception>(async () => await (await GetCubeAsync(stub, "Basic")).UpdateOutlineSettingsAsync(new[] { Change("/attributes/calcSumMember", "Total") }, TestContext.Current.CancellationToken));
+            var exception = await Assert.ThrowsAsync<Exception>(async () => await (await GetCubeAsync(stub, "Basic")).UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CalcSumMember = "Total" }, TestContext.Current.CancellationToken));
 
             Assert.Equal(@"Unable to update the outline settings of cube ""Basic"". The server returned no general outline settings.", exception.Message);
             Assert.DoesNotContain(stub.Requests, request => request.StartsWith("PATCH "));
@@ -352,25 +423,12 @@ namespace EssSharp.Test.Library
         {
             using var stub = Stub();
 
-            var changes = new List<KeyValuePair<string, object>> { Change("/attributes/calcSumMember", "Total") };
+            var changes = new EssOutlineSettingsChanges { CalcSumMember = "Total" };
 
             await (await GetCubeAsync(stub, "Basic")).UpdateOutlineSettingsAsync(changes, TestContext.Current.CancellationToken);
 
-            Assert.Single(changes);
-        }
-
-        [Fact(DisplayName = "SettingsUpdateTests - UpdateOutlineSettingsAsync_GivenAPathInAnotherCase_DoesNotTakeItForTheCaseSensitivity_AsTheServerKnowsPathsByTheirExactSpelling")]
-        public async Task UpdateOutlineSettingsAsync_GivenAPathInAnotherCase_DoesNotTakeItForTheCaseSensitivity_AsTheServerKnowsPathsByTheirExactSpelling()
-        {
-            using var stub = Stub();
-
-            await (await GetCubeAsync(stub, "Basic")).UpdateOutlineSettingsAsync(new[] { Change("/general/CaseSensitiveMembers", false) }, TestContext.Current.CancellationToken);
-
-            // The server refuses the path it does not know, and the case sensitivity that the outline has is given as it is for any other change.
-            AssertPatch(stub.Requests.Last(),
-                (@"/general/CaseSensitiveMembers", JToken.FromObject(false)),
-                (@"/general/caseSensitiveMembers", JToken.FromObject(true)),
-                (@"/general/autoConfigure",        JToken.FromObject(false)));
+            Assert.Null(changes.CaseSensitiveMembers);
+            Assert.Null(changes.AutoConfigure);
         }
 
         #endregion
@@ -533,15 +591,17 @@ namespace EssSharp.Test.Library
             var cube        = await GetCubeAsync(stub, "Aso");
             var application = await GetApplicationAsync(stub);
             var requests    = stub.Requests.Count;
-            var changes     = new[] { Change("/general/description", "x") };
+            var changes     = new EssCubeSettingsChanges { Description = "x" };
+            var outline     = new EssOutlineSettingsChanges { CalcSumMember = "Total" };
+            var other       = new EssApplicationSettingsChanges { Description = "x" };
 
             using var cancelled = new CancellationTokenSource();
 
             cancelled.Cancel();
 
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.UpdateSettingsAsync(changes, cancelled.Token));
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.UpdateOutlineSettingsAsync(changes, cancelled.Token));
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => application.UpdateSettingsAsync(changes, cancelled.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.UpdateOutlineSettingsAsync(outline, cancelled.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => application.UpdateSettingsAsync(other, cancelled.Token));
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.ExportQueryTrackingAsync("tracking.txt", cancelled.Token));
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.ImportQueryTrackingAsync("tracking.txt", cancelled.Token));
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.SetActiveAliasAsync("Default", cancelled.Token));
@@ -565,7 +625,7 @@ namespace EssSharp.Test.Library
 
             var cube = await GetCubeAsync(stub, "Basic");
 
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.UpdateOutlineSettingsAsync(new[] { Change("/attributes/calcSumMember", "Total") }, cancelled.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CalcSumMember = "Total" }, cancelled.Token));
 
             Assert.DoesNotContain(stub.Requests, request => request.StartsWith("PATCH "));
         }
@@ -587,7 +647,7 @@ namespace EssSharp.Test.Library
             });
 
             var cube    = await GetCubeAsync(stub, "Basic");
-            var changes = namesBoth ? new[] { Change("/general/caseSensitiveMembers", true), Change("/general/autoConfigure", false) } : new[] { Change("/attributes/calcSumMember", "Total") };
+            var changes = namesBoth ? new EssOutlineSettingsChanges { CaseSensitiveMembers = true, AutoConfigure = false } : new EssOutlineSettingsChanges { CalcSumMember = "Total" };
 
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cube.UpdateOutlineSettingsAsync(changes, cancelled.Token));
         }
@@ -600,7 +660,7 @@ namespace EssSharp.Test.Library
             var cube     = await GetCubeAsync(stub, "Basic");
             var requests = stub.Requests.Count;
 
-            await BlockedContext.RunAsync(() => cube.UpdateOutlineSettings(new[] { Change("/general/caseSensitiveMembers", true), Change("/general/autoConfigure", false) }));
+            await BlockedContext.RunAsync(() => cube.UpdateOutlineSettings(new EssOutlineSettingsChanges { CaseSensitiveMembers = true, AutoConfigure = false }));
 
             Assert.Equal(requests + 1, stub.Requests.Count);
         }
@@ -618,12 +678,12 @@ namespace EssSharp.Test.Library
             // A caller on a window's thread would never be given the thread back for anything awaited without ConfigureAwait(false).
             await BlockedContext.RunAsync(() =>
             {
-                block.UpdateSettings(new[] { Change("/general/description", "x") });
-                block.UpdateOutlineSettings(new[] { Change("/attributes/calcSumMember", "Total") });
+                block.UpdateSettings(new EssCubeSettingsChanges { Description = "x" });
+                block.UpdateOutlineSettings(new EssOutlineSettingsChanges { CalcSumMember = "Total" });
                 aggregate.ExportQueryTracking("tracking.txt");
                 aggregate.ImportQueryTracking("tracking.txt");
                 block.SetActiveAlias("Default");
-                application.UpdateSettings(new[] { Change("/general/description", "x") });
+                application.UpdateSettings(new EssApplicationSettingsChanges { Description = "x" });
             });
 
             // The outline update reads the outline first, and each of the others is one request.
@@ -640,11 +700,9 @@ namespace EssSharp.Test.Library
 
             await BlockedContext.RunAsync(() =>
             {
-                var changes = new[] { Change("/general/description", "x") };
-
-                Assert.Equal(typeof(Exception), Assert.ThrowsAny<Exception>(() => cube.UpdateSettings(changes)).GetType());
-                Assert.Equal(typeof(Exception), Assert.ThrowsAny<Exception>(() => cube.UpdateOutlineSettings(changes)).GetType());
-                Assert.Equal(typeof(Exception), Assert.ThrowsAny<Exception>(() => application.UpdateSettings(changes)).GetType());
+                Assert.Equal(typeof(Exception), Assert.ThrowsAny<Exception>(() => cube.UpdateSettings(new EssCubeSettingsChanges { Description = "x" })).GetType());
+                Assert.Equal(typeof(Exception), Assert.ThrowsAny<Exception>(() => cube.UpdateOutlineSettings(new EssOutlineSettingsChanges { CalcSumMember = "x" })).GetType());
+                Assert.Equal(typeof(Exception), Assert.ThrowsAny<Exception>(() => application.UpdateSettings(new EssApplicationSettingsChanges { Description = "x" })).GetType());
                 Assert.Equal(typeof(Exception), Assert.ThrowsAny<Exception>(() => cube.ExportQueryTracking("tracking.txt")).GetType());
                 Assert.Equal(typeof(Exception), Assert.ThrowsAny<Exception>(() => cube.ImportQueryTracking("tracking.txt")).GetType());
                 Assert.Equal(typeof(Exception), Assert.ThrowsAny<Exception>(() => cube.SetActiveAlias("Default")).GetType());
@@ -662,8 +720,8 @@ namespace EssSharp.Test.Library
             await BlockedContext.RunAsync(() =>
             {
                 Assert.Throws<ArgumentNullException>(() => cube.UpdateSettings(null));
-                Assert.Throws<ArgumentException>(() => cube.UpdateOutlineSettings(Array.Empty<KeyValuePair<string, object>>()));
-                Assert.Throws<ArgumentException>(() => application.UpdateSettings(new[] { Change(" ", "x") }));
+                Assert.Throws<ArgumentException>(() => cube.UpdateOutlineSettings(new EssOutlineSettingsChanges()));
+                Assert.Throws<ArgumentException>(() => application.UpdateSettings(new EssApplicationSettingsChanges()));
                 Assert.Throws<ArgumentException>(() => cube.ExportQueryTracking("a/b"));
                 Assert.Throws<ArgumentException>(() => cube.ImportQueryTracking(""));
                 Assert.Throws<ArgumentException>(() => cube.SetActiveAlias(" "));
@@ -675,11 +733,17 @@ namespace EssSharp.Test.Library
         #region Helpers
 
         /// <summary>
-        /// Gives a change of a setting.
+        /// Pairs each value of a type with how the server spells it, and asserts that there is a spelling for each value.
         /// </summary>
-        /// <param name="path">The path of the setting.</param>
-        /// <param name="value">The new value.</param>
-        private static KeyValuePair<string, object> Change( string path, object value ) => new KeyValuePair<string, object>(path, value);
+        /// <param name="spellings">The spellings, in the order of the values.</param>
+        private static IEnumerable<(T Value, string Spelling)> Spelled<T>( params string[] spellings ) where T : struct, Enum
+        {
+            var values = Enum.GetValues<T>();
+
+            Assert.Equal(spellings.Length, values.Length);
+
+            return values.Zip(spellings);
+        }
 
         /// <summary>
         /// Gets the application Sample from the stub.
@@ -731,15 +795,16 @@ namespace EssSharp.Test.Library
         }
 
         /// <summary>
-        /// Returns a call of each update of settings, which is a cube's, a cube's outline's and an application's.
+        /// Returns the calls of each update of settings, which is a cube's, a cube's outline's and an application's: one with changes that set
+        /// nothing, and one with none.
         /// </summary>
         /// <param name="cube">The cube.</param>
         /// <param name="application">The application.</param>
-        private static IEnumerable<(string Name, Func<IEnumerable<KeyValuePair<string, object>>, CancellationToken, Task> Call)> AllUpdates( IEssCube cube, IEssApplication application )
+        private static IEnumerable<(Func<CancellationToken, Task> Empty, Func<CancellationToken, Task> Null)> AllUpdates( IEssCube cube, IEssApplication application )
         {
-            yield return ("cube",    (changes, ct) => cube.UpdateSettingsAsync(changes, ct));
-            yield return ("outline", (changes, ct) => cube.UpdateOutlineSettingsAsync(changes, ct));
-            yield return ("application", (changes, ct) => application.UpdateSettingsAsync(changes, ct));
+            yield return (ct => cube.UpdateSettingsAsync(new EssCubeSettingsChanges(), ct), ct => cube.UpdateSettingsAsync(null, ct));
+            yield return (ct => cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges(), ct), ct => cube.UpdateOutlineSettingsAsync(null, ct));
+            yield return (ct => application.UpdateSettingsAsync(new EssApplicationSettingsChanges(), ct), ct => application.UpdateSettingsAsync(null, ct));
         }
 
         /// <summary>

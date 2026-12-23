@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -104,8 +103,8 @@ namespace EssSharp.Integration
             Assert.NotNull(await application.GetSecuritySettingsAsync(Token));
             Assert.NotNull(await application.GetStatisticsAsync(Token));
 
-            await RefusedAsync(Reader, "update the settings of the cube", () => cube.UpdateSettingsAsync(Describe("Reader"), Token));
-            await RefusedAsync(Reader, "update the settings of the application", () => application.UpdateSettingsAsync(Describe("Reader"), Token));
+            await RefusedAsync(Reader, "update the settings of the cube", () => cube.UpdateSettingsAsync(new EssCubeSettingsChanges { Description = "Reader" }, Token));
+            await RefusedAsync(Reader, "update the settings of the application", () => application.UpdateSettingsAsync(new EssApplicationSettingsChanges { Description = "Reader" }, Token));
 
             // What the user holds is what the server holds, which the refusals did not change.
             Assert.NotEqual("Reader", (await cube.GetSettingsAsync(Token)).General.Description);
@@ -114,7 +113,7 @@ namespace EssSharp.Integration
             // An update of the outline is not refused: the server answers it as if it had been made, and does not make it, so nothing but a read tells.
             Assert.False((await cube.GetOutlineSettingsAsync(Token)).CaseSensitiveMembers);
 
-            await cube.UpdateOutlineSettingsAsync(new[] { new KeyValuePair<string, object>("/general/caseSensitiveMembers", true) }, Token);
+            await cube.UpdateOutlineSettingsAsync(new EssOutlineSettingsChanges { CaseSensitiveMembers = true }, Token);
 
             Assert.False((await cube.GetOutlineSettingsAsync(Token)).CaseSensitiveMembers);
         }
@@ -128,11 +127,11 @@ namespace EssSharp.Integration
             var (application, cube) = await OpenAsync(server);
 
             // The settings of the cube are theirs.
-            await cube.UpdateSettingsAsync(Describe("Cube manager"), Token);
+            await cube.UpdateSettingsAsync(new EssCubeSettingsChanges { Description = "Cube manager" }, Token);
             Assert.Equal("Cube manager", (await cube.GetSettingsAsync(Token)).General.Description);
 
             // The settings of the application are not.
-            await RefusedAsync(CubeManager, "update the settings of the application", () => application.UpdateSettingsAsync(Describe("Cube manager"), Token));
+            await RefusedAsync(CubeManager, "update the settings of the application", () => application.UpdateSettingsAsync(new EssApplicationSettingsChanges { Description = "Cube manager" }, Token));
 
             Assert.NotEqual("Cube manager", (await application.GetSettingsAsync(Token)).General.Description);
         }
@@ -146,20 +145,13 @@ namespace EssSharp.Integration
             var (application, cube) = await OpenAsync(server);
 
             // The settings of the application are theirs.
-            await application.UpdateSettingsAsync(Describe("Application manager"), Token);
+            await application.UpdateSettingsAsync(new EssApplicationSettingsChanges { Description = "Application manager" }, Token);
             Assert.Equal("Application manager", (await application.GetSettingsAsync(Token)).General.Description);
         }
 
         #endregion
 
         #region Helpers
-
-        /// <summary>
-        /// Gives the change of the description of a cube or an application that the user makes.
-        /// </summary>
-        /// <param name="description">The description.</param>
-        private static IEnumerable<KeyValuePair<string, object>> Describe( string description ) =>
-            new[] { new KeyValuePair<string, object>("/general/description", description) };
 
         /// <summary>
         /// Asserts that the given action is refused by the server: the member throws, and its message has the server's refusal after it,

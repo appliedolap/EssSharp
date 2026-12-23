@@ -233,35 +233,179 @@ namespace EssSharp
         #region Updates
 
         /// <summary>
-        /// Returns the patch that replaces the value of each setting, in the order given, with the operation that the server does to settings.
+        /// Returns the patch that replaces each setting of a cube that the changes set.
         /// </summary>
-        /// <param name="changes">The path of each setting, and its new value.</param>
+        /// <param name="changes">The changes.</param>
         /// <exception cref="ArgumentNullException">The changes are null.</exception>
-        /// <exception cref="ArgumentException">There are no changes, a path is empty or blank, or a value is null.</exception>
-        internal static List<PatchElement> ToPatch( this IEnumerable<KeyValuePair<string, object>> changes )
+        /// <exception cref="ArgumentException">The changes set nothing.</exception>
+        internal static List<PatchElement> ToPatch( this EssCubeSettingsChanges changes )
         {
             if ( changes is null )
                 throw new ArgumentNullException(nameof(changes), "Changes are required to update settings.");
 
-            var patch = new List<PatchElement>();
+            return ToPatch(
+                ("/general/description",                        changes.Description),
+                ("/general/queryTracking",                      changes.QueryTracking),
+                ("/startup/allowUsersToStartDatabase",          changes.AllowUsersToStartCube),
+                ("/startup/startDatabaseWhenApplicationStarts", changes.StartCubeWhenApplicationStarts),
+                ("/calculation/aggregateMissingValues",         changes.AggregateMissingValues),
+                ("/calculation/createBlocksOnEquations",        changes.CreateBlocksOnEquations),
+                ("/calculation/twoPassCalculation",             changes.TwoPassCalculation),
+                ("/buffers/dataRetrievalBufferSize",            changes.DataRetrievalBufferSize),
+                ("/buffers/dataRetrievalSortBufferSize",        changes.DataRetrievalSortBufferSize),
+                ("/caches/indexCacheSetting",                   changes.IndexCacheSetting),
+                ("/caches/dataFileCacheSetting",                changes.DataFileCacheSetting),
+                ("/transactions/committedAccess",               changes.CommittedAccess),
+                ("/transactions/concurrencyWaitSeconds",        changes.ConcurrencyWaitSeconds),
+                ("/transactions/concurrencyPreImageAccess",     changes.ConcurrencyPreImageAccess),
+                ("/transactions/commitBlocks",                  changes.CommitBlocks),
+                ("/transactions/commitRows",                    changes.CommitRows));
+        }
 
-            foreach ( var change in changes )
-            {
-                if ( string.IsNullOrWhiteSpace(change.Key) )
-                    throw new ArgumentException("A path is required to change a setting.", nameof(changes));
+        /// <summary>
+        /// Returns the patch that replaces each setting of a cube's outline that the changes set.
+        /// </summary>
+        /// <param name="changes">The changes.</param>
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="ArgumentException">The changes set nothing.</exception>
+        internal static List<PatchElement> ToPatch( this EssOutlineSettingsChanges changes )
+        {
+            if ( changes is null )
+                throw new ArgumentNullException(nameof(changes), "Changes are required to update settings.");
 
-                // The server takes a change with no value for no change, and answers that it has made it.
-                if ( change.Value is null )
-                    throw new ArgumentException($@"A value is required to change the setting ""{change.Key}"", as the server would take a change with none for no change.", nameof(changes));
+            return ToPatch(
+                ("/general/caseSensitiveMembers",      changes.CaseSensitiveMembers),
+                ("/general/dateFormat",                changes.DateFormat),
+                ("/general/autoConfigure",             changes.AutoConfigure),
+                ("/attributes/prefixSuffixValue",      changes.PrefixSuffixValue?.ToServerValue()),
+                ("/attributes/prefixSuffixSeparator",  changes.PrefixSuffixSeparator?.ToServerValue()),
+                ("/attributes/prefixSuffixFormat",     changes.PrefixSuffixFormat?.ToServerValue()),
+                ("/attributes/trueMemberName",         changes.TrueMemberName),
+                ("/attributes/falseMemberName",        changes.FalseMemberName),
+                ("/attributes/dateMemberNames",        changes.DateMemberNames?.ToServerValue()),
+                ("/attributes/numericRangesRepresent", changes.NumericRangesRepresent?.ToServerValue()),
+                ("/attributes/calcDimensionName",      changes.CalcDimensionName),
+                ("/attributes/calcSumMember",          changes.CalcSumMember),
+                ("/attributes/calcCountMember",        changes.CalcCountMember),
+                ("/attributes/calcMinimumMember",      changes.CalcMinimumMember),
+                ("/attributes/calcMaximumMember",      changes.CalcMaximumMember),
+                ("/attributes/calcAverageMember",      changes.CalcAverageMember));
+        }
 
-                patch.Add(new PatchElement(op: "replace", path: change.Key, value: change.Value));
-            }
+        /// <summary>
+        /// Returns the patch that replaces each setting of an application that the changes set.
+        /// </summary>
+        /// <param name="changes">The changes.</param>
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="ArgumentException">The changes set nothing.</exception>
+        internal static List<PatchElement> ToPatch( this EssApplicationSettingsChanges changes )
+        {
+            if ( changes is null )
+                throw new ArgumentNullException(nameof(changes), "Changes are required to update settings.");
+
+            return ToPatch(
+                ("/general/description",                      changes.Description),
+                ("/general/logLevelAsString",                 changes.LogLevel?.ToServerValue()),
+                ("/general/timeoutOnDataBlockLocks",          changes.TimeoutOnDataBlockLocks),
+                ("/general/maxAttachmentFileSizeInKbs",       changes.MaxAttachmentFileSizeInKbs),
+                ("/startup/allowUsersToStartApplication",     changes.AllowUsersToStartApplication),
+                ("/startup/startApplicationWhenServerStarts", changes.StartApplicationWhenServerStarts),
+                ("/security/allowCommands",                   changes.AllowCommands),
+                ("/security/allowConnects",                   changes.AllowConnects),
+                ("/security/allowUpdates",                    changes.AllowUpdates));
+        }
+
+        /// <summary>
+        /// Returns the patch that replaces the value of each setting that has one, in the order given, with the operation that the server does
+        /// to settings.
+        /// </summary>
+        /// <param name="settings">The path of each setting, and its new value, or null to leave it as it is.</param>
+        /// <exception cref="ArgumentException">No setting has a value.</exception>
+        private static List<PatchElement> ToPatch( params (string Path, object Value)[] settings )
+        {
+            // A change with no value is not sent: the server would take it for no change, and answer that it had made it.
+            var patch = settings.Where(setting => setting.Value is not null)
+                                .Select(setting => new PatchElement(op: "replace", path: setting.Path, value: setting.Value))
+                                .ToList();
 
             if ( patch.Count == 0 )
-                throw new ArgumentException("At least one change is required to update settings.", nameof(changes));
+                throw new ArgumentException("At least one change is required to update settings.", "changes");
 
             return patch;
         }
+
+        /// <summary>
+        /// Returns the value as the server spells it.
+        /// </summary>
+        private static string ToServerValue( this EssApplicationLogLevel value ) => value switch
+        {
+            EssApplicationLogLevel.Error => "ERROR",
+            EssApplicationLogLevel.Warn  => "WARN",
+            EssApplicationLogLevel.Info  => "INFO",
+            EssApplicationLogLevel.Debug => "DEBUG",
+            _                            => throw NotAValue(value)
+        };
+
+        /// <summary>
+        /// Returns the value as the server spells it.
+        /// </summary>
+        private static string ToServerValue( this EssPrefixSuffixValue value ) => value switch
+        {
+            EssPrefixSuffixValue.None                 => "None",
+            EssPrefixSuffixValue.Parent               => "Parent",
+            EssPrefixSuffixValue.GrandparentAndParent => "Grandparent and parent",
+            EssPrefixSuffixValue.AllAncestors         => "All ancestors",
+            EssPrefixSuffixValue.Dimension            => "Dimension",
+            _                                         => throw NotAValue(value)
+        };
+
+        /// <summary>
+        /// Returns the value as the server spells it.
+        /// </summary>
+        private static string ToServerValue( this EssPrefixSuffixSeparator value ) => value switch
+        {
+            EssPrefixSuffixSeparator.Underscore => "Underscore",
+            EssPrefixSuffixSeparator.Pipe       => "Pipe",
+            EssPrefixSuffixSeparator.Caret      => "Caret",
+            _                                   => throw NotAValue(value)
+        };
+
+        /// <summary>
+        /// Returns the value as the server spells it.
+        /// </summary>
+        private static string ToServerValue( this EssPrefixSuffixFormat value ) => value switch
+        {
+            EssPrefixSuffixFormat.Prefix => "Prefix",
+            EssPrefixSuffixFormat.Suffix => "Suffix",
+            _                            => throw NotAValue(value)
+        };
+
+        /// <summary>
+        /// Returns the value as the server spells it.
+        /// </summary>
+        private static string ToServerValue( this EssDateMemberNames value ) => value switch
+        {
+            EssDateMemberNames.MonthFirst => "Month First (mm-dd-yyyy)",
+            EssDateMemberNames.DayFirst   => "Day First (dd-mm-yyyy)",
+            _                             => throw NotAValue(value)
+        };
+
+        /// <summary>
+        /// Returns the value as the server spells it.
+        /// </summary>
+        private static string ToServerValue( this EssNumericRanges value ) => value switch
+        {
+            EssNumericRanges.UpperBoundInclusive => "Upper bound inclusive",
+            EssNumericRanges.LowerBoundInclusive => "Lower bound inclusive",
+            _                                    => throw NotAValue(value)
+        };
+
+        /// <summary>
+        /// Returns the exception for a value that its type does not name, such as a number that was cast to it.
+        /// </summary>
+        /// <param name="value">The value.</param>
+        private static ArgumentOutOfRangeException NotAValue<T>( T value ) where T : struct, Enum =>
+            new ArgumentOutOfRangeException("changes", value, $"{value} is not a value of {typeof(T).Name}.");
 
         #endregion
     }

@@ -1943,10 +1943,10 @@ namespace EssSharp
         public Task StopAsync( CancellationToken cancellationToken = default ) => PerformOperationAsync(CubeAction.Stop, cancellationToken);
 
         /// <inheritdoc />
-        public void UpdateSettings( IEnumerable<KeyValuePair<string, object>> changes ) => UpdateSettingsAsync(changes).GetAwaiter().GetResult();
+        public void UpdateSettings( EssCubeSettingsChanges changes ) => UpdateSettingsAsync(changes).GetAwaiter().GetResult();
 
         /// <inheritdoc />
-        public async Task UpdateSettingsAsync( IEnumerable<KeyValuePair<string, object>> changes, CancellationToken cancellationToken = default )
+        public async Task UpdateSettingsAsync( EssCubeSettingsChanges changes, CancellationToken cancellationToken = default )
         {
             var patch = changes.ToPatch();
 
@@ -1962,10 +1962,10 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
-        public void UpdateOutlineSettings( IEnumerable<KeyValuePair<string, object>> changes ) => UpdateOutlineSettingsAsync(changes).GetAwaiter().GetResult();
+        public void UpdateOutlineSettings( EssOutlineSettingsChanges changes ) => UpdateOutlineSettingsAsync(changes).GetAwaiter().GetResult();
 
         /// <inheritdoc />
-        public async Task UpdateOutlineSettingsAsync( IEnumerable<KeyValuePair<string, object>> changes, CancellationToken cancellationToken = default )
+        public async Task UpdateOutlineSettingsAsync( EssOutlineSettingsChanges changes, CancellationToken cancellationToken = default )
         {
             var patch = changes.ToPatch();
 

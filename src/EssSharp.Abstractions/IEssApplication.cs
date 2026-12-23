@@ -659,67 +659,47 @@ namespace EssSharp
         /// <summary>
         /// Changes settings of the application, such as its description, its log level and what its users may do.
         /// </summary>
-        /// <param name="changes">The settings to change: the path of each setting, and its new value, which is a string, a number or a boolean.</param>
+        /// <param name="changes">The settings to change. A setting that is not set is left as it is.</param>
         /// <exception cref="ArgumentNullException">The changes are null.</exception>
-        /// <exception cref="ArgumentException">There are no changes, a path is empty, or a value is null, which the server would take for no change.</exception>
-        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or for a setting that cannot be changed. The message has the server's message in it.</exception>
+        /// <exception cref="ArgumentException">The changes set nothing, or set a value that its type does not name.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or for a setting that it does not have. The message has the server's message in it.</exception>
         /// <remarks>
-        /// <para>
-        /// A key is the path of a setting as the server names it in its answer: a slash, the name of its group, a slash and the name of the
-        /// setting, such as <c>/general/description</c> or <c>/security/allowUpdates</c>. Each change replaces the value of the setting. The
-        /// server does not do the other operations of a JSON patch (add, remove, test, move and copy).
-        /// </para>
         /// <list type="bullet">
-        /// <item>It changes <c>/general/description</c>, <c>/general/logLevelAsString</c>, <c>/startup/allowUsersToStartApplication</c>,
-        /// <c>/startup/startApplicationWhenServerStarts</c>, <c>/security/allowCommands</c>, <c>/security/allowConnects</c> and
-        /// <c>/security/allowUpdates</c>. Of a block storage application it also changes <c>/general/timeoutOnDataBlockLocks</c> and
-        /// <c>/general/maxAttachmentFileSizeInKbs</c>, which the server refuses for an aggregate storage application.</item>
-        /// <item>It refuses a path that is not one of those with <c>Following settings cannot be edited : /general/pendingCacheSizeLimitInMbs</c>, for a
-        /// setting that cannot be changed or that the application does not have.</item>
+        /// <item>The server refuses a setting that the application does not have, such as the timeout on data block locks for an aggregate storage
+        /// application, with <c>Following settings cannot be edited : /general/timeoutOnDataBlockLocks</c>.</item>
         /// <item>It does not make the changes as one. It makes those it can and then refuses the rest, so an update that throws can have changed
         /// some of its settings.</item>
-        /// <item>It does not refuse a value that it will not take. It answers as if it had made the change, and leaves the setting as it was: of the
-        /// log levels it takes <c>ERROR</c>, <c>WARN</c>, <c>INFO</c> and <c>DEBUG</c>, in any case, and keeps the level it had for another, such as
-        /// <c>WARNING</c>. Read the settings back to see what was changed.</item>
+        /// <item>It does not refuse every value that it will not take. It answers as if it had made the change, and leaves the setting as it was.
+        /// Read the settings back to see what was changed.</item>
         /// <item>After the first update of any setting, the server lists <c>ASODEFAULTCACHESIZE</c> (32) and <c>LOGMESSAGELEVEL</c> (the log
         /// level) among the configurations of the application, which it says are not configured, so that the configurations are no longer
         /// empty for an application that had none.</item>
         /// </list>
         /// </remarks>
-        public void UpdateSettings( IEnumerable<KeyValuePair<string, object>> changes );
+        public void UpdateSettings( EssApplicationSettingsChanges changes );
 
         /// <summary>
         /// Asynchronously changes settings of the application, such as its description, its log level and what its users may do.
         /// </summary>
-        /// <param name="changes">The settings to change: the path of each setting, and its new value, which is a string, a number or a boolean.</param>
+        /// <param name="changes">The settings to change. A setting that is not set is left as it is.</param>
         /// <param name="cancellationToken" />
         /// <exception cref="ArgumentNullException">The changes are null.</exception>
-        /// <exception cref="ArgumentException">There are no changes, a path is empty, or a value is null, which the server would take for no change.</exception>
-        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or for a setting that cannot be changed. The message has the server's message in it.</exception>
+        /// <exception cref="ArgumentException">The changes set nothing, or set a value that its type does not name.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or for a setting that it does not have. The message has the server's message in it.</exception>
         /// <remarks>
-        /// <para>
-        /// A key is the path of a setting as the server names it in its answer: a slash, the name of its group, a slash and the name of the
-        /// setting, such as <c>/general/description</c> or <c>/security/allowUpdates</c>. Each change replaces the value of the setting. The
-        /// server does not do the other operations of a JSON patch (add, remove, test, move and copy).
-        /// </para>
         /// <list type="bullet">
-        /// <item>It changes <c>/general/description</c>, <c>/general/logLevelAsString</c>, <c>/startup/allowUsersToStartApplication</c>,
-        /// <c>/startup/startApplicationWhenServerStarts</c>, <c>/security/allowCommands</c>, <c>/security/allowConnects</c> and
-        /// <c>/security/allowUpdates</c>. Of a block storage application it also changes <c>/general/timeoutOnDataBlockLocks</c> and
-        /// <c>/general/maxAttachmentFileSizeInKbs</c>, which the server refuses for an aggregate storage application.</item>
-        /// <item>It refuses a path that is not one of those with <c>Following settings cannot be edited : /general/pendingCacheSizeLimitInMbs</c>, for a
-        /// setting that cannot be changed or that the application does not have.</item>
+        /// <item>The server refuses a setting that the application does not have, such as the timeout on data block locks for an aggregate storage
+        /// application, with <c>Following settings cannot be edited : /general/timeoutOnDataBlockLocks</c>.</item>
         /// <item>It does not make the changes as one. It makes those it can and then refuses the rest, so an update that throws can have changed
         /// some of its settings.</item>
-        /// <item>It does not refuse a value that it will not take. It answers as if it had made the change, and leaves the setting as it was: of the
-        /// log levels it takes <c>ERROR</c>, <c>WARN</c>, <c>INFO</c> and <c>DEBUG</c>, in any case, and keeps the level it had for another, such as
-        /// <c>WARNING</c>. Read the settings back to see what was changed.</item>
+        /// <item>It does not refuse every value that it will not take. It answers as if it had made the change, and leaves the setting as it was.
+        /// Read the settings back to see what was changed.</item>
         /// <item>After the first update of any setting, the server lists <c>ASODEFAULTCACHESIZE</c> (32) and <c>LOGMESSAGELEVEL</c> (the log
         /// level) among the configurations of the application, which it says are not configured, so that the configurations are no longer
         /// empty for an application that had none.</item>
         /// </list>
         /// </remarks>
-        public Task UpdateSettingsAsync( IEnumerable<KeyValuePair<string, object>> changes, CancellationToken cancellationToken = default );
+        public Task UpdateSettingsAsync( EssApplicationSettingsChanges changes, CancellationToken cancellationToken = default );
 
         #endregion
 

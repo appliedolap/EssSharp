@@ -949,10 +949,10 @@ namespace EssSharp
         public Task StopAsync( CancellationToken cancellationToken = default ) => PerformOperationAsync(ApplicationAction.Stop, cancellationToken);
 
         /// <inheritdoc />
-        public void UpdateSettings( IEnumerable<KeyValuePair<string, object>> changes ) => UpdateSettingsAsync(changes).GetAwaiter().GetResult();
+        public void UpdateSettings( EssApplicationSettingsChanges changes ) => UpdateSettingsAsync(changes).GetAwaiter().GetResult();
 
         /// <inheritdoc />
-        public async Task UpdateSettingsAsync( IEnumerable<KeyValuePair<string, object>> changes, CancellationToken cancellationToken = default )
+        public async Task UpdateSettingsAsync( EssApplicationSettingsChanges changes, CancellationToken cancellationToken = default )
         {
             var patch = changes.ToPatch();
 
