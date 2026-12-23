@@ -369,8 +369,8 @@ namespace EssSharp.Integration
 
                 await Assert.ThrowsAsync<ArgumentException>(() => datasource.QueryStreamAsync(new EssDatasourceQueryInfo(" "), cancellationToken: Token));
 
-                // The datasource of the stack is only read, and is streamed the same way.
-                Assert.Contains("\"Ohio\"", await ReadAsync(await (await server.GetDatasourceAsync("datasource_samplebasic", Token)).QueryStreamAsync(new EssDatasourceQueryInfo("SELECT STATE FROM datasource_samplebasic WHERE STATE = 'Ohio'"), cancellationToken: Token)));
+                // The datasource of the stack is only read, and is streamed the same way. It has the states that have sales, of which the database of the test stack has New York and California.
+                Assert.Contains("\"New York\"", await ReadAsync(await (await server.GetDatasourceAsync("datasource_samplebasic", Token)).QueryStreamAsync(new EssDatasourceQueryInfo("SELECT STATE FROM datasource_samplebasic WHERE STATE = 'New York'"), cancellationToken: Token)));
 
                 await datasource.DeleteAsync(Token);
 
@@ -458,7 +458,7 @@ namespace EssSharp.Integration
 
                     // The datasource of an application is by the name of the application and the datasource, and a datasource of the server by its name.
                     Assert.Contains("\"Ohio\"", await ReadAsync(await queryable.QueryStreamAsync(new EssDatasourceQueryInfo($"SELECT STATE FROM {Application}.{Prefix}db WHERE STATE = 'Ohio'"), cancellationToken: Token)));
-                    Assert.Contains("\"Ohio\"", await ReadAsync(await queryable.QueryStreamAsync(new EssDatasourceQueryInfo("SELECT STATE FROM datasource_samplebasic WHERE STATE = 'Ohio'"), cancellationToken: Token)));
+                    Assert.Contains("\"New York\"", await ReadAsync(await queryable.QueryStreamAsync(new EssDatasourceQueryInfo("SELECT STATE FROM datasource_samplebasic WHERE STATE = 'New York'"), cancellationToken: Token)));
 
                     await queryable.DeleteAsync(Token);
                 }
