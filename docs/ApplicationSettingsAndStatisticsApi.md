@@ -12,7 +12,7 @@ All URIs are relative to */essbase/rest/v1*
 
 <a id="applicationsettingsstatisticsgetsecuritysettings"></a>
 # **ApplicationSettingsStatisticsGetSecuritySettings**
-> AppSecuritySettings ApplicationSettingsStatisticsGetSecuritySettings (string applicationName)
+> AppSettingsList ApplicationSettingsStatisticsGetSecuritySettings (string applicationName)
 
 Get Application Security Settings
 
@@ -46,7 +46,7 @@ namespace Example
             try
             {
                 // Get Application Security Settings
-                AppSecuritySettings result = apiInstance.ApplicationSettingsStatisticsGetSecuritySettings(applicationName);
+                AppSettingsList result = apiInstance.ApplicationSettingsStatisticsGetSecuritySettings(applicationName);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -67,7 +67,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Application Security Settings
-    ApiResponse<AppSecuritySettings> response = apiInstance.ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfo(applicationName);
+    ApiResponse<AppSettingsList> response = apiInstance.ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfo(applicationName);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -88,7 +88,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**AppSecuritySettings**](AppSecuritySettings.md)
+[**AppSettingsList**](AppSettingsList.md)
 
 ### Authorization
 
@@ -212,7 +212,7 @@ catch (ApiException e)
 
 <a id="applicationsettingsstatisticsgetstartupsettings"></a>
 # **ApplicationSettingsStatisticsGetStartupSettings**
-> AppStartupSettings ApplicationSettingsStatisticsGetStartupSettings (string applicationName)
+> AppSettingsList ApplicationSettingsStatisticsGetStartupSettings (string applicationName)
 
 Get Application Startup Settings
 
@@ -246,7 +246,7 @@ namespace Example
             try
             {
                 // Get Application Startup Settings
-                AppStartupSettings result = apiInstance.ApplicationSettingsStatisticsGetStartupSettings(applicationName);
+                AppSettingsList result = apiInstance.ApplicationSettingsStatisticsGetStartupSettings(applicationName);
                 Debug.WriteLine(result);
             }
             catch (ApiException  e)
@@ -267,7 +267,7 @@ This returns an ApiResponse object which contains the response data, status code
 try
 {
     // Get Application Startup Settings
-    ApiResponse<AppStartupSettings> response = apiInstance.ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfo(applicationName);
+    ApiResponse<AppSettingsList> response = apiInstance.ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfo(applicationName);
     Debug.Write("Status Code: " + response.StatusCode);
     Debug.Write("Response Headers: " + response.Headers);
     Debug.Write("Response Body: " + response.Data);
@@ -288,7 +288,7 @@ catch (ApiException e)
 
 ### Return type
 
-[**AppStartupSettings**](AppStartupSettings.md)
+[**AppSettingsList**](AppSettingsList.md)
 
 ### Authorization
 

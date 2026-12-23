@@ -36,8 +36,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>AppSecuritySettings</returns>
-        AppSecuritySettings ApplicationSettingsStatisticsGetSecuritySettings(string applicationName, int operationIndex = 0);
+        /// <returns>AppSettingsList</returns>
+        AppSettingsList ApplicationSettingsStatisticsGetSecuritySettings(string applicationName, int operationIndex = 0);
 
         /// <summary>
         /// Get Application Security Settings
@@ -48,8 +48,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of AppSecuritySettings</returns>
-        ApiResponse<AppSecuritySettings> ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfo(string applicationName, int operationIndex = 0);
+        /// <returns>ApiResponse of AppSettingsList</returns>
+        ApiResponse<AppSettingsList> ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfo(string applicationName, int operationIndex = 0);
         /// <summary>
         /// Get Application General Settings
         /// </summary>
@@ -84,8 +84,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>AppStartupSettings</returns>
-        AppStartupSettings ApplicationSettingsStatisticsGetStartupSettings(string applicationName, int operationIndex = 0);
+        /// <returns>AppSettingsList</returns>
+        AppSettingsList ApplicationSettingsStatisticsGetStartupSettings(string applicationName, int operationIndex = 0);
 
         /// <summary>
         /// Get Application Startup Settings
@@ -96,8 +96,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of AppStartupSettings</returns>
-        ApiResponse<AppStartupSettings> ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfo(string applicationName, int operationIndex = 0);
+        /// <returns>ApiResponse of AppSettingsList</returns>
+        ApiResponse<AppSettingsList> ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfo(string applicationName, int operationIndex = 0);
         /// <summary>
         /// Get Application Statistics
         /// </summary>
@@ -165,8 +165,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of AppSecuritySettings</returns>
-        System.Threading.Tasks.Task<AppSecuritySettings> ApplicationSettingsStatisticsGetSecuritySettingsAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of AppSettingsList</returns>
+        System.Threading.Tasks.Task<AppSettingsList> ApplicationSettingsStatisticsGetSecuritySettingsAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Application Security Settings
@@ -178,8 +178,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (AppSecuritySettings)</returns>
-        System.Threading.Tasks.Task<ApiResponse<AppSecuritySettings>> ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (AppSettingsList)</returns>
+        System.Threading.Tasks.Task<ApiResponse<AppSettingsList>> ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get Application General Settings
         /// </summary>
@@ -217,8 +217,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of AppStartupSettings</returns>
-        System.Threading.Tasks.Task<AppStartupSettings> ApplicationSettingsStatisticsGetStartupSettingsAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of AppSettingsList</returns>
+        System.Threading.Tasks.Task<AppSettingsList> ApplicationSettingsStatisticsGetStartupSettingsAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Get Application Startup Settings
@@ -230,8 +230,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (AppStartupSettings)</returns>
-        System.Threading.Tasks.Task<ApiResponse<AppStartupSettings>> ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        /// <returns>Task of ApiResponse (AppSettingsList)</returns>
+        System.Threading.Tasks.Task<ApiResponse<AppSettingsList>> ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Get Application Statistics
         /// </summary>
@@ -410,10 +410,10 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>AppSecuritySettings</returns>
-        public AppSecuritySettings ApplicationSettingsStatisticsGetSecuritySettings(string applicationName, int operationIndex = 0)
+        /// <returns>AppSettingsList</returns>
+        public AppSettingsList ApplicationSettingsStatisticsGetSecuritySettings(string applicationName, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<AppSecuritySettings> localVarResponse = ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfo(applicationName);
+            EssSharp.Client.ApiResponse<AppSettingsList> localVarResponse = ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfo(applicationName);
             return localVarResponse.Data;
         }
 
@@ -423,8 +423,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of AppSecuritySettings</returns>
-        public EssSharp.Client.ApiResponse<AppSecuritySettings> ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfo(string applicationName, int operationIndex = 0)
+        /// <returns>ApiResponse of AppSettingsList</returns>
+        public EssSharp.Client.ApiResponse<AppSettingsList> ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfo(string applicationName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -485,7 +485,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<AppSecuritySettings>("/applications/{applicationName}/settings/security", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<AppSettingsList>("/applications/{applicationName}/settings/security", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("ApplicationSettingsStatisticsGetSecuritySettings", localVarResponse);
@@ -505,10 +505,10 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of AppSecuritySettings</returns>
-        public async System.Threading.Tasks.Task<AppSecuritySettings> ApplicationSettingsStatisticsGetSecuritySettingsAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of AppSettingsList</returns>
+        public async System.Threading.Tasks.Task<AppSettingsList> ApplicationSettingsStatisticsGetSecuritySettingsAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<AppSecuritySettings> localVarResponse = await ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfoAsync(applicationName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<AppSettingsList> localVarResponse = await ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfoAsync(applicationName, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -519,8 +519,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (AppSecuritySettings)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<AppSecuritySettings>> ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (AppSettingsList)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<AppSettingsList>> ApplicationSettingsStatisticsGetSecuritySettingsWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -581,7 +581,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<AppSecuritySettings>("/applications/{applicationName}/settings/security", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<AppSettingsList>("/applications/{applicationName}/settings/security", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {
@@ -804,10 +804,10 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>AppStartupSettings</returns>
-        public AppStartupSettings ApplicationSettingsStatisticsGetStartupSettings(string applicationName, int operationIndex = 0)
+        /// <returns>AppSettingsList</returns>
+        public AppSettingsList ApplicationSettingsStatisticsGetStartupSettings(string applicationName, int operationIndex = 0)
         {
-            EssSharp.Client.ApiResponse<AppStartupSettings> localVarResponse = ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfo(applicationName);
+            EssSharp.Client.ApiResponse<AppSettingsList> localVarResponse = ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfo(applicationName);
             return localVarResponse.Data;
         }
 
@@ -817,8 +817,8 @@ namespace EssSharp.Api
         /// <exception cref="EssSharp.Client.ApiException">Thrown when fails to make API call</exception>
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
-        /// <returns>ApiResponse of AppStartupSettings</returns>
-        public EssSharp.Client.ApiResponse<AppStartupSettings> ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfo(string applicationName, int operationIndex = 0)
+        /// <returns>ApiResponse of AppSettingsList</returns>
+        public EssSharp.Client.ApiResponse<AppSettingsList> ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfo(string applicationName, int operationIndex = 0)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -879,7 +879,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = this.Client.Get<AppStartupSettings>("/applications/{applicationName}/settings/startup", localVarRequestOptions, this.Configuration);
+            var localVarResponse = this.Client.Get<AppSettingsList>("/applications/{applicationName}/settings/startup", localVarRequestOptions, this.Configuration);
             if (this.ExceptionFactory != null)
             {
                 Exception _exception = this.ExceptionFactory("ApplicationSettingsStatisticsGetStartupSettings", localVarResponse);
@@ -899,10 +899,10 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of AppStartupSettings</returns>
-        public async System.Threading.Tasks.Task<AppStartupSettings> ApplicationSettingsStatisticsGetStartupSettingsAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of AppSettingsList</returns>
+        public async System.Threading.Tasks.Task<AppSettingsList> ApplicationSettingsStatisticsGetStartupSettingsAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
-            EssSharp.Client.ApiResponse<AppStartupSettings> localVarResponse = await ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfoAsync(applicationName, operationIndex, cancellationToken).ConfigureAwait(false);
+            EssSharp.Client.ApiResponse<AppSettingsList> localVarResponse = await ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfoAsync(applicationName, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
         }
 
@@ -913,8 +913,8 @@ namespace EssSharp.Api
         /// <param name="applicationName">&lt;p&gt;Application name.&lt;/p&gt;</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
-        /// <returns>Task of ApiResponse (AppStartupSettings)</returns>
-        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<AppStartupSettings>> ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        /// <returns>Task of ApiResponse (AppSettingsList)</returns>
+        public async System.Threading.Tasks.Task<EssSharp.Client.ApiResponse<AppSettingsList>> ApplicationSettingsStatisticsGetStartupSettingsWithHttpInfoAsync(string applicationName, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             // verify the required parameter 'applicationName' is set
             if (applicationName == null)
@@ -975,7 +975,7 @@ namespace EssSharp.Api
             }
 
             // make the HTTP request
-            var localVarResponse = await this.AsynchronousClient.GetAsync<AppStartupSettings>("/applications/{applicationName}/settings/startup", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
+            var localVarResponse = await this.AsynchronousClient.GetAsync<AppSettingsList>("/applications/{applicationName}/settings/startup", localVarRequestOptions, this.Configuration, cancellationToken).ConfigureAwait(false);
 
             if (this.ExceptionFactory != null)
             {

@@ -355,6 +355,49 @@ namespace EssSharp
         public Task<Stream> ExportCubeToWorkbookAsync( EssJobExportExcelOptions options = null, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Exports the query tracking data of an aggregate storage cube to a text file in the cube's folder on the server.
+        /// </summary>
+        /// <param name="fileName">The name of the file to write in the folder of the cube on the server. It is a name, not a path.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or blank, or has a path separator (<c>/</c> or <c>\</c>) in it.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or one that is not an aggregate storage cube or does not track queries. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// Essbase chooses the aggregate views to materialize from the queries it has tracked, and does not keep them when the cube is refreshed or
+        /// restarted. They can be exported before, and <see cref="ImportQueryTracking"/> imports them after.
+        /// <list type="bullet">
+        /// <item>Only an aggregate storage cube tracks queries. The server refuses a block storage cube with <c>MaxL requires an aggregate storage
+        /// application for this operation</c>, and a cube whose query tracking is off (see <see cref="EssCubeGeneralSettings.QueryTracking"/>) with
+        /// <c>Query tracking is not enabled or no queries were executed since the last reset of the tracking data</c>.</item>
+        /// <item>The server writes the file in the folder of the cube, and replaces a file of that name without saying so. A cube that has tracked no
+        /// query is exported to a file that has nothing in it, which <see cref="ImportQueryTracking"/> refuses.</item>
+        /// <item>The server takes a name with a path in it, and wrote a file in the folder of the application for the name <c>../name.txt</c>. A name
+        /// that has a path separator in it is refused here.</item>
+        /// </list>
+        /// </remarks>
+        public void ExportQueryTracking( string fileName );
+
+        /// <summary>
+        /// Asynchronously exports the query tracking data of an aggregate storage cube to a text file in the cube's folder on the server.
+        /// </summary>
+        /// <param name="fileName">The name of the file to write in the folder of the cube on the server. It is a name, not a path.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty or blank, or has a path separator (<c>/</c> or <c>\</c>) in it.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or one that is not an aggregate storage cube or does not track queries. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// Essbase chooses the aggregate views to materialize from the queries it has tracked, and does not keep them when the cube is refreshed or
+        /// restarted. They can be exported before, and <see cref="ImportQueryTracking"/> imports them after.
+        /// <list type="bullet">
+        /// <item>Only an aggregate storage cube tracks queries. The server refuses a block storage cube with <c>MaxL requires an aggregate storage
+        /// application for this operation</c>, and a cube whose query tracking is off (see <see cref="EssCubeGeneralSettings.QueryTracking"/>) with
+        /// <c>Query tracking is not enabled or no queries were executed since the last reset of the tracking data</c>.</item>
+        /// <item>The server writes the file in the folder of the cube, and replaces a file of that name without saying so. A cube that has tracked no
+        /// query is exported to a file that has nothing in it, which <see cref="ImportQueryTracking"/> refuses.</item>
+        /// <item>The server takes a name with a path in it, and wrote a file in the folder of the application for the name <c>../name.txt</c>. A name
+        /// that has a path separator in it is refused here.</item>
+        /// </list>
+        /// </remarks>
+        public Task ExportQueryTrackingAsync( string fileName, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Generates an MDX query from natural language.
         /// </summary>
         /// <param name="query">The natural-language query.</param>
@@ -728,6 +771,313 @@ namespace EssSharp
         public Task<EssOutlineSettings> GetOutlineSettingsAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Gets the retrieval buffer sizes of the cube.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no buffer settings.</exception>
+        /// <remarks>
+        /// Both storage types have them.
+        /// </remarks>
+        /// <returns>The sizes of the cube's retrieval buffers.</returns>
+        public EssCubeBufferSettings GetBufferSettings();
+
+        /// <summary>
+        /// Asynchronously gets the retrieval buffer sizes of the cube.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no buffer settings.</exception>
+        /// <remarks>
+        /// Both storage types have them.
+        /// </remarks>
+        /// <returns>The sizes of the cube's retrieval buffers.</returns>
+        public Task<EssCubeBufferSettings> GetBufferSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the caches of the cube, each as the cube is set to use it and as it is using it now.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no cache settings.</exception>
+        /// <remarks>
+        /// Only a block storage cube has caches: the server refuses an aggregate storage cube with <c>Caches settings are available
+        /// only for BSO cube</c>, which this throws.
+        /// The server answers for a cube whose application is stopped. It then reports the index cache that the cube is using now as
+        /// 0, where it reports the cube's setting while the application is started.
+        /// </remarks>
+        /// <returns>The cube's caches.</returns>
+        public EssCubeCacheSettings GetCacheSettings();
+
+        /// <summary>
+        /// Asynchronously gets the caches of the cube, each as the cube is set to use it and as it is using it now.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no cache settings.</exception>
+        /// <remarks>
+        /// Only a block storage cube has caches: the server refuses an aggregate storage cube with <c>Caches settings are available
+        /// only for BSO cube</c>, which this throws.
+        /// The server answers for a cube whose application is stopped. It then reports the index cache that the cube is using now as
+        /// 0, where it reports the cube's setting while the application is started.
+        /// </remarks>
+        /// <returns>The cube's caches.</returns>
+        public Task<EssCubeCacheSettings> GetCacheSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets how the cube calculates.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no calculation settings.</exception>
+        /// <remarks>
+        /// Only a block storage cube has calculation settings: the server refuses an aggregate storage cube with <c>Calculation
+        /// settings are available only for BSO cube</c>, which this throws.
+        /// </remarks>
+        /// <returns>How the cube calculates.</returns>
+        public EssCubeCalculationSettings GetCalculationSettings();
+
+        /// <summary>
+        /// Asynchronously gets how the cube calculates.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no calculation settings.</exception>
+        /// <remarks>
+        /// Only a block storage cube has calculation settings: the server refuses an aggregate storage cube with <c>Calculation
+        /// settings are available only for BSO cube</c>, which this throws.
+        /// </remarks>
+        /// <returns>How the cube calculates.</returns>
+        public Task<EssCubeCalculationSettings> GetCalculationSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the compression information of the cube, which the server computes in a job.
+        /// </summary>
+        /// <param name="fetch">(optional) True to have the server start the job that computes the information, false to get what it has computed.</param>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no compression information.</exception>
+        /// <remarks>
+        /// Only an aggregate storage cube has compression information: the server refuses a block storage cube with <c>Compression
+        /// settings are available only for ASO cube</c>, which this throws.
+        /// The server computes the information in a job. With <paramref name="fetch"/> true it starts the job and answers only a
+        /// message, such as <c>Compression information job 14 is in progress.</c>; the information is what a call without it returns
+        /// once the job has completed. A call before then, or for a cube that never had the job, returns no dimensions.
+        /// </remarks>
+        /// <returns>The compression information of each of the cube's dimensions, or the server's message about the job that it started.</returns>
+        public EssCubeCompressionInfo GetCompressionInfo( bool fetch = false );
+
+        /// <summary>
+        /// Asynchronously gets the compression information of the cube, which the server computes in a job.
+        /// </summary>
+        /// <param name="fetch">(optional) True to have the server start the job that computes the information, false to get what it has computed.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no compression information.</exception>
+        /// <remarks>
+        /// Only an aggregate storage cube has compression information: the server refuses a block storage cube with <c>Compression
+        /// settings are available only for ASO cube</c>, which this throws.
+        /// The server computes the information in a job. With <paramref name="fetch"/> true it starts the job and answers only a
+        /// message, such as <c>Compression information job 14 is in progress.</c>; the information is what a call without it returns
+        /// once the job has completed. A call before then, or for a cube that never had the job, returns no dimensions.
+        /// </remarks>
+        /// <returns>The compression information of each of the cube's dimensions, or the server's message about the job that it started.</returns>
+        public Task<EssCubeCompressionInfo> GetCompressionInfoAsync( bool fetch = false, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the compression of each dimension of the cube.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no compression settings.</exception>
+        /// <remarks>
+        /// Only an aggregate storage cube has compression settings: the server refuses a block storage cube with <c>Compression
+        /// settings are available only for ASO cube</c>, which this throws.
+        /// </remarks>
+        /// <returns>The compression of each of the cube's dimensions, which is empty when the server lists none.</returns>
+        public List<EssCubeCompressionSettings> GetCompressionSettings();
+
+        /// <summary>
+        /// Asynchronously gets the compression of each dimension of the cube.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no compression settings.</exception>
+        /// <remarks>
+        /// Only an aggregate storage cube has compression settings: the server refuses a block storage cube with <c>Compression
+        /// settings are available only for ASO cube</c>, which this throws.
+        /// </remarks>
+        /// <returns>The compression of each of the cube's dimensions, which is empty when the server lists none.</returns>
+        public Task<List<EssCubeCompressionSettings>> GetCompressionSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the settings of the cube's outline that decide how its attribute dimensions are named and calculated.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no outline attribute settings.</exception>
+        /// <remarks>
+        /// An aggregate storage cube answers without its count, minimum, maximum and average members, which are then null.
+        /// The server answers the same for a cube whose application is stopped.
+        /// </remarks>
+        /// <returns>The settings of the outline's attribute dimensions.</returns>
+        public EssOutlineAttributeSettings GetOutlineAttributeSettings();
+
+        /// <summary>
+        /// Asynchronously gets the settings of the cube's outline that decide how its attribute dimensions are named and calculated.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no outline attribute settings.</exception>
+        /// <remarks>
+        /// An aggregate storage cube answers without its count, minimum, maximum and average members, which are then null.
+        /// The server answers the same for a cube whose application is stopped.
+        /// </remarks>
+        /// <returns>The settings of the outline's attribute dimensions.</returns>
+        public Task<EssOutlineAttributeSettings> GetOutlineAttributeSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the formats that the cube's outline can write a date in.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no outline date formats.</exception>
+        /// <remarks>
+        /// The server answers the same for both storage types.
+        /// </remarks>
+        /// <returns>The date formats, each with the date of the request written in it.</returns>
+        public List<EssOutlineDateFormat> GetOutlineDateFormats();
+
+        /// <summary>
+        /// Asynchronously gets the formats that the cube's outline can write a date in.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no outline date formats.</exception>
+        /// <remarks>
+        /// The server answers the same for both storage types.
+        /// </remarks>
+        /// <returns>The date formats, each with the date of the request written in it.</returns>
+        public Task<List<EssOutlineDateFormat>> GetOutlineDateFormatsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets how the cube has been running.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no runtime statistics.</exception>
+        /// <remarks>
+        /// The server answers for a cube whose application is stopped.
+        /// </remarks>
+        /// <returns>How the cube has been running.</returns>
+        public EssCubeRuntimeStatistics GetRuntimeStatistics();
+
+        /// <summary>
+        /// Asynchronously gets how the cube has been running.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no runtime statistics.</exception>
+        /// <remarks>
+        /// The server answers for a cube whose application is stopped.
+        /// </remarks>
+        /// <returns>How the cube has been running.</returns>
+        public Task<EssCubeRuntimeStatistics> GetRuntimeStatisticsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the settings of the cube.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no general settings.</exception>
+        /// <remarks>
+        /// Asks the server for every group of settings at once. A cube has the groups of its storage type, and the server leaves out
+        /// the others, which are then null.
+        /// The server answers the same for a cube whose application is stopped.
+        /// </remarks>
+        /// <returns>The settings of the cube, each group of them that its storage type has.</returns>
+        public EssCubeSettings GetSettings();
+
+        /// <summary>
+        /// Asynchronously gets the settings of the cube.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no general settings.</exception>
+        /// <remarks>
+        /// Asks the server for every group of settings at once. A cube has the groups of its storage type, and the server leaves out
+        /// the others, which are then null.
+        /// The server answers the same for a cube whose application is stopped.
+        /// </remarks>
+        /// <returns>The settings of the cube, each group of them that its storage type has.</returns>
+        public Task<EssCubeSettings> GetSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets how the cube is started.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no startup settings.</exception>
+        /// <remarks>
+        /// Only a block storage cube has startup settings: the server refuses an aggregate storage cube with <c>Startup settings are
+        /// available only for BSO cube</c>, which this throws.
+        /// </remarks>
+        /// <returns>How the cube is started.</returns>
+        public EssCubeStartupSettings GetStartupSettings();
+
+        /// <summary>
+        /// Asynchronously gets how the cube is started.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no startup settings.</exception>
+        /// <remarks>
+        /// Only a block storage cube has startup settings: the server refuses an aggregate storage cube with <c>Startup settings are
+        /// available only for BSO cube</c>, which this throws.
+        /// </remarks>
+        /// <returns>How the cube is started.</returns>
+        public Task<EssCubeStartupSettings> GetStartupSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the statistics of the cube.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no general statistics.</exception>
+        /// <remarks>
+        /// Asks the server for every group of statistics at once.
+        /// The server answers for a cube that is stopped, with a load status of <c>Not loaded</c>, and for a cube whose application is stopped.
+        /// </remarks>
+        /// <returns>The general, storage and runtime statistics of the cube.</returns>
+        public EssCubeStatistics GetStatistics();
+
+        /// <summary>
+        /// Asynchronously gets the statistics of the cube.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no general statistics.</exception>
+        /// <remarks>
+        /// Asks the server for every group of statistics at once.
+        /// The server answers for a cube that is stopped, with a load status of <c>Not loaded</c>, and for a cube whose application is stopped.
+        /// </remarks>
+        /// <returns>The general, storage and runtime statistics of the cube.</returns>
+        public Task<EssCubeStatistics> GetStatisticsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets how the cube stores its data.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no storage statistics.</exception>
+        /// <remarks>
+        /// The server answers for both storage types. An aggregate storage cube lists its dimensions and a block storage cube does
+        /// not, and the values that belong to the other storage type are zero.
+        /// </remarks>
+        /// <returns>How the cube stores its data.</returns>
+        public EssCubeStorageStatistics GetStorageStatistics();
+
+        /// <summary>
+        /// Asynchronously gets how the cube stores its data.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no storage statistics.</exception>
+        /// <remarks>
+        /// The server answers for both storage types. An aggregate storage cube lists its dimensions and a block storage cube does
+        /// not, and the values that belong to the other storage type are zero.
+        /// </remarks>
+        /// <returns>How the cube stores its data.</returns>
+        public Task<EssCubeStorageStatistics> GetStorageStatisticsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets how the cube handles transactions.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no transaction settings.</exception>
+        /// <remarks>
+        /// Only a block storage cube has transaction settings: the server refuses an aggregate storage cube with <c>Transactions
+        /// settings are available only for BSO cube</c>, which this throws.
+        /// </remarks>
+        /// <returns>How the cube handles transactions.</returns>
+        public EssCubeTransactionSettings GetTransactionSettings();
+
+        /// <summary>
+        /// Asynchronously gets how the cube handles transactions.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or its answer has no transaction settings.</exception>
+        /// <remarks>
+        /// Only a block storage cube has transaction settings: the server refuses an aggregate storage cube with <c>Transactions
+        /// settings are available only for BSO cube</c>, which this throws.
+        /// </remarks>
+        /// <returns>How the cube handles transactions.</returns>
+        public Task<EssCubeTransactionSettings> GetTransactionSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Unlocks an object or block of type <typeparamref name="T"/>.
         /// </summary>
         /// <param name="lockedList">List of locked objects or blocks to unlock.</param>
@@ -828,6 +1178,47 @@ namespace EssSharp
         public Task<List<IEssCubeVariable>> GetVariablesAsync( CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Imports the query tracking data of an aggregate storage cube from a text file in the cube's folder on the server.
+        /// </summary>
+        /// <param name="fileName">The name of the file in the folder of the cube on the server, such as one that <see cref="ExportQueryTracking"/> wrote. It is a name, not a path.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or blank, or has a path separator (<c>/</c> or <c>\</c>) in it.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or one that is not an aggregate storage cube or does not track queries. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// Essbase chooses the aggregate views to materialize from the queries it has tracked, and does not keep them when the cube is refreshed or
+        /// restarted. <see cref="ExportQueryTracking"/> exports them before, and this imports them after.
+        /// <list type="bullet">
+        /// <item>Only an aggregate storage cube tracks queries. The server refuses a block storage cube with <c>MaxL requires an aggregate storage
+        /// application for this operation</c>, and a cube whose query tracking is off (see <see cref="EssCubeGeneralSettings.QueryTracking"/>) with
+        /// <c>Query tracking is not enabled or no queries were executed since the last reset of the tracking data</c>.</item>
+        /// <item>The server reads the file from the folder of the cube. It refuses a file it does not find with <c>Failed to open file [...]: file not found</c>,
+        /// and a file with nothing in it, such as the export of a cube that had tracked no query, with <c>Query tracking file [...] is empty</c>.</item>
+        /// <item>A name with a path separator in it is refused here, as for <see cref="ExportQueryTracking"/>.</item>
+        /// </list>
+        /// </remarks>
+        public void ImportQueryTracking( string fileName );
+
+        /// <summary>
+        /// Asynchronously imports the query tracking data of an aggregate storage cube from a text file in the cube's folder on the server.
+        /// </summary>
+        /// <param name="fileName">The name of the file in the folder of the cube on the server, such as one that <see cref="ExportQueryTracking"/> wrote. It is a name, not a path.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty or blank, or has a path separator (<c>/</c> or <c>\</c>) in it.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or one that is not an aggregate storage cube or does not track queries. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// Essbase chooses the aggregate views to materialize from the queries it has tracked, and does not keep them when the cube is refreshed or
+        /// restarted. <see cref="ExportQueryTracking"/> exports them before, and this imports them after.
+        /// <list type="bullet">
+        /// <item>Only an aggregate storage cube tracks queries. The server refuses a block storage cube with <c>MaxL requires an aggregate storage
+        /// application for this operation</c>, and a cube whose query tracking is off (see <see cref="EssCubeGeneralSettings.QueryTracking"/>) with
+        /// <c>Query tracking is not enabled or no queries were executed since the last reset of the tracking data</c>.</item>
+        /// <item>The server reads the file from the folder of the cube. It refuses a file it does not find with <c>Failed to open file [...]: file not found</c>,
+        /// and a file with nothing in it, such as the export of a cube that had tracked no query, with <c>Query tracking file [...] is empty</c>.</item>
+        /// <item>A name with a path separator in it is refused here, as for <see cref="ExportQueryTracking"/>.</item>
+        /// </list>
+        /// </remarks>
+        public Task ImportQueryTrackingAsync( string fileName, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Returns true if this cube has scenarios are enabled, else false
         /// </summary>
         public bool IsScenariosEnabled();
@@ -849,6 +1240,31 @@ namespace EssSharp
         /// <param name="options">Options for loading data, includes data file, rule file, and whether to abort on error</param>
         /// <param name="cancellationToken"></param>
         public Task<IEssJob> LoadDataToCubeAsync( EssJobLoadDataOptions options, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Sets the active alias table of the cube.
+        /// </summary>
+        /// <param name="aliasTableName">The name of an alias table of the cube, such as one that <see cref="GetAliases"/> lists.</param>
+        /// <exception cref="ArgumentException">The name is null, empty or blank.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or an alias table that the cube does not have (<c>Alias [Nope] does not exist for database [Basic]</c>). The message has the server's message in it.</exception>
+        /// <remarks>
+        /// The server compares the name without regard to case. It answers with nothing, and <see cref="GetActiveAlias"/> does not report the table that
+        /// was set: it answers as it did before.
+        /// </remarks>
+        public void SetActiveAlias( string aliasTableName );
+
+        /// <summary>
+        /// Asynchronously sets the active alias table of the cube.
+        /// </summary>
+        /// <param name="aliasTableName">The name of an alias table of the cube, such as one that <see cref="GetAliases"/> lists.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The name is null, empty or blank.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or an alias table that the cube does not have (<c>Alias [Nope] does not exist for database [Basic]</c>). The message has the server's message in it.</exception>
+        /// <remarks>
+        /// The server compares the name without regard to case. It answers with nothing, and <see cref="GetActiveAlias"/> does not report the table that
+        /// was set: it answers as it did before.
+        /// </remarks>
+        public Task SetActiveAliasAsync( string aliasTableName, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Renames the cube. The cube then has the new name.
@@ -898,6 +1314,106 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task StopAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Changes settings of the cube, such as its description, its caches and whether it tracks queries.
+        /// </summary>
+        /// <param name="changes">The settings to change. A setting that is not set is left as it is.</param>
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="ArgumentException">The changes set nothing.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or for a setting that it does not have. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// <para>
+        /// <see cref="EssCubeSettingsChanges"/> says which storage type has each setting, and what the server does with a value that it will not take.
+        /// </para>
+        /// <list type="bullet">
+        /// <item>The server refuses a setting that the cube does not have, such as a cache size for an aggregate storage cube, with
+        /// <c>Following settings cannot be edited : /caches/indexCacheSetting</c>, which names the setting as the server does.</item>
+        /// <item>It does not make the changes as one. It makes those it can and then refuses the rest, so an update that throws can have changed
+        /// some of its settings. An aggregate storage cube whose outline is empty refuses every update with <c>Database Outline Is Empty</c>, after it
+        /// has made it.</item>
+        /// <item>It does not refuse every value that it will not take. It answers as if it had made the change, and leaves the setting as it was.
+        /// Read the settings back to see what was changed.</item>
+        /// <item>Do not set <see cref="EssCubeSettingsChanges.AllowUsersToStartCube"/> to false, which leaves a cube that can only be deleted.</item>
+        /// <item>For a few seconds after an aggregate storage application is copied, a server may refuse to read or change the settings of its
+        /// cube with <c>Client Commands are currently not being accepted</c>. Ask again after a moment.</item>
+        /// </list>
+        /// </remarks>
+        public void UpdateSettings( EssCubeSettingsChanges changes );
+
+        /// <summary>
+        /// Asynchronously changes settings of the cube, such as its description, its caches and whether it tracks queries.
+        /// </summary>
+        /// <param name="changes">The settings to change. A setting that is not set is left as it is.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="ArgumentException">The changes set nothing.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or for a setting that it does not have. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// <para>
+        /// <see cref="EssCubeSettingsChanges"/> says which storage type has each setting, and what the server does with a value that it will not take.
+        /// </para>
+        /// <list type="bullet">
+        /// <item>The server refuses a setting that the cube does not have, such as a cache size for an aggregate storage cube, with
+        /// <c>Following settings cannot be edited : /caches/indexCacheSetting</c>, which names the setting as the server does.</item>
+        /// <item>It does not make the changes as one. It makes those it can and then refuses the rest, so an update that throws can have changed
+        /// some of its settings. An aggregate storage cube whose outline is empty refuses every update with <c>Database Outline Is Empty</c>, after it
+        /// has made it.</item>
+        /// <item>It does not refuse every value that it will not take. It answers as if it had made the change, and leaves the setting as it was.
+        /// Read the settings back to see what was changed.</item>
+        /// <item>Do not set <see cref="EssCubeSettingsChanges.AllowUsersToStartCube"/> to false, which leaves a cube that can only be deleted.</item>
+        /// <item>For a few seconds after an aggregate storage application is copied, a server may refuse to read or change the settings of its
+        /// cube with <c>Client Commands are currently not being accepted</c>. Ask again after a moment.</item>
+        /// </list>
+        /// </remarks>
+        public Task UpdateSettingsAsync( EssCubeSettingsChanges changes, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Changes settings of the cube's outline, such as its date format and the names of its attribute calculations.
+        /// </summary>
+        /// <param name="changes">The settings to change. A setting that is not set is left as it is.</param>
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="ArgumentException">The changes set nothing, or set a value that its type does not name.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or for a setting that it does not have, or the outline settings cannot be read. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// <para>
+        /// A change to the members of the outline is for the batch outline edit. <see cref="EssOutlineSettingsChanges"/> says when the server changes each
+        /// setting. As for <see cref="UpdateSettings(EssCubeSettingsChanges)"/>, it does not make the changes as one.
+        /// </para>
+        /// <list type="bullet">
+        /// <item>An update of the server writes <c>caseSensitiveMembers</c>, and for a block storage cube <c>autoConfigure</c>, back as off unless it sets
+        /// them on, whatever they were and whatever else it changes. This reads their values, and sends them with the changes that do not set them, so that
+        /// an update changes only what it sets. That is a request more, and they are the values at the time of the read.</item>
+        /// <item>A user who holds only the role <c>db_access</c> is answered as if the update had been made, and it is not made: the server does not refuse it,
+        /// so nothing says that it was not. Get the settings again to know what the outline has.</item>
+        /// <item>An update of the outline of a stopped aggregate storage cube is made, and starts the cube.</item>
+        /// </list>
+        /// </remarks>
+        public void UpdateOutlineSettings( EssOutlineSettingsChanges changes );
+
+        /// <summary>
+        /// Asynchronously changes settings of the cube's outline, such as its date format and the names of its attribute calculations.
+        /// </summary>
+        /// <param name="changes">The settings to change. A setting that is not set is left as it is.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="ArgumentException">The changes set nothing, or set a value that its type does not name.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for a cube that does not exist, or for a setting that it does not have, or the outline settings cannot be read. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// <para>
+        /// A change to the members of the outline is for the batch outline edit. <see cref="EssOutlineSettingsChanges"/> says when the server changes each
+        /// setting. As for <see cref="UpdateSettings(EssCubeSettingsChanges)"/>, it does not make the changes as one.
+        /// </para>
+        /// <list type="bullet">
+        /// <item>An update of the server writes <c>caseSensitiveMembers</c>, and for a block storage cube <c>autoConfigure</c>, back as off unless it sets
+        /// them on, whatever they were and whatever else it changes. This reads their values, and sends them with the changes that do not set them, so that
+        /// an update changes only what it sets. That is a request more, and they are the values at the time of the read.</item>
+        /// <item>A user who holds only the role <c>db_access</c> is answered as if the update had been made, and it is not made: the server does not refuse it,
+        /// so nothing says that it was not. Get the settings again to know what the outline has.</item>
+        /// <item>An update of the outline of a stopped aggregate storage cube is made, and starts the cube.</item>
+        /// </list>
+        /// </remarks>
+        public Task UpdateOutlineSettingsAsync( EssOutlineSettingsChanges changes, CancellationToken cancellationToken = default );
     }
 
     /// <summary>

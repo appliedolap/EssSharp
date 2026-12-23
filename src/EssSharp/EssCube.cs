@@ -618,6 +618,25 @@ namespace EssSharp
             Application.ExportCubeToWorkbookAsync(Name, options, cancellationToken);
 
         /// <inheritdoc />
+        public void ExportQueryTracking( string fileName ) => ExportQueryTrackingAsync(fileName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task ExportQueryTrackingAsync( string fileName, CancellationToken cancellationToken = default )
+        {
+            RequireQueryTrackingFileName(fileName);
+
+            try
+            {
+                await GetApi<DatabaseSettingsAndStatisticsApi>().DatabaseSettingsStatisticsExportQueryDataAsync(Application.Name, Name, new QueryTrackingInputs(fileName), 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to export the query tracking of cube ""{Name}"" to ""{fileName}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public EssAiQueryResult GenerateMdxFromNaturalLanguage( string query, string profileName, EssAiQueryOptions options = null ) =>
             GenerateMdxFromNaturalLanguageAsync(query, profileName, options).GetAwaiter().GetResult();
 
@@ -1272,6 +1291,292 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public EssCubeBufferSettings GetBufferSettings() => GetBufferSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeBufferSettings> GetBufferSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetBuffersSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Buffers: { } buffers } )
+                    throw new Exception("The server returned no buffer settings.");
+
+                return buffers.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the buffer settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeCacheSettings GetCacheSettings() => GetCacheSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeCacheSettings> GetCacheSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetCachesSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Caches: { } caches } )
+                    throw new Exception("The server returned no cache settings.");
+
+                return caches.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the cache settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeCalculationSettings GetCalculationSettings() => GetCalculationSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeCalculationSettings> GetCalculationSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetCalculationSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Calculation: { } calculation } )
+                    throw new Exception("The server returned no calculation settings.");
+
+                return calculation.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the calculation settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeCompressionInfo GetCompressionInfo( bool fetch = false ) => GetCompressionInfoAsync(fetch).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeCompressionInfo> GetCompressionInfoAsync( bool fetch = false, CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetCompressionInfoSettingsAsync(applicationName: Application.Name, databaseName: Name, fetch: fetch ? true : (bool?)null, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } info )
+                    throw new Exception("The server returned no compression information.");
+
+                return info.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the compression information of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<EssCubeCompressionSettings> GetCompressionSettings() => GetCompressionSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssCubeCompressionSettings>> GetCompressionSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetCompressSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Compression: { } compression } )
+                    throw new Exception("The server returned no compression settings.");
+
+                return compression.Where(entry => entry is not null).Select(entry => entry.ToEssSharp()).ToList();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the compression settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssOutlineAttributeSettings GetOutlineAttributeSettings() => GetOutlineAttributeSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssOutlineAttributeSettings> GetOutlineAttributeSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetOutlineAttributesSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Attributes: { } attributes } )
+                    throw new Exception("The server returned no outline attribute settings.");
+
+                return attributes.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the outline attribute settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public List<EssOutlineDateFormat> GetOutlineDateFormats() => GetOutlineDateFormatsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<List<EssOutlineDateFormat>> GetOutlineDateFormatsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetOutlineSettingsDateFormatsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } formats )
+                    throw new Exception("The server returned no outline date formats.");
+
+                return formats.Where(format => format is not null).Select(format => format.ToEssSharp()).ToList();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the outline date formats of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeRuntimeStatistics GetRuntimeStatistics() => GetRuntimeStatisticsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeRuntimeStatistics> GetRuntimeStatisticsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetRuntimeStatsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Runtime: { } runtime } )
+                    throw new Exception("The server returned no runtime statistics.");
+
+                return runtime.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the runtime statistics of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeSettings GetSettings() => GetSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeSettings> GetSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetSettingsAsync(applicationName: Application.Name, databaseName: Name, expand: "all", cancellationToken: cancellationToken).ConfigureAwait(false) is not { General: { } } settings )
+                    throw new Exception("The server returned no general settings.");
+
+                return settings.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeStartupSettings GetStartupSettings() => GetStartupSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeStartupSettings> GetStartupSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetStartupSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Startup: { } startup } )
+                    throw new Exception("The server returned no startup settings.");
+
+                return startup.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the startup settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeStatistics GetStatistics() => GetStatisticsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeStatistics> GetStatisticsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetStatisticsAsync(applicationName: Application.Name, databaseName: Name, expand: "all", cancellationToken: cancellationToken).ConfigureAwait(false) is not { General: { } } statistics )
+                    throw new Exception("The server returned no general statistics.");
+
+                return statistics.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the statistics of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeStorageStatistics GetStorageStatistics() => GetStorageStatisticsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeStorageStatistics> GetStorageStatisticsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetStorageStatsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Storage: { } storage } )
+                    throw new Exception("The server returned no storage statistics.");
+
+                return storage.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the storage statistics of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public EssCubeTransactionSettings GetTransactionSettings() => GetTransactionSettingsAsync().GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task<EssCubeTransactionSettings> GetTransactionSettingsAsync( CancellationToken cancellationToken = default )
+        {
+            try
+            {
+                var api = GetApi<DatabaseSettingsAndStatisticsApi>();
+
+                if ( await api.DatabaseSettingsStatisticsGetTransSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { Transactions: { } transactions } )
+                    throw new Exception("The server returned no transaction settings.");
+
+                return transactions.ToEssSharp();
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to get the transaction settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns> An <see cref="IEssScript"/> object of type <typeparamref name="T"/>. </returns>
         public T GetScript<T>( string scriptName, bool getContent = false ) where T : class, IEssScript => GetScriptAsync<T>(scriptName, getContent).GetAwaiter().GetResult();
 
@@ -1459,6 +1764,25 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public void ImportQueryTracking( string fileName ) => ImportQueryTrackingAsync(fileName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task ImportQueryTrackingAsync( string fileName, CancellationToken cancellationToken = default )
+        {
+            RequireQueryTrackingFileName(fileName);
+
+            try
+            {
+                await GetApi<DatabaseSettingsAndStatisticsApi>().DatabaseSettingsStatisticsImportQueryDataAsync(Application.Name, Name, new QueryTrackingInputs(fileName), 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to import the query tracking of cube ""{Name}"" from ""{fileName}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         /// <returns>true if scenarios are enabled, else false</returns>
         public bool IsScenariosEnabled() => IsScenariosEnabledAsync().GetAwaiter().GetResult();
 
@@ -1586,6 +1910,27 @@ namespace EssSharp
         }
 
         /// <inheritdoc />
+        public void SetActiveAlias( string aliasTableName ) => SetActiveAliasAsync(aliasTableName).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task SetActiveAliasAsync( string aliasTableName, CancellationToken cancellationToken = default )
+        {
+            if ( string.IsNullOrWhiteSpace(aliasTableName) )
+                throw new ArgumentException("A name is required to set the active alias table of a cube.", nameof(aliasTableName));
+
+            try
+            {
+                // The server answers with nothing, though the document says it answers with the alias tables.
+                await GetApi<ApplicationsApi>().SetActiveAliasAsync(applicationName: Application.Name, databaseName: Name, aliasTableName: aliasTableName, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to set the active alias table of cube ""{Name}"" to ""{aliasTableName}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
         public void Start() => StartAsync().GetAwaiter().GetResult();
 
         /// <inheritdoc />
@@ -1596,6 +1941,62 @@ namespace EssSharp
 
         /// <inheritdoc />
         public Task StopAsync( CancellationToken cancellationToken = default ) => PerformOperationAsync(CubeAction.Stop, cancellationToken);
+
+        /// <inheritdoc />
+        public void UpdateSettings( EssCubeSettingsChanges changes ) => UpdateSettingsAsync(changes).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task UpdateSettingsAsync( EssCubeSettingsChanges changes, CancellationToken cancellationToken = default )
+        {
+            var patch = changes.ToPatch();
+
+            try
+            {
+                await GetApi<DatabaseSettingsAndStatisticsApi>().DatabaseSettingsStatisticsUpdateSettingsAsync(Application.Name, Name, patch, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to update the settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
+
+        /// <inheritdoc />
+        public void UpdateOutlineSettings( EssOutlineSettingsChanges changes ) => UpdateOutlineSettingsAsync(changes).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        public async Task UpdateOutlineSettingsAsync( EssOutlineSettingsChanges changes, CancellationToken cancellationToken = default )
+        {
+            var patch = changes.ToPatch();
+
+            try
+            {
+                var api   = GetApi<DatabaseSettingsAndStatisticsApi>();
+                var named = new HashSet<string>(patch.Select(element => element.Path), StringComparer.Ordinal);
+
+                // The server writes the outline's case sensitivity, and an outline of block storage's automatic configuration, back as off in
+                // every update that does not set them on, so the update gives the values the outline has for the ones it does not name.
+                if ( !named.Contains(CaseSensitiveMembersPath) || !named.Contains(AutoConfigurePath) )
+                {
+                    if ( await api.DatabaseSettingsStatisticsGetOutlineSettingsAsync(applicationName: Application.Name, databaseName: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { General: { } general } )
+                        throw new Exception("The server returned no general outline settings.");
+
+                    if ( !named.Contains(CaseSensitiveMembersPath) )
+                        patch.Add(new PatchElement(op: ReplaceOperation, path: CaseSensitiveMembersPath, value: general.CaseSensitiveMembers));
+
+                    // The server refuses to change the automatic configuration of an aggregate storage outline, after it has made the other changes.
+                    if ( !named.Contains(AutoConfigurePath) && !string.Equals(general.OutlineType, AggregateStorageOutlineType, StringComparison.OrdinalIgnoreCase) )
+                        patch.Add(new PatchElement(op: ReplaceOperation, path: AutoConfigurePath, value: general.AutoConfigure));
+                }
+
+                await api.DatabaseSettingsStatisticsUpdateOutlineSettingsAsync(Application.Name, Name, patch, 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch ( OperationCanceledException ) { throw; }
+            catch ( Exception e )
+            {
+                throw new Exception($@"Unable to update the outline settings of cube ""{Name}"". {e.Message}", e);
+            }
+        }
 
         #endregion
 
@@ -1666,6 +2067,41 @@ namespace EssSharp
         #endregion
 
         #region Private Methods
+
+        /// <summary>
+        /// The path of the setting of an outline that configures a block storage outline by itself.
+        /// </summary>
+        private const string AutoConfigurePath = "/general/autoConfigure";
+
+        /// <summary>
+        /// The path of the setting of an outline that makes the names of its members case sensitive.
+        /// </summary>
+        private const string CaseSensitiveMembersPath = "/general/caseSensitiveMembers";
+
+        /// <summary>
+        /// What the server names the type of an aggregate storage outline, where a block storage outline is <c>NORMAL</c>.
+        /// </summary>
+        private const string AggregateStorageOutlineType = "ASO";
+
+        /// <summary>
+        /// The only operation of a JSON patch that the server does to settings.
+        /// </summary>
+        private const string ReplaceOperation = "replace";
+
+        /// <summary>
+        /// Refuses a name of a query tracking file that is empty or has a path in it. The server writes a file in the folder of the cube
+        /// for a name, and for <c>../name.txt</c> it wrote the file in the folder of the application.
+        /// </summary>
+        /// <param name="fileName">The name of the file.</param>
+        /// <exception cref="ArgumentException">The name is empty or blank, or has a path separator in it.</exception>
+        private static void RequireQueryTrackingFileName( string fileName )
+        {
+            if ( string.IsNullOrWhiteSpace(fileName) )
+                throw new ArgumentException("A file name is required for the query tracking of a cube.", nameof(fileName));
+
+            if ( fileName.IndexOfAny(new[] { '/', '\\' }) >= 0 )
+                throw new ArgumentException($@"The file name ""{fileName}"" has a path separator in it. The query tracking file is in the folder of the cube, so give its name and not a path.", nameof(fileName));
+        }
 
         /// <summary />
         private enum CubeAction { Start, Stop }

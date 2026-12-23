@@ -486,6 +486,72 @@ namespace EssSharp
         public Task<IEssApplicationPermission> UpdatePermissionsAsync( IEssApplicationPermission essPermission, EssApplicationRole newApplicationRole, bool isGroup = false, CancellationToken cancellationToken = default );
         
         /// <summary>
+        /// Gets what the application allows its users to do.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no security settings.</exception>
+        /// <returns>What the application allows its users to do.</returns>
+        public EssApplicationSecuritySettings GetSecuritySettings();
+
+        /// <summary>
+        /// Asynchronously gets what the application allows its users to do.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no security settings.</exception>
+        /// <returns>What the application allows its users to do.</returns>
+        public Task<EssApplicationSecuritySettings> GetSecuritySettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the settings of the application.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no general settings.</exception>
+        /// <remarks>
+        /// Asks the server for every group of settings at once. The server answers for an application that is stopped.
+        /// </remarks>
+        /// <returns>The general, startup and security settings of the application.</returns>
+        public EssApplicationSettings GetSettings();
+
+        /// <summary>
+        /// Asynchronously gets the settings of the application.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no general settings.</exception>
+        /// <remarks>
+        /// Asks the server for every group of settings at once. The server answers for an application that is stopped.
+        /// </remarks>
+        /// <returns>The general, startup and security settings of the application.</returns>
+        public Task<EssApplicationSettings> GetSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets how the application is started.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no startup settings.</exception>
+        /// <returns>How the application is started.</returns>
+        public EssApplicationStartupSettings GetStartupSettings();
+
+        /// <summary>
+        /// Asynchronously gets how the application is started.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no startup settings.</exception>
+        /// <returns>How the application is started.</returns>
+        public Task<EssApplicationStartupSettings> GetStartupSettingsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the statistics of the application.
+        /// </summary>
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no statistics.</exception>
+        /// <returns>The statistics of the application.</returns>
+        public EssApplicationStatistics GetStatistics();
+
+        /// <summary>
+        /// Asynchronously gets the statistics of the application.
+        /// </summary>
+        /// <param name="cancellationToken" />
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or its answer has no statistics.</exception>
+        /// <returns>The statistics of the application.</returns>
+        public Task<EssApplicationStatistics> GetStatisticsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Gets the application-scoped variable of the given name. A variable of one of the application's cubes is not found here.
         /// </summary>
         /// <param name="name">The name of the variable. The server matches it without regard to case.</param>
@@ -589,6 +655,51 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task StopAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Changes settings of the application, such as its description, its log level and what its users may do.
+        /// </summary>
+        /// <param name="changes">The settings to change. A setting that is not set is left as it is.</param>
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="ArgumentException">The changes set nothing, or set a value that its type does not name.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or for a setting that it does not have. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// <list type="bullet">
+        /// <item>The server refuses a setting that the application does not have, such as the timeout on data block locks for an aggregate storage
+        /// application, with <c>Following settings cannot be edited : /general/timeoutOnDataBlockLocks</c>.</item>
+        /// <item>It does not make the changes as one. It makes those it can and then refuses the rest, so an update that throws can have changed
+        /// some of its settings.</item>
+        /// <item>It does not refuse every value that it will not take. It answers as if it had made the change, and leaves the setting as it was.
+        /// Read the settings back to see what was changed.</item>
+        /// <item>After the first update of any setting, the server lists <c>ASODEFAULTCACHESIZE</c> (32) and <c>LOGMESSAGELEVEL</c> (the log
+        /// level) among the configurations of the application, which it says are not configured, so that the configurations are no longer
+        /// empty for an application that had none.</item>
+        /// </list>
+        /// </remarks>
+        public void UpdateSettings( EssApplicationSettingsChanges changes );
+
+        /// <summary>
+        /// Asynchronously changes settings of the application, such as its description, its log level and what its users may do.
+        /// </summary>
+        /// <param name="changes">The settings to change. A setting that is not set is left as it is.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="ArgumentException">The changes set nothing, or set a value that its type does not name.</exception>
+        /// <exception cref="Exception">The server refuses the request, such as for an application that does not exist, or for a setting that it does not have. The message has the server's message in it.</exception>
+        /// <remarks>
+        /// <list type="bullet">
+        /// <item>The server refuses a setting that the application does not have, such as the timeout on data block locks for an aggregate storage
+        /// application, with <c>Following settings cannot be edited : /general/timeoutOnDataBlockLocks</c>.</item>
+        /// <item>It does not make the changes as one. It makes those it can and then refuses the rest, so an update that throws can have changed
+        /// some of its settings.</item>
+        /// <item>It does not refuse every value that it will not take. It answers as if it had made the change, and leaves the setting as it was.
+        /// Read the settings back to see what was changed.</item>
+        /// <item>After the first update of any setting, the server lists <c>ASODEFAULTCACHESIZE</c> (32) and <c>LOGMESSAGELEVEL</c> (the log
+        /// level) among the configurations of the application, which it says are not configured, so that the configurations are no longer
+        /// empty for an application that had none.</item>
+        /// </list>
+        /// </remarks>
+        public Task UpdateSettingsAsync( EssApplicationSettingsChanges changes, CancellationToken cancellationToken = default );
 
         #endregion
 

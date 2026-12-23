@@ -14416,12 +14416,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BufferSettings"
+                  "$ref": "#/components/schemas/SettingsList"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/BufferSettings"
+                  "$ref": "#/components/schemas/SettingsList"
                 }
               }
             }
@@ -14469,12 +14469,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CacheSettings"
+                  "$ref": "#/components/schemas/SettingsList"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/CacheSettings"
+                  "$ref": "#/components/schemas/SettingsList"
                 }
               }
             }
@@ -14522,12 +14522,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CalculationSettings"
+                  "$ref": "#/components/schemas/SettingsList"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/CalculationSettings"
+                  "$ref": "#/components/schemas/SettingsList"
                 }
               }
             }
@@ -14575,12 +14575,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CompressionSettings"
+                  "$ref": "#/components/schemas/SettingsList"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/CompressionSettings"
+                  "$ref": "#/components/schemas/SettingsList"
                 }
               }
             }
@@ -14644,12 +14644,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AttributeOutlineSettings"
+                  "$ref": "#/components/schemas/OutlineSettingsList"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/AttributeOutlineSettings"
+                  "$ref": "#/components/schemas/OutlineSettingsList"
                 }
               }
             }
@@ -14845,12 +14845,18 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OutlineDateFormat"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OutlineDateFormat"
+                  }
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/OutlineDateFormat"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OutlineDateFormat"
+                  }
                 }
               }
             }
@@ -14898,12 +14904,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RuntimeStatistics"
+                  "$ref": "#/components/schemas/StatisticsList"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/RuntimeStatistics"
+                  "$ref": "#/components/schemas/StatisticsList"
                 }
               }
             }
@@ -15088,12 +15094,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StartupSettings"
+                  "$ref": "#/components/schemas/SettingsList"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/StartupSettings"
+                  "$ref": "#/components/schemas/SettingsList"
                 }
               }
             }
@@ -15209,12 +15215,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StorageStatistics"
+                  "$ref": "#/components/schemas/StatisticsList"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/StorageStatistics"
+                  "$ref": "#/components/schemas/StatisticsList"
                 }
               }
             }
@@ -15262,12 +15268,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TransactionSettings"
+                  "$ref": "#/components/schemas/SettingsList"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/TransactionSettings"
+                  "$ref": "#/components/schemas/SettingsList"
                 }
               }
             }
@@ -15359,12 +15365,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AppSecuritySettings"
+                  "$ref": "#/components/schemas/AppSettingsList"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/AppSecuritySettings"
+                  "$ref": "#/components/schemas/AppSettingsList"
                 }
               }
             }
@@ -15518,12 +15524,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AppStartupSettings"
+                  "$ref": "#/components/schemas/AppSettingsList"
                 }
               },
               "application/xml": {
                 "schema": {
-                  "$ref": "#/components/schemas/AppStartupSettings"
+                  "$ref": "#/components/schemas/AppSettingsList"
                 }
               }
             }
