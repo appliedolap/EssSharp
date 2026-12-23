@@ -1356,8 +1356,8 @@ namespace EssSharp
         /// administrator included, with <c>Loading database X is not currently permitted</c>, so that the cube can no longer be read, started,
         /// stopped or changed, not even to turn the setting on again, and restarting the application does not help. Deleting the cube is what
         /// is left.</item>
-        /// <item>A stopped aggregate storage cube refuses the first update with <c>Client Commands are currently not being accepted</c>, and
-        /// is loaded by the server meanwhile, so that the update made again is made. Start the cube first.</item>
+        /// <item>For a few seconds after an aggregate storage application is copied, a server may refuse to read or change the settings of its
+        /// cube with <c>Client Commands are currently not being accepted</c>. Ask again after a moment.</item>
         /// </list>
         /// </remarks>
         public void UpdateSettings( IEnumerable<KeyValuePair<string, object>> changes );
@@ -1404,8 +1404,8 @@ namespace EssSharp
         /// administrator included, with <c>Loading database X is not currently permitted</c>, so that the cube can no longer be read, started,
         /// stopped or changed, not even to turn the setting on again, and restarting the application does not help. Deleting the cube is what
         /// is left.</item>
-        /// <item>A stopped aggregate storage cube refuses the first update with <c>Client Commands are currently not being accepted</c>, and
-        /// is loaded by the server meanwhile, so that the update made again is made. Start the cube first.</item>
+        /// <item>For a few seconds after an aggregate storage application is copied, a server may refuse to read or change the settings of its
+        /// cube with <c>Client Commands are currently not being accepted</c>. Ask again after a moment.</item>
         /// </list>
         /// </remarks>
         public Task UpdateSettingsAsync( IEnumerable<KeyValuePair<string, object>> changes, CancellationToken cancellationToken = default );

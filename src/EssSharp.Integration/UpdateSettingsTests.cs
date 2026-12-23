@@ -228,13 +228,6 @@ namespace EssSharp.Integration
             {
                 var cube = await CreateCopyOfAsoSampAsync(server);
 
-                // The server refuses the first update of a cube that is stopped, while it loads the cube, and makes the next. A cube that is
-                // started is not refused.
-                var stopped = await Assert.ThrowsAsync<Exception>(() => cube.UpdateSettingsAsync(new[] { Change("/general/description", "Refused") }, ct));
-
-                Assert.StartsWith($@"Unable to update the settings of cube ""Basic"".", stopped.Message);
-                Assert.Contains("Client Commands are currently not being accepted", stopped.Message);
-
                 await cube.StartAsync(ct);
 
                 // The settings of an aggregate storage cube, which are fewer.
@@ -269,9 +262,11 @@ namespace EssSharp.Integration
 
                 Assert.Contains("Following settings cannot be edited : /general/autoConfigure", automatic.Message);
 
-                // The query tracking is on for a cube that has members. A cube that has tracked no query exports a file with nothing in it,
-                // which the server refuses to import.
-                Assert.True(settings.General.QueryTracking);
+                // A cube that has tracked no query exports a file with nothing in it, which the server refuses to import. The query tracking is
+                // turned on first, since not every server has it on for a cube.
+                await cube.UpdateSettingsAsync(new[] { Change("/general/queryTracking", true) }, ct);
+
+                Assert.True((await cube.GetSettingsAsync(ct)).General.QueryTracking);
 
                 await cube.ExportQueryTrackingAsync("empty_tracking.txt", ct);
 
@@ -446,16 +441,33 @@ namespace EssSharp.Integration
 
         /// <summary>
         /// Copies the application ASOSamp, whose cube Basic is an aggregate storage cube that has members, and returns the copy's cube. An
-        /// aggregate storage application has one cube, so the copy is of the whole application. ASOSamp is only read.
+        /// aggregate storage application has one cube, so the copy is of the whole application. ASOSamp is only read. For a few seconds
+        /// after the copy a server may refuse requests about the new cube, so its settings are read until it takes them.
         /// </summary>
         /// <param name="server">The server.</param>
         private static async Task<IEssCube> CreateCopyOfAsoSampAsync( IEssServer server )
         {
+            var ct = TestContext.Current.CancellationToken;
+
             await DeleteApplicationsIfPresentAsync(server);
 
-            await (await server.GetApplicationAsync(@"ASOSamp", TestContext.Current.CancellationToken)).CopyAsync(AggregateApplication, TestContext.Current.CancellationToken);
+            await (await server.GetApplicationAsync(@"ASOSamp", ct)).CopyAsync(AggregateApplication, ct);
 
-            return await server.GetApplicationAsync(AggregateApplication, TestContext.Current.CancellationToken).GetCubeAsync(@"Basic", TestContext.Current.CancellationToken);
+            var cube = await server.GetApplicationAsync(AggregateApplication, ct).GetCubeAsync(@"Basic", ct);
+
+            for ( var attempt = 1; ; attempt++ )
+            {
+                try
+                {
+                    await cube.GetSettingsAsync(ct);
+
+                    return cube;
+                }
+                catch ( Exception e ) when ( attempt < 30 && e.Message.Contains("Client Commands are currently not being accepted") )
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(1), ct);
+                }
+            }
         }
 
         /// <summary>
