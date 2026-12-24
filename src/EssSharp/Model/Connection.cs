@@ -218,7 +218,7 @@ namespace EssSharp.Model
         /// <param name="url">url.</param>
         /// <param name="embedModel">embedModel.</param>
         /// <param name="transferTimeout">transferTimeout.</param>
-        /// <param name="ociAPIFormat">ociAPIFormat (required).</param>
+        /// <param name="ociAPIFormat">ociAPIFormat.</param>
         /// <param name="narrateIndexName">narrateIndexName.</param>
         /// <param name="narrateProfileName">narrateProfileName.</param>
         /// <param name="narrateDocDirectory">narrateDocDirectory.</param>
@@ -232,12 +232,6 @@ namespace EssSharp.Model
             }
             this.Name = name;
             this.Type = type;
-            // to ensure "ociAPIFormat" is required (not null)
-            if (ociAPIFormat == null)
-            {
-                throw new ArgumentNullException("ociAPIFormat is a required property for Connection and cannot be null");
-            }
-            this.OciAPIFormat = ociAPIFormat;
             this.Description = description;
             this.Path = path;
             this.Catalog = catalog;
@@ -269,6 +263,7 @@ namespace EssSharp.Model
             this.Url = url;
             this.EmbedModel = embedModel;
             this.TransferTimeout = transferTimeout;
+            this.OciAPIFormat = ociAPIFormat;
             this.NarrateIndexName = narrateIndexName;
             this.NarrateProfileName = narrateProfileName;
             this.NarrateDocDirectory = narrateDocDirectory;
@@ -464,7 +459,7 @@ namespace EssSharp.Model
         /// <summary>
         /// Gets or Sets OciAPIFormat
         /// </summary>
-        [DataMember(Name = "ociAPIFormat", IsRequired = true, EmitDefaultValue = true)]
+        [DataMember(Name = "ociAPIFormat", EmitDefaultValue = false)]
         public string OciAPIFormat { get; set; }
 
         /// <summary>

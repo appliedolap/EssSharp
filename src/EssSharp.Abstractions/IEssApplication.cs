@@ -309,6 +309,62 @@ namespace EssSharp
         public Task<Stream> ExportCubeToWorkbookAsync( string cubeName, EssJobExportExcelOptions options = null, CancellationToken cancellationToken = default );
 
         /// <summary>
+        /// Creates a connection of the application.
+        /// </summary>
+        /// <param name="options">The options of the connection.</param>
+        /// <returns>The connection that was made, read from the server by the name that it keeps it by.</returns>
+        /// <exception cref="ArgumentNullException">The options are null.</exception>
+        /// <exception cref="ArgumentException">The name is blank, the type is <see cref="EssDatasourceConnectionType.UNKNOWN"/> or not one of its enumeration, or the subtype is not one of its enumeration.</exception>
+        /// <exception cref="Exception">The server refused the request.</exception>
+        /// <remarks>The server trims the name, and refuses one that has a dot, a slash, a question mark, a quote or a semicolon, or another connection's name of the application. A
+        /// connection of an application may have the name of a connection of the server, which the datasources of the server use. The datasources of an application use the
+        /// connections of the server and not those of the application. The server connects a connection to a database to make it, and refuses one that it cannot reach with the
+        /// message of the database, but it does not connect the others.</remarks>
+        public IEssApplicationDatasourceConnection CreateConnection( EssDatasourceConnectionOptions options );
+
+        /// <summary>
+        /// Asynchronously creates a connection of the application.
+        /// </summary>
+        /// <param name="options">The options of the connection.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>The connection that was made, read from the server by the name that it keeps it by.</returns>
+        /// <exception cref="ArgumentNullException">The options are null.</exception>
+        /// <exception cref="ArgumentException">The name is blank, the type is <see cref="EssDatasourceConnectionType.UNKNOWN"/> or not one of its enumeration, or the subtype is not one of its enumeration.</exception>
+        /// <exception cref="Exception">The server refused the request.</exception>
+        /// <remarks>The server trims the name, and refuses one that has a dot, a slash, a question mark, a quote or a semicolon, or another connection's name of the application. A
+        /// connection of an application may have the name of a connection of the server, which the datasources of the server use. The datasources of an application use the
+        /// connections of the server and not those of the application. The server connects a connection to a database to make it, and refuses one that it cannot reach with the
+        /// message of the database, but it does not connect the others.</remarks>
+        public Task<IEssApplicationDatasourceConnection> CreateConnectionAsync( EssDatasourceConnectionOptions options, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Creates a datasource of the application.
+        /// </summary>
+        /// <param name="options">The options of the datasource, which names a connection of the server.</param>
+        /// <returns>The datasource that was made, read from the server by the name that it keeps it by.</returns>
+        /// <exception cref="ArgumentNullException">The options are null.</exception>
+        /// <exception cref="ArgumentException">The name or the name of the connection is blank, the type is <see cref="EssDatasourceType.UNKNOWN"/> or not one of <see cref="EssDatasourceType"/>, or a column or a parameter
+        /// is null, has no name, or has a type that is not one of <see cref="EssDatasourceColumnType"/>.</exception>
+        /// <exception cref="Exception">The server refused the request.</exception>
+        /// <remarks>The datasource is the application's and not the server's, so the datasources of the server do not list it. The server refuses a datasource that names a connection that the
+        /// server does not have, even when the application has one of that name, that has no columns, or, if it is of files, has no header row of 0 or 1.</remarks>
+        public IEssApplicationDatasource CreateDatasource( EssDatasourceOptions options );
+
+        /// <summary>
+        /// Asynchronously creates a datasource of the application.
+        /// </summary>
+        /// <param name="options">The options of the datasource, which names a connection of the server.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>The datasource that was made, read from the server by the name that it keeps it by.</returns>
+        /// <exception cref="ArgumentNullException">The options are null.</exception>
+        /// <exception cref="ArgumentException">The name or the name of the connection is blank, the type is <see cref="EssDatasourceType.UNKNOWN"/> or not one of <see cref="EssDatasourceType"/>, or a column or a parameter
+        /// is null, has no name, or has a type that is not one of <see cref="EssDatasourceColumnType"/>.</exception>
+        /// <exception cref="Exception">The server refused the request.</exception>
+        /// <remarks>The datasource is the application's and not the server's, so the datasources of the server do not list it. The server refuses a datasource that names a connection that the
+        /// server does not have, even when the application has one of that name, that has no columns, or, if it is of files, has no header row of 0 or 1.</remarks>
+        public Task<IEssApplicationDatasource> CreateDatasourceAsync( EssDatasourceOptions options, CancellationToken cancellationToken = default );
+
+        /// <summary>
         /// Gets the specified Application datasource connection.
         /// </summary>
         /// <param name="appConnectionName" />
@@ -331,6 +387,57 @@ namespace EssSharp
         /// </summary>
         /// <param name="cancellationToken" />
         public Task<List<IEssApplicationDatasourceConnection>> GetConnectionsAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the datasource of the application with the given name.
+        /// </summary>
+        /// <param name="datasourceName">The name of the datasource.</param>
+        /// <exception cref="Exception">The server refused the request, as it does for a datasource that is not there.</exception>
+        public IEssApplicationDatasource GetDatasource( string datasourceName );
+
+        /// <summary>
+        /// Asynchronously gets the datasource of the application with the given name.
+        /// </summary>
+        /// <param name="datasourceName">The name of the datasource.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <exception cref="Exception">The server refused the request, as it does for a datasource that is not there.</exception>
+        public Task<IEssApplicationDatasource> GetDatasourceAsync( string datasourceName, CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Gets the datasources of the application, which are not those of the server.
+        /// </summary>
+        /// <exception cref="Exception">The server refused the request.</exception>
+        public List<IEssApplicationDatasource> GetDatasources();
+
+        /// <summary>
+        /// Asynchronously gets the datasources of the application, which are not those of the server.
+        /// </summary>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <exception cref="Exception">The server refused the request.</exception>
+        public Task<List<IEssApplicationDatasource>> GetDatasourcesAsync( CancellationToken cancellationToken = default );
+
+        /// <summary>
+        /// Tests a connection of the application that is not made yet, or the changes to one, without saving it.
+        /// </summary>
+        /// <param name="options">The options of the connection.</param>
+        /// <param name="validateName">True to have the server refuse a name that a connection of the application has already.</param>
+        /// <exception cref="ArgumentNullException">The options are null.</exception>
+        /// <exception cref="ArgumentException">The name is blank, the type is <see cref="EssDatasourceConnectionType.UNKNOWN"/> or not one of its enumeration, or the subtype is not one of its enumeration.</exception>
+        /// <exception cref="Exception">The server refused the connection, with its message of why, such as that a path does not exist.</exception>
+        /// <remarks>The server tests a connection to files by looking for its path in the catalog, such as <c>/shared</c>, and the others by connecting. It makes nothing.</remarks>
+        public void TestConnection( EssDatasourceConnectionOptions options, bool validateName = false );
+
+        /// <summary>
+        /// Asynchronously tests a connection of the application that is not made yet, or the changes to one, without saving it.
+        /// </summary>
+        /// <param name="options">The options of the connection.</param>
+        /// <param name="validateName">True to have the server refuse a name that a connection of the application has already.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <exception cref="ArgumentNullException">The options are null.</exception>
+        /// <exception cref="ArgumentException">The name is blank, the type is <see cref="EssDatasourceConnectionType.UNKNOWN"/> or not one of its enumeration, or the subtype is not one of its enumeration.</exception>
+        /// <exception cref="Exception">The server refused the connection, with its message of why, such as that a path does not exist.</exception>
+        /// <remarks>The server tests a connection to files by looking for its path in the catalog, such as <c>/shared</c>, and the others by connecting. It makes nothing.</remarks>
+        public Task TestConnectionAsync( EssDatasourceConnectionOptions options, bool validateName = false, CancellationToken cancellationToken = default );
 
         /// <summary>
         /// Gets the cube with the given name.

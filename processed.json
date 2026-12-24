@@ -3409,6 +3409,19 @@
           "400": {
             "description": "<p><strong>Bad Request</strong></p><p>Unable to process wallet file.</p>"
           }
+        },
+        "requestBody": {
+          "description": "The wallet file to upload.",
+          "required": true,
+          "x-codegen-request-body-name": "stream",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
         }
       }
     },
@@ -3794,6 +3807,19 @@
           "400": {
             "description": "<p><strong>Bad Request</strong></p><p>Unable to process wallet file.</p>"
           }
+        },
+        "requestBody": {
+          "description": "The wallet file to upload.",
+          "required": true,
+          "x-codegen-request-body-name": "stream",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
         }
       }
     },
@@ -3818,7 +3844,14 @@
           "default": {
             "description": "default response",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
             }
           }
         }
@@ -26561,7 +26594,6 @@
       "Connection": {
         "required": [
           "name",
-          "ociAPIFormat",
           "type"
         ],
         "type": "object",
@@ -26843,11 +26875,11 @@
       },
       "ColumnsType": {
         "required": [
-          "column"
+          "Column"
         ],
         "type": "object",
         "properties": {
-          "column": {
+          "Column": {
             "type": "array",
             "xml": {
               "name": "Column"
@@ -26900,7 +26932,7 @@
           "ignoreErrorRecords": {
             "type": "boolean"
           },
-          "delimeter": {
+          "delimiter": {
             "type": "string",
             "xml": {
               "name": "delimiter"
@@ -26928,7 +26960,8 @@
           },
           "headerRow": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "nullable": true
           },
           "sheet": {
             "type": "string"

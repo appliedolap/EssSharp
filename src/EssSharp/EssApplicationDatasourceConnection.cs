@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -71,6 +73,36 @@ namespace EssSharp
                 throw;
             }
         }
+
+        /// <inheritdoc />
+        /// <exception cref="NotSupportedException">The server does not tell the dependents of a connection of an application.</exception>
+        public override List<IEssDatasourceConnection> GetDependentConnections() =>
+            throw new NotSupportedException(NoDependents);
+
+        /// <inheritdoc />
+        /// <exception cref="NotSupportedException">The server does not tell the dependents of a connection of an application.</exception>
+        public override Task<List<IEssDatasourceConnection>> GetDependentConnectionsAsync( CancellationToken cancellationToken = default ) =>
+            Task.FromException<List<IEssDatasourceConnection>>(new NotSupportedException(NoDependents));
+
+        #endregion
+
+        #region Requests
+
+        /// <summary>
+        /// The message of the exception for the dependents of a connection of an application.
+        /// </summary>
+        private string NoDependents => $@"The server does not tell the connections that depend on connection ""{Name}"" of application ""{_application.Name}"", only those that depend on a connection of the server.";
+
+        /// <inheritdoc />
+        protected override string Scope => $@" of application ""{_application.Name}""";
+
+        /// <inheritdoc />
+        protected override Task<Connection> RequestUpdateAsync( Connection body, CancellationToken cancellationToken ) =>
+            GetApi<ApplicationConnectionsApi>().ApplicationConnectionsUpdateConnectionAsync(_application.Name, Name, body, 0, cancellationToken);
+
+        /// <inheritdoc />
+        protected override Task<WalletLocation> RequestWalletAsync( Stream wallet, CancellationToken cancellationToken ) =>
+            GetApi<ApplicationConnectionsApi>().ApplicationConnectionsWalletsAsync(_application.Name, Name, wallet, 0, cancellationToken);
 
         #endregion
     }
