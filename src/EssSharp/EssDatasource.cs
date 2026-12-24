@@ -124,7 +124,7 @@ namespace EssSharp
             try
             {
                 var api = GetApi<GlobalDatasourcesApi>();
-                var results = await api.GlobalDatasourcesGetResultsAsync(body: new DatasourceQueryInfo(queryInfo.Query, queryInfo.Delimiter), cancellationToken: cancellationToken).ConfigureAwait(false);
+                var results = await api.GlobalDatasourcesGetResultsAsync(body: new DatasourceQueryInfo(queryInfo.Query, queryInfo.Delimiter, ToQueryParameters(queryInfo)), cancellationToken: cancellationToken).ConfigureAwait(false);
 
                 string streamId = null;
 
@@ -291,7 +291,31 @@ namespace EssSharp
                 throw new ArgumentException("A query is required to stream the query of a datasource.", nameof(queryInfo));
 
             // The server streams its own separators and refuses a delimiter of more than one character, so only the delimited stream may ask for one.
-            return new DatasourceQueryInfo(queryInfo.Query, delimited ? queryInfo.Delimiter : null);
+            return new DatasourceQueryInfo(queryInfo.Query, delimited ? queryInfo.Delimiter : null, ToQueryParameters(queryInfo));
+        }
+
+        /// <summary>
+        /// Gives the parameters of a query as the server takes them, the value of each by its name, or null if no parameter has a value.
+        /// </summary>
+        /// <param name="queryInfo">The query.</param>
+        /// <exception cref="ArgumentException">A parameter has more than one value.</exception>
+        private static Dictionary<string, object> ToQueryParameters( IEssDatasourceQueryInfo queryInfo )
+        {
+            var values = new Dictionary<string, object>();
+
+            foreach ( var parameter in queryInfo.Parameters ?? new Dictionary<string, List<string>>() )
+            {
+                if ( parameter.Value is not { Count: > 0 } )
+                    continue;
+
+                // The server takes one value for a parameter, and fails to run a query that it is given a list for.
+                if ( parameter.Value.Count > 1 )
+                    throw new ArgumentException($@"The server takes one value for each parameter of a query, but parameter ""{parameter.Key}"" has {parameter.Value.Count}.", nameof(queryInfo));
+
+                values[parameter.Key] = parameter.Value[0];
+            }
+
+            return values.Count > 0 ? values : null;
         }
 
         /// <summary>

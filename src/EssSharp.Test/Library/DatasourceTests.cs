@@ -717,6 +717,67 @@ namespace EssSharp.Test.Library
             yield return new object[] { new EssDatasourceQueryInfo("  \t "), typeof(ArgumentException),     "A query is required" };
         }
 
+        [Theory(DisplayName = "DatasourceTests - EveryQuery_SendsTheValueOfEachParameterByItsName_AndNoneWithoutAValue"), InlineData(false), InlineData(true)]
+        public async Task EveryQuery_SendsTheValueOfEachParameterByItsName_AndNoneWithoutAValue( bool application )
+        {
+            // The results of a query are read by the link that the server answers to it.
+            using var stub = Stub(refuse: line => line.StartsWith("POST " + _datasources + "/query HTTP") ? (HttpStatusCode.OK, $@"{{""links"":[{{""href"":""http://localhost{_datasources}/query/data/1""}}]}}") : null);
+
+            var ct         = TestContext.Current.CancellationToken;
+            var datasource = application
+                ? (IEssDatasource) await (await GetApplicationAsync(stub)).GetDatasourceAsync("Existing", ct)
+                : await GetServer(stub).GetDatasourceAsync("Existing", ct);
+
+            var given = new EssDatasourceQueryInfo("SELECT STATE FROM Existing", parameters: new Dictionary<string, List<string>>
+            {
+                ["state"]  = new List<string> { "New York" },
+                ["month"]  = new List<string> { "Jan" },
+                ["empty"]  = new List<string>(),
+                ["absent"] = null
+            });
+            var none  = new EssDatasourceQueryInfo("SELECT STATE FROM Existing", parameters: new Dictionary<string, List<string>> { ["empty"] = new List<string>() });
+
+            var calls = new List<Func<IEssDatasourceQueryInfo, Task>> { query => datasource.QueryAsync(query, ct), query => datasource.QueryStreamAsync(query, cancellationToken: ct) };
+
+            // The server has no delimited stream for the datasources of an application.
+            if ( !application )
+                calls.Add(query => datasource.QueryDelimitedStreamAsync(query, cancellationToken: ct));
+
+            foreach ( var call in calls )
+            {
+                stub.Requests.Clear();
+                await call(given);
+
+                var body = JObject.Parse(Body(stub.Requests.Single(request => request.StartsWith("POST "))));
+
+                Assert.True(JToken.DeepEquals(JObject.Parse(@"{""state"":""New York"",""month"":""Jan""}"), body["params"]), body.ToString());
+
+                stub.Requests.Clear();
+                await call(none);
+
+                Assert.False(JObject.Parse(Body(stub.Requests.Single(request => request.StartsWith("POST ")))).ContainsKey("params"));
+            }
+        }
+
+        [Fact(DisplayName = "DatasourceTests - EveryQuery_GivenTwoValuesForAParameter_Throws_AndAsksTheServerNothing")]
+        public async Task EveryQuery_GivenTwoValuesForAParameter_Throws_AndAsksTheServerNothing()
+        {
+            using var stub = Stub();
+
+            var ct         = TestContext.Current.CancellationToken;
+            var datasource = await GetServer(stub).GetDatasourceAsync("Existing", ct);
+            var requests   = stub.Requests.Count;
+            var query      = new EssDatasourceQueryInfo("SELECT STATE FROM Existing", parameters: new Dictionary<string, List<string>> { ["state"] = new List<string> { "New York", "Ohio" } });
+
+            foreach ( var call in new Func<Task>[] { () => datasource.QueryStreamAsync(query, cancellationToken: ct), () => datasource.QueryDelimitedStreamAsync(query, cancellationToken: ct) } )
+                Assert.Equal("queryInfo", (await Assert.ThrowsAsync<ArgumentException>(call)).ParamName);
+
+            var thrown = await Assert.ThrowsAsync<Exception>(() => datasource.QueryAsync(query, ct));
+
+            Assert.Contains(@"parameter ""state"" has 2", thrown.Message);
+            Assert.Equal(requests, stub.Requests.Count);
+        }
+
         [Theory(DisplayName = "DatasourceTests - EveryStream_GivenNoQuery_Throws_AndAsksTheServerNothing")]
         [MemberData(nameof(BadQueries))]
         public async Task EveryStream_GivenNoQuery_Throws_AndAsksTheServerNothing( EssDatasourceQueryInfo query, Type type, string message )

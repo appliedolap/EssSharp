@@ -100,13 +100,15 @@ namespace EssSharp
         /// Queries the datasource.
         /// </summary>
         /// <param name="queryInfo">Information for querying a datasource.</param>
+        /// <exception cref="Exception">The query was not run, or a parameter has more than one value.</exception>
         public string Query( IEssDatasourceQueryInfo queryInfo );
 
         /// <summary>
         /// Asynchronously queries the datasource.
         /// </summary>
-        /// <param name="queryInfo"></param>
-        /// <param name="cancellationToken"></param>
+        /// <param name="queryInfo">Information for querying a datasource.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <exception cref="Exception">The query was not run, or a parameter has more than one value.</exception>
         public Task<string> QueryAsync( IEssDatasourceQueryInfo queryInfo, CancellationToken cancellationToken = default );
 
         /// <summary>
@@ -156,12 +158,12 @@ namespace EssSharp
         /// <summary>
         /// Queries the datasources and gives the records as comma separated values.
         /// </summary>
-        /// <param name="queryInfo">The query, which names the datasource or datasources it reads, as <c>SELECT STATE FROM datasource</c> does. Its delimiter and its parameters are not sent.</param>
+        /// <param name="queryInfo">The query, which names the datasource or datasources it reads, as <c>SELECT STATE FROM datasource</c> does. Its parameters are sent, and its delimiter is not.</param>
         /// <param name="includeHeaders">True to have the first record be the names of the columns.</param>
         /// <param name="metadataOnly">True to have no record but the names of the columns.</param>
         /// <returns>A <see cref="Stream"/> of the text that the server answers, which is read in full before the stream is given, so all of the records are held in memory.</returns>
         /// <exception cref="ArgumentNullException">The query information is null.</exception>
-        /// <exception cref="ArgumentException">The query is blank.</exception>
+        /// <exception cref="ArgumentException">The query is blank, or a parameter has more than one value.</exception>
         /// <exception cref="Exception">The server refused the request, or answered that it failed to run the query.</exception>
         /// <remarks>The server quotes every value and separates the values with commas, whatever delimiter the query information has. It answers a query that it fails to run
         /// with a success and the text "Failed to stream...", which is an exception here. For a datasource of the server the query reads the datasources of the server by their names.
@@ -172,13 +174,13 @@ namespace EssSharp
         /// <summary>
         /// Asynchronously queries the datasources and gives the records as comma separated values.
         /// </summary>
-        /// <param name="queryInfo">The query, which names the datasource or datasources it reads, as <c>SELECT STATE FROM datasource</c> does. Its delimiter and its parameters are not sent.</param>
+        /// <param name="queryInfo">The query, which names the datasource or datasources it reads, as <c>SELECT STATE FROM datasource</c> does. Its parameters are sent, and its delimiter is not.</param>
         /// <param name="includeHeaders">True to have the first record be the names of the columns.</param>
         /// <param name="metadataOnly">True to have no record but the names of the columns.</param>
         /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
         /// <returns>A <see cref="Stream"/> of the text that the server answers, which is read in full before the stream is given, so all of the records are held in memory.</returns>
         /// <exception cref="ArgumentNullException">The query information is null.</exception>
-        /// <exception cref="ArgumentException">The query is blank.</exception>
+        /// <exception cref="ArgumentException">The query is blank, or a parameter has more than one value.</exception>
         /// <exception cref="Exception">The server refused the request, or answered that it failed to run the query.</exception>
         /// <remarks>The server quotes every value and separates the values with commas, whatever delimiter the query information has. It answers a query that it fails to run
         /// with a success and the text "Failed to stream...", which is an exception here. For a datasource of the server the query reads the datasources of the server by their names.
@@ -189,12 +191,12 @@ namespace EssSharp
         /// <summary>
         /// Queries the datasources of the server and gives the records with the separators of the server in place of commas and lines.
         /// </summary>
-        /// <param name="queryInfo">The query, which names the datasource or datasources it reads. Its delimiter is sent when it has one, and its parameters are not.</param>
+        /// <param name="queryInfo">The query, which names the datasource or datasources it reads. Its parameters are sent, and so is its delimiter when it has one.</param>
         /// <param name="includeHeaders">True to have the first record be the names of the columns.</param>
         /// <param name="metadataOnly">True to have no record but the names of the columns.</param>
         /// <returns>A <see cref="Stream"/> of the text that the server answers.</returns>
         /// <exception cref="ArgumentNullException">The query information is null.</exception>
-        /// <exception cref="ArgumentException">The query is blank.</exception>
+        /// <exception cref="ArgumentException">The query is blank, or a parameter has more than one value.</exception>
         /// <exception cref="NotSupportedException">This is a datasource of an application, for which the server has no such request.</exception>
         /// <exception cref="Exception">The server refused the request, or answered that it failed to run the query.</exception>
         /// <remarks>The server separates the values with <c>!+-</c> and ends each record with <c>&lt;ESS-EOL&gt;</c>, without quotes and whatever delimiter the query information has,
@@ -204,13 +206,13 @@ namespace EssSharp
         /// <summary>
         /// Asynchronously queries the datasources of the server and gives the records with the separators of the server in place of commas and lines.
         /// </summary>
-        /// <param name="queryInfo">The query, which names the datasource or datasources it reads. Its delimiter is sent when it has one, and its parameters are not.</param>
+        /// <param name="queryInfo">The query, which names the datasource or datasources it reads. Its parameters are sent, and so is its delimiter when it has one.</param>
         /// <param name="includeHeaders">True to have the first record be the names of the columns.</param>
         /// <param name="metadataOnly">True to have no record but the names of the columns.</param>
         /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
         /// <returns>A <see cref="Stream"/> of the text that the server answers.</returns>
         /// <exception cref="ArgumentNullException">The query information is null.</exception>
-        /// <exception cref="ArgumentException">The query is blank.</exception>
+        /// <exception cref="ArgumentException">The query is blank, or a parameter has more than one value.</exception>
         /// <exception cref="NotSupportedException">This is a datasource of an application, for which the server has no such request.</exception>
         /// <exception cref="Exception">The server refused the request, or answered that it failed to run the query.</exception>
         /// <remarks>The server separates the values with <c>!+-</c> and ends each record with <c>&lt;ESS-EOL&gt;</c>, without quotes and whatever delimiter the query information has,

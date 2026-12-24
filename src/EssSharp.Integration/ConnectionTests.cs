@@ -343,6 +343,25 @@ namespace EssSharp.Integration
 
                 await parameterized.DeleteAsync(Token);
 
+                // A parameter takes its default until the query gives it a value, which goes to the server by the name of the parameter, whichever way the query is run.
+                // The query of this datasource has as many places as the datasource has parameters, which the one above does not, so it can be run.
+                var asking = await server.CreateDatasourceAsync(new EssDatasourceOptions(Prefix + "dbq", SampleBasic, EssDatasourceType.DB)
+                {
+                    QueryText       = "SELECT STATE FROM MARKET WHERE STATE = ?",
+                    Columns         = new List<EssDatasourceColumn> { new EssDatasourceColumn("STATE") },
+                    QueryParameters = new List<EssDatasourceQueryParameter> { new EssDatasourceQueryParameter("state", EssDatasourceColumnType.STRING, "Ohio", required: true, index: 1) }
+                }, Token);
+
+                var defaulted = new EssDatasourceQueryInfo($"SELECT STATE FROM {Prefix}dbq");
+                var asked     = new EssDatasourceQueryInfo($"SELECT STATE FROM {Prefix}dbq", parameters: new Dictionary<string, List<string>> { ["state"] = new List<string> { "New York" } });
+
+                Assert.Equal("\"Ohio\"",     (await ReadAsync(await asking.QueryStreamAsync(defaulted, cancellationToken: Token))).Trim());
+                Assert.Equal("\"New York\"", (await ReadAsync(await asking.QueryStreamAsync(asked, cancellationToken: Token))).Trim());
+                Assert.Equal("New York<ESS-EOL>", await ReadAsync(await asking.QueryDelimitedStreamAsync(asked, cancellationToken: Token)));
+                Assert.Contains("New York", await asking.QueryAsync(asked, Token));
+
+                await asking.DeleteAsync(Token);
+
                 // A query that names the datasource streams its records as comma separated values, with every value quoted, and the names of the columns first when they are asked for.
                 var query = new EssDatasourceQueryInfo($"SELECT STATE FROM {Prefix}db WHERE STATE = 'Ohio'");
 
