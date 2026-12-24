@@ -40,6 +40,10 @@ namespace EssSharp
         public override Task DeleteAsync( CancellationToken cancellationToken = default ) =>
             GetApi<VariablesApi>().VariablesDeleteAppVariableAsync(Application.Name, Name, 0, cancellationToken);
 
+        /// <inheritdoc />
+        protected override Task<Variable> EditVariableAsync( Variable body, CancellationToken cancellationToken ) =>
+            GetApi<VariablesApi>().VariablesEditAppVariableAsync(Application.Name, Name, body, 0, cancellationToken);
+
         #endregion
 
         /// <inheritdoc />
