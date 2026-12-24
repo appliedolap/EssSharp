@@ -17,7 +17,7 @@ namespace EssSharp.Integration
     public class MemberEditTestsCollection : ICollectionFixture<CollectionFixture> { }
 
     /// <summary>
-    /// Adding members to a cube's outline, and deleting them, against Essbase: members added to Demo.Basic's Market dimension are
+    /// Adding members to a cube's outline, updating them, and deleting them, against Essbase: members added to Demo.Basic's Market dimension are
     /// found in the outline with the position and properties they were given, a batch can add a member under one it adds before,
     /// and the server's refusals are told from its warnings and from its refusal of a whole batch. Each test removes the members it
     /// added, even when it fails, so the outline is left as it was found.
@@ -361,6 +361,116 @@ namespace EssSharp.Integration
 
                 Assert.Contains(@"is a dimension", refused.Message);
                 Assert.Equal(original, await ChildrenAsync(cube, Dimension));
+            });
+        }
+
+        [Fact(DisplayName = @"MemberEditTests - 12 - Essbase_UpdateMembers_ChangesTheGivenPropertiesAndLeavesTheRest"), Priority(12)]
+        public async Task Essbase_UpdateMembers_ChangesTheGivenPropertiesAndLeavesTheRest()
+        {
+            await WithCleanOutlineAsync(async cube =>
+            {
+                await cube.AddMembersAsync(new[]
+                {
+                    new EssMemberCreationOptions(Atlantis, Dimension)
+                    {
+                        Aliases       = new Dictionary<string, string> { [@"Default"] = @"Original alias" },
+                        Comment       = @"Original comment",
+                        Consolidation = @"+",
+                        DataStorage   = EssMemberDataStorage.NeverShare,
+                        Udas          = { @"EssSharpUda" }
+                    },
+                    new EssMemberCreationOptions(Lemuria, Dimension) { Consolidation = @"~", Comment = @"Original comment" }
+                }, cancellationToken: TestContext.Current.CancellationToken);
+
+                // The first update gives every property but the storage, and the second only a formula, so what it leaves out shows the properties are left alone.
+                var result = await cube.UpdateMembersAsync(new[]
+                {
+                    new EssMemberUpdateOptions(Atlantis)
+                    {
+                        Aliases       = new Dictionary<string, string> { [@"Default"] = @"Updated alias" },
+                        Comment       = @"Updated comment",
+                        Consolidation = @"-",
+                        Udas          = { @"EssSharpUdaTwo" }
+                    },
+                    new EssMemberUpdateOptions(Lemuria) { Formula = @"1+1;" }
+                }, EssRestructureOption.PRESERVE_ALL_DATA, TestContext.Current.CancellationToken);
+
+                Assert.Empty(result.Errors);
+
+                var fields = EssMemberFields.name | EssMemberFields.consolidation | EssMemberFields.dataStorageType | EssMemberFields.formula | EssMemberFields.aliases | EssMemberFields.uda;
+
+                var atlantis = await cube.GetMemberAsync(Atlantis, fields, TestContext.Current.CancellationToken);
+                var lemuria  = await cube.GetMemberAsync(Lemuria,  fields, TestContext.Current.CancellationToken);
+
+                Assert.Equal(@"-", atlantis.Consolidation);
+                Assert.Equal(@"Updated alias", atlantis.Aliases[@"Default"]);
+                Assert.Equal(@"NEVERSHARE", atlantis.DataStorageType);
+
+                // The UDAs of an update are added to the member's, and the server removes none.
+                Assert.Equal(new[] { @"EssSharpUda", @"EssSharpUdaTwo" }, atlantis.Uda.OrderBy(uda => uda, StringComparer.Ordinal));
+
+                Assert.Equal(@"1+1;", lemuria.Formula);
+                Assert.Equal(@"~", lemuria.Consolidation);
+
+                // A member's comment is not a property of the member object, so it is read from the outline XML.
+                var outline = await OutlineAsync(cube);
+
+                Assert.Equal(@"Updated comment", (string)MemberElement(outline, Atlantis).Attribute(@"comment"));
+                Assert.Equal(@"Original comment", (string)MemberElement(outline, Lemuria).Attribute(@"comment"));
+            });
+        }
+
+        [Fact(DisplayName = @"MemberEditTests - 13 - Essbase_UpdateMembers_ThrowsForAMemberTheOutlineLacksAndKeepsTheUpdatesBeforeIt"), Priority(13)]
+        public async Task Essbase_UpdateMembers_ThrowsForAMemberTheOutlineLacksAndKeepsTheUpdatesBeforeIt()
+        {
+            await WithCleanOutlineAsync(async cube =>
+            {
+                await cube.AddMembersAsync(new[] { new EssMemberCreationOptions(Atlantis, Dimension) { Comment = @"Original comment" } }, cancellationToken: TestContext.Current.CancellationToken);
+
+                var refused = await Assert.ThrowsAsync<EssOutlineEditException>(() => cube.UpdateMembersAsync(new[]
+                {
+                    new EssMemberUpdateOptions(Atlantis) { Comment = @"Updated comment" },
+                    new EssMemberUpdateOptions(Lemuria) { Comment = @"Never made" }
+                }, cancellationToken: TestContext.Current.CancellationToken));
+
+                TestContext.Current.TestOutputHelper?.WriteLine($@"Refused: {refused.Message}");
+
+                // The server names the member it did not find, and its refusal is an edit's: the entries have numbers.
+                Assert.Contains(Lemuria, refused.Message);
+                Assert.NotEmpty(refused.Result.Errors);
+                Assert.All(refused.Result.Errors, error => Assert.True(error.Number.HasValue));
+
+                // It stops at the edit it refused: the one before it was made, which the server does not undo.
+                Assert.Equal(@"Updated comment", (string)MemberElement(await OutlineAsync(cube), Atlantis).Attribute(@"comment"));
+                Assert.False((await cube.TryGetMemberAsync(Lemuria, cancellationToken: TestContext.Current.CancellationToken)).result);
+            });
+        }
+
+        [Fact(DisplayName = @"MemberEditTests - 14 - Essbase_UpdateMembers_ThrowsForABatchTheOutlineCannotHoldAndUpdatesNoneOfIt"), Priority(14)]
+        public async Task Essbase_UpdateMembers_ThrowsForABatchTheOutlineCannotHoldAndUpdatesNoneOfIt()
+        {
+            await WithCleanOutlineAsync(async cube =>
+            {
+                await cube.AddMembersAsync(new[]
+                {
+                    new EssMemberCreationOptions(Atlantis, Dimension) { Comment = @"Original comment" },
+                    new EssMemberCreationOptions(Lemuria, Dimension)
+                }, cancellationToken: TestContext.Current.CancellationToken);
+
+                // Dynamic calc on a member with no children leaves the outline invalid, so the server refuses the whole batch.
+                var refused = await Assert.ThrowsAsync<EssOutlineEditException>(() => cube.UpdateMembersAsync(new[]
+                {
+                    new EssMemberUpdateOptions(Atlantis) { Comment = @"Never made" },
+                    new EssMemberUpdateOptions(Lemuria) { DataStorage = EssMemberDataStorage.DynamicCalc }
+                }, cancellationToken: TestContext.Current.CancellationToken));
+
+                TestContext.Current.TestOutputHelper?.WriteLine($@"Refused: {refused.Message}");
+
+                // The entry is the refusal of the whole batch, and has no number.
+                Assert.NotEmpty(refused.Result.Errors);
+                Assert.DoesNotContain(refused.Result.Entries, entry => entry.Number.HasValue);
+
+                Assert.Equal(@"Original comment", (string)MemberElement(await OutlineAsync(cube), Atlantis).Attribute(@"comment"));
             });
         }
 

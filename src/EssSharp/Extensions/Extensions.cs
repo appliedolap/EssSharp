@@ -888,42 +888,8 @@ namespace EssSharp
         /// <exception cref="ArgumentException">The member's consolidation operator or data storage is not one a batch outline edit takes.</exception>
         internal static JObject ToAddMemberAction( this EssMemberCreationOptions member, string parameterName )
         {
-            var info = new JObject();
-
-            if (member.Consolidation != null)
-            {
-                if (member.Consolidation.Length != 1 || @"+-*/%~^".IndexOf(member.Consolidation[0]) < 0)
-                    throw new ArgumentException($@"The consolidation operator ""{member.Consolidation}"" of member ""{member.Name}"" is not one of + - * / % ~ ^.", parameterName);
-
-                info[@"consolidation"] = member.Consolidation;
-            }
-
-            if (member.DataStorage is { } storage)
-            {
-                info[@"dataStorage"] = storage switch
-                {
-                    EssMemberDataStorage.StoreData           => @"storeData",
-                    EssMemberDataStorage.DynamicCalcAndStore => @"dynamicStore",
-                    EssMemberDataStorage.DynamicCalc         => @"dynamic",
-                    EssMemberDataStorage.NeverShare          => @"neverShare",
-                    EssMemberDataStorage.LabelOnly           => @"labelOnly",
-                    _                                        => throw new ArgumentOutOfRangeException(parameterName, storage, $@"The data storage {storage} of member ""{member.Name}"" is not one a batch outline edit takes.")
-                };
-            }
-
-            if (member.Comment != null)
-                info[@"comment"] = member.Comment;
-
-            if (member.Formula != null)
-                info[@"formula"] = member.Formula;
-
-            if (member.Aliases is { Count: > 0 })
-                info[@"alias"] = new JArray(member.Aliases.Select(alias => new JObject { [@"aliasTable"] = alias.Key, [@"alias"] = alias.Value }));
-
-            if (member.Udas is { Count: > 0 })
-                info[@"udas"] = new JArray(member.Udas.Select(uda => new JObject { [@"name"] = uda }));
-
-            var add = new JObject { [@"mbrName"] = member.Name, [@"parent"] = member.Parent };
+            var info = ToMemberInfo(member.Name, member.Consolidation, member.DataStorage, member.Comment, member.Formula, member.Aliases, member.Udas, parameterName);
+            var add  = new JObject { [@"mbrName"] = member.Name, [@"parent"] = member.Parent };
 
             if (member.PreviousSibling != null)
                 add[@"preSibling"] = member.PreviousSibling;
@@ -932,6 +898,135 @@ namespace EssSharp
                 add[@"mbrInfo"] = info;
 
             return new JObject { [@"mbrAdd"] = add };
+        }
+
+        /// <summary>
+        /// Returns the edit action that updates a member the outline has: an object with one property, named for the action.
+        /// </summary>
+        /// <param name="member">The member to update, and the properties to change.</param>
+        /// <param name="parameterName">The name of the parameter the member came in, which an exception names.</param>
+        /// <exception cref="ArgumentException">The member's consolidation operator or data storage is not one a batch outline edit takes.</exception>
+        internal static JObject ToUpdateMemberAction( this EssMemberUpdateOptions member, string parameterName )
+        {
+            var info   = ToMemberInfo(member.Name, member.Consolidation, member.DataStorage, member.Comment, member.Formula, member.Aliases, member.Udas, parameterName);
+            var update = new JObject { [@"thisMbr"] = member.Name };
+
+            if (info.HasValues)
+                update[@"mbrInfo"] = info;
+
+            return new JObject { [@"mbrUpdate"] = update };
+        }
+
+        /// <summary>
+        /// What Essbase says when it does not read the name of an enumeration's value (a data storage, say): the value it refused, and the values it
+        /// reads. The quotes around the value may follow a backslash, when the text is the JSON of the response as it was sent. Essbase words it as the
+        /// version of its JSON library words it: 26.1 says "not one of the values accepted for Enum class", and 21.3 says "value not one of declared
+        /// Enum instance names".
+        /// </summary>
+        private static readonly Regex RefusedEnumerationValue = new Regex(@"from String\s+\\?""(?<value>[^""\\]*)\\?"":\s*(?:value\s+)?not one of (?:the values accepted for Enum class|declared Enum instance names):\s*\[(?<names>[^\]]*)\]", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+        /// <summary>
+        /// Changes each data storage in a batch outline edit to the name the server reads, as its refusal of one of them lists the names it reads. Essbase
+        /// 26.1 and 21.7 read <c>storeData</c>, <c>dynamic</c>, and so on, where 21.5 and 21.3 read <c>STORE_DATA</c>, <c>DYNAMIC</c>, and so on. Returns false,
+        /// changing nothing, when the refusal is not of a data storage in the batch.
+        /// </summary>
+        /// <param name="body">The batch outline edit, with its <c>editActions</c> array.</param>
+        /// <param name="refusal">The exception the server's bad request threw.</param>
+        /// <exception cref="ArgumentException">The server reads no name that matches a data storage in the batch.</exception>
+        internal static bool TryUseTheServersDataStorageNames( this JObject body, Exception refusal )
+        {
+            var texts = new List<string>();
+
+            for (var exception = refusal; exception is not null; exception = exception.InnerException)
+            {
+                texts.Add(exception.Message);
+
+                if (exception is ApiException { ErrorContent: { } content })
+                    texts.Add(content.ToString());
+            }
+
+            var match = RefusedEnumerationValue.Match(string.Join(" ", texts));
+
+            if (!match.Success)
+                return false;
+
+            // The member information of each action that adds or updates a member, and the name of the member it is for.
+            var infos = (body[@"editActions"] ?? new JArray())
+                .Select(action => (action[@"mbrAdd"] ?? action[@"mbrUpdate"]) as JObject)
+                .Where(edit => edit?[@"mbrInfo"]?[@"dataStorage"] is { Type: JTokenType.String })
+                .ToList();
+
+            if (!infos.Any(edit => (string)edit[@"mbrInfo"][@"dataStorage"] == match.Groups[@"value"].Value))
+                return false;
+
+            var names = match.Groups[@"names"].Value.Split(',').Select(name => name.Trim()).Where(name => name.Length > 0).ToList();
+
+            // Look every name up before changing any, so that a batch that cannot be sent again is left as it was.
+            var changes = infos.Select(edit =>
+            {
+                var sent  = (string)edit[@"mbrInfo"][@"dataStorage"];
+                var named = names.FirstOrDefault(name => string.Equals(name.Replace(@"_", string.Empty), sent.Replace(@"_", string.Empty), StringComparison.OrdinalIgnoreCase)) ??
+                    throw new ArgumentException($@"The data storage ""{sent}"" of member ""{(string)(edit[@"mbrName"] ?? edit[@"thisMbr"])}"" is not one that this Essbase server reads. It reads {string.Join(", ", names)}.");
+
+                return (edit, named);
+            }).ToList();
+
+            foreach (var (edit, named) in changes)
+                edit[@"mbrInfo"][@"dataStorage"] = named;
+
+            return true;
+        }
+
+        /// <summary>
+        /// Returns the <c>mbrInfo</c> of an add or an update action: each property that is given, by the names the server reads.
+        /// </summary>
+        /// <param name="name">The name of the member, which an exception names.</param>
+        /// <param name="consolidation">The consolidation operator, or null.</param>
+        /// <param name="dataStorage">The data storage, or null.</param>
+        /// <param name="comment">The comment, or null.</param>
+        /// <param name="formula">The formula, or null.</param>
+        /// <param name="aliases">The aliases, by the name of the alias table, or null.</param>
+        /// <param name="udas">The UDAs, or null.</param>
+        /// <param name="parameterName">The name of the parameter the member came in, which an exception names.</param>
+        /// <exception cref="ArgumentException">The consolidation operator or data storage is not one a batch outline edit takes.</exception>
+        private static JObject ToMemberInfo( string name, string consolidation, EssMemberDataStorage? dataStorage, string comment, string formula, Dictionary<string, string> aliases, List<string> udas, string parameterName )
+        {
+            var info = new JObject();
+
+            if (consolidation != null)
+            {
+                if (consolidation.Length != 1 || @"+-*/%~^".IndexOf(consolidation[0]) < 0)
+                    throw new ArgumentException($@"The consolidation operator ""{consolidation}"" of member ""{name}"" is not one of + - * / % ~ ^.", parameterName);
+
+                info[@"consolidation"] = consolidation;
+            }
+
+            if (dataStorage is { } storage)
+            {
+                info[@"dataStorage"] = storage switch
+                {
+                    EssMemberDataStorage.StoreData           => @"storeData",
+                    EssMemberDataStorage.DynamicCalcAndStore => @"dynamicStore",
+                    EssMemberDataStorage.DynamicCalc         => @"dynamic",
+                    EssMemberDataStorage.NeverShare          => @"neverShare",
+                    EssMemberDataStorage.LabelOnly           => @"labelOnly",
+                    _                                        => throw new ArgumentOutOfRangeException(parameterName, storage, $@"The data storage {storage} of member ""{name}"" is not one a batch outline edit takes.")
+                };
+            }
+
+            if (comment != null)
+                info[@"comment"] = comment;
+
+            if (formula != null)
+                info[@"formula"] = formula;
+
+            if (aliases is { Count: > 0 })
+                info[@"alias"] = new JArray(aliases.Select(alias => new JObject { [@"aliasTable"] = alias.Key, [@"alias"] = alias.Value }));
+
+            if (udas is { Count: > 0 })
+                info[@"udas"] = new JArray(udas.Select(uda => new JObject { [@"name"] = uda }));
+
+            return info;
         }
 
         /// <summary>

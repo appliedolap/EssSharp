@@ -794,6 +794,39 @@ namespace EssSharp
         /// <param name="cancellationToken"></param>
         public Task<IEssJob> LoadDataToCubeAsync( EssJobLoadDataOptions options, CancellationToken cancellationToken = default );
 
+        /// <summary>
+        /// Updates members the cube's outline already has.
+        /// </summary>
+        /// <param name="members">The members to update, in order, and the properties to change. None are updated when there are none.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The data the cube holds is kept when none is given.</param>
+        /// <returns>What the backend reported: what it said about the edits.</returns>
+        /// <exception cref="ArgumentException">A member is null, or has a consolidation operator or data storage the backend cannot take. None are updated.</exception>
+        /// <exception cref="EssOutlineEditException">The backend refused an edit, or the whole batch. Its <see cref="EssOutlineEditException.Result"/> says what it reported: an edit it refused has an entry with a number, and the updates before it were made, while a result with no such entry says the backend refused the whole batch and updated none. A failure that is not a refusal, such as one to connect or to authenticate, is thrown as the backend reports it.</exception>
+        /// <remarks>
+        /// A property left null on a member is left as the outline has it, so an update changes only the properties it is given. The backend adds the UDAs
+        /// of an update to those the member has, and does not remove one. What an empty alias, comment, or formula does is not specified here: Essbase 26.1
+        /// takes it as a request to clear the property, and another backend may not. A member the outline lacks refuses the edit. A data storage that does
+        /// not suit a member, such as dynamic calc on a member with no children, refuses the whole batch.
+        /// </remarks>
+        public EssOutlineEditResult UpdateMembers( IEnumerable<EssMemberUpdateOptions> members, EssRestructureOption? restructureOption = null );
+
+        /// <summary>
+        /// Asynchronously updates members the cube's outline already has.
+        /// </summary>
+        /// <param name="members">The members to update, in order, and the properties to change. None are updated when there are none.</param>
+        /// <param name="restructureOption">(optional) What restructuring the cube, which an edit may need, does with the cube's data. The data the cube holds is kept when none is given.</param>
+        /// <param name="cancellationToken" />
+        /// <returns>What the backend reported: what it said about the edits.</returns>
+        /// <exception cref="ArgumentException">A member is null, or has a consolidation operator or data storage the backend cannot take. None are updated.</exception>
+        /// <exception cref="EssOutlineEditException">The backend refused an edit, or the whole batch. Its <see cref="EssOutlineEditException.Result"/> says what it reported: an edit it refused has an entry with a number, and the updates before it were made, while a result with no such entry says the backend refused the whole batch and updated none. A failure that is not a refusal, such as one to connect or to authenticate, is thrown as the backend reports it.</exception>
+        /// <remarks>
+        /// A property left null on a member is left as the outline has it, so an update changes only the properties it is given. The backend adds the UDAs
+        /// of an update to those the member has, and does not remove one. What an empty alias, comment, or formula does is not specified here: Essbase 26.1
+        /// takes it as a request to clear the property, and another backend may not. A member the outline lacks refuses the edit. A data storage that does
+        /// not suit a member, such as dynamic calc on a member with no children, refuses the whole batch.
+        /// </remarks>
+        public Task<EssOutlineEditResult> UpdateMembersAsync( IEnumerable<EssMemberUpdateOptions> members, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default );
+
     }
 
     /// <summary>

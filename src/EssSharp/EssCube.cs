@@ -1497,6 +1497,58 @@ namespace EssSharp
                 throw new Exception($@"Unable to load data to cube ""{Name}"". {e.Message}", e);
             }
         }
+
+        /// <inheritdoc />
+        /// <returns>What the server reported of the batch.</returns>
+        public EssOutlineEditResult UpdateMembers( IEnumerable<EssMemberUpdateOptions> members, EssRestructureOption? restructureOption = null ) =>
+            UpdateMembersAsync(members, restructureOption).GetAwaiter().GetResult();
+
+        /// <inheritdoc />
+        /// <returns>What the server reported of the batch.</returns>
+        /// <remarks>
+        /// The members are sent as one batch outline edit of <c>mbrUpdate</c> actions, the same batch outline edit that
+        /// <see cref="AddMembersAsync"/> sends, and its result is read the same way. What differs is what the server does with an update:
+        /// <list type="bullet">
+        /// <item>A property that is not sent is left as it is. The server takes an empty comment, formula, or alias as a request to clear
+        /// it, so this sends only the properties that are given, and cannot clear one.</item>
+        /// <item>The UDAs sent are added to the member's UDAs, and the server removes none.</item>
+        /// <item>A member the outline lacks is refused in the server's log, and the updates before it were made and saved. That is thrown
+        /// as an <see cref="EssOutlineEditException"/> whose result has the refusal's numbered entries.</item>
+        /// <item>A batch that would leave the outline invalid, such as dynamic calc on a member with no children, is refused with a bad
+        /// request, and none of it is applied. That is thrown as an <see cref="EssOutlineEditException"/> whose result has no numbered entry.</item>
+        /// <item>The server's log counts the members it added and deleted, and does not count the members it updated in a way this reads, so
+        /// there is no total to check the updates against, as there is for an add.</item>
+        /// </list>
+        /// </remarks>
+        public async Task<EssOutlineEditResult> UpdateMembersAsync( IEnumerable<EssMemberUpdateOptions> members, EssRestructureOption? restructureOption = null, CancellationToken cancellationToken = default )
+        {
+            if (members is null)
+                throw new ArgumentNullException(nameof(members), "Members are required to update them in a cube.");
+
+            var memberList = members.ToList();
+
+            if (memberList.Any(member => member is null))
+                throw new ArgumentException("A member to update cannot be null.", nameof(members));
+
+            // Check each member before the server sees any, so that a mistake in the last does not leave the first updated.
+            var actions = memberList.Select(member => member.ToUpdateMemberAction(nameof(members))).ToList();
+
+            _ = restructureOption?.ToBatchRestructureOption();
+
+            try
+            {
+                return actions.Count == 0 ? new EssOutlineEditResult() : await EditOutlineAsync(actions, restructureOption, membersToAdd: 0, membersToDelete: 0, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (EssOutlineEditException e)
+            {
+                throw new EssOutlineEditException($@"Unable to update members of cube ""{Name}"". {e.Message}", e.Result, e);
+            }
+            catch (Exception e)
+            {
+                throw new Exception($@"Unable to update members of cube ""{Name}"". {e.Message}", e);
+            }
+        }
         #endregion
 
         #region Internal Methods
@@ -1521,7 +1573,7 @@ namespace EssSharp
 
             try
             {
-                output = await GetApi<BatchOutlineEditingApi>().BatchOutlineEditingExecuteJsonAsync(_application.Name, Name, body, cancellationToken: cancellationToken).ConfigureAwait(false);
+                output = await ExecuteBatchOutlineEditAsync(body, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception e) when (IsBadRequest(e))
             {
@@ -1566,6 +1618,32 @@ namespace EssSharp
         #endregion
 
         #region Private Methods
+
+        /// <summary>
+        /// Posts a batch outline edit, and posts it again with the data storage names the server reads when it refuses the names that were sent. Essbase
+        /// 26.1 and 21.7 read <c>storeData</c>, <c>dynamic</c>, and so on, where 21.5 and 21.3 read <c>STORE_DATA</c>, <c>DYNAMIC</c>, and so on, and the refusal
+        /// lists the names the server reads. Any other bad request is thrown as it is.
+        /// </summary>
+        /// <param name="body">The batch outline edit, whose data storage names are changed when it is sent again.</param>
+        /// <param name="cancellationToken" />
+        /// <exception cref="ArgumentException">The server refused a data storage and reads no name that matches it.</exception>
+        private async Task<BOEOutput> ExecuteBatchOutlineEditAsync( JObject body, CancellationToken cancellationToken )
+        {
+            var api = GetApi<BatchOutlineEditingApi>();
+
+            try
+            {
+                return await api.BatchOutlineEditingExecuteJsonAsync(_application.Name, Name, body, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception e) when (IsBadRequest(e))
+            {
+                // Any other bad request is the server's answer to the batch, and is thrown as it is.
+                if (!body.TryUseTheServersDataStorageNames(e))
+                    throw;
+            }
+
+            return await api.BatchOutlineEditingExecuteJsonAsync(_application.Name, Name, body, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
 
         /// <summary>
         /// Returns whether a request failed because the server refused it as a bad request.
