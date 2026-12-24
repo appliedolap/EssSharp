@@ -711,7 +711,7 @@ go
 /*   variables must be declared in this batch, after the last   */
 /*   go, or the updates fail.                                   */
 /* ============================================================ */
-DECLARE @targetyear int = 2025;
+DECLARE @targetyear int = 2026;
 DECLARE @baseyear int = 2011;
 DECLARE @increment int = @targetyear - @baseyear;
 
