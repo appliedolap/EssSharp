@@ -561,13 +561,41 @@ namespace EssSharp
         {
             try
             {
-                var api  = GetApi<OutlineViewerApi>();
                 var body = (options ?? new EssOutlineXmlExportOptions()).ToExportOptions();
 
-                if (await api.OutlineGetOutlineXMLAsync(app: Application.Name, cube: Name, body: body, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } outlineXml)
-                    throw new Exception("The server returned no outline XML.");
+                // The export leaves this cube active on its server session, which then refuses to export any other cube
+                // until an outline request on that session releases it (#95). Both requests go through a client of their
+                // own, lent one session from the pool, so they ride the same one and no other request can take it.
+                var client = new ApiClient(Configuration.BasePath);
 
-                return outlineXml;
+                if (Client.SessionCookies.TryTake(out var lent))
+                    client.SessionCookies.Add(lent);
+
+                try
+                {
+                    var api = ApiFactory.GetApi<OutlineViewerApi>(Configuration, client);
+
+                    var outlineXml = await api.OutlineGetOutlineXMLAsync(app: Application.Name, cube: Name, body: body, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                    try
+                    {
+                        // The export is done, so release the cube even if the caller cancels now.
+                        await api.OutlineGetMembersAsync(app: Application.Name, cube: Name, limit: 1, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+                    }
+                    catch (Exception)
+                    {
+                        // The outline is whole either way, so a failed release does not fail the export.
+                    }
+
+                    return outlineXml ?? throw new Exception("The server returned no outline XML.");
+                }
+                finally
+                {
+                    // Give the session back. A client pools nothing after a failed request, so a session that may still
+                    // hold the cube is not given back.
+                    if (client.SessionCookies.TryTake(out var held))
+                        Client.SessionCookies.Add(held);
+                }
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception e)
