@@ -2328,6 +2328,13 @@ namespace EssSharp.Integration
                 Assert.Equal(new[] { "Year" }, application.Elements("Dimension").Select(dimension => (string)dimension.Attribute("name")));
             }
 
+            // Another cube's outline exports through the same server too, as the first cube was released (#95).
+            var demo = await server.GetApplicationAsync("Demo", TestContext.Current.CancellationToken)
+                .GetCubeAsync("Basic", TestContext.Current.CancellationToken);
+
+            using (var outlineXml = await demo.ExportOutlineToXmlAsync(cancellationToken: TestContext.Current.CancellationToken))
+                Assert.Equal("Demo", (string)XDocument.Load(outlineXml).Root.Attribute("name"));
+
             // An alias table that does not exist fails.
             await Assert.ThrowsAnyAsync<Exception>(() => cube.ExportOutlineToXmlAsync(new EssOutlineXmlExportOptions(aliasTable: "NoSuchAliasTable"), TestContext.Current.CancellationToken));
         }
