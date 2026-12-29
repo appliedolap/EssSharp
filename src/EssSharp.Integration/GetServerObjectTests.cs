@@ -769,5 +769,28 @@ namespace EssSharp.Integration
             Assert.Equal("Product", colaWithEveryField.DimensionName);
             Assert.Equal("Product", colaDimensionNameOnly.DimensionName);
         }
+
+        /// <summary>
+        /// Essbase returns 50 members unless told otherwise, so a member or dimension with more children than that has to
+        /// ask for them all (#96). ASOSamp's Store Manager dimension has many more.
+        /// </summary>
+        [Fact(DisplayName = @"GetServerObjectTests - 27 - Essbase_AfterCubeCreation_ChildrenPastTheFiftiethAreReturned"), Priority(27)]
+        public async Task Essbase_AfterCubeCreation_ChildrenPastTheFiftiethAreReturned()
+        {
+            // Get an unconnected server.
+            var server = GetEssServer();
+
+            // Get the ASOSamp.Basic cube from the server.
+            var cube = await server
+                .GetApplicationAsync("ASOSamp", TestContext.Current.CancellationToken)
+                .GetCubeAsync("Basic", TestContext.Current.CancellationToken);
+
+            var member    = await cube.GetMemberAsync("Store Manager", cancellationToken: TestContext.Current.CancellationToken);
+            var dimension = (await cube.GetDimensionsAsync(TestContext.Current.CancellationToken)).Single(dimension => dimension.Name == "Store Manager");
+
+            Assert.True(member.NumberOfChildren > 50);
+            Assert.Equal(member.NumberOfChildren, (await member.GetChildrenAsync(cancellationToken: TestContext.Current.CancellationToken)).Count);
+            Assert.Equal(member.NumberOfChildren, (await dimension.GetChildrenAsync(TestContext.Current.CancellationToken)).Count);
+        }
     }
 }
