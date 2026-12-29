@@ -194,7 +194,7 @@ namespace EssSharp
         /// <inheritdoc />
         /// <returns>A List of <see cref="IEssMember"/> objects.</returns>
         public async Task<List<IEssMember>> GetBottomLevelDescendantsAsync( EssMemberFields? fields = null, CancellationToken cancellationToken = default ) =>
-            (await GetDescendantsAsync( fields ).ConfigureAwait(false)).Where( mem => mem.LevelNumber == 0 ).Distinct().ToList();
+            (await GetDescendantsAsync( fields, cancellationToken ).ConfigureAwait(false)).Where( mem => mem.LevelNumber == 0 ).Distinct().ToList();
 
         /// <inheritdoc />
         /// <returns>A List of <see cref="IEssMember"/> objects.</returns>
@@ -211,7 +211,8 @@ namespace EssSharp
                 // If fields are given, add the ones the returned members' derived properties need (WithRequiredFields).
                 fields = fields.WithRequiredFields();
 
-                if ( await api.OutlineGetMembersAsync(app: _cube.Application.Name, cube: _cube.Name, parent: Name, fields: fields?.ToDelimitedString()).ConfigureAwait(false) is not { } children )
+                // Essbase returns 50 members unless told otherwise; a limit of 0 returns them all.
+                if ( await api.OutlineGetMembersAsync(app: _cube.Application.Name, cube: _cube.Name, parent: Name, fields: fields?.ToDelimitedString(), limit: 0, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } children )
                     throw new Exception("Cannot get children.");
 
                 return children.ToEssSharpList(_cube) ?? new List<IEssMember>();
@@ -263,14 +264,14 @@ namespace EssSharp
 
                 var descendants = new List<IEssMember>();
 
-                var children = await GetChildrenAsync(fields: fields).ConfigureAwait(false);
+                var children = await GetChildrenAsync(fields: fields, cancellationToken: cancellationToken).ConfigureAwait(false);
 
                 foreach ( var member in children )
                 {
                     descendants.Add( member );
                     if ( member.NumberOfChildren > 0 )
                     {
-                        (await member.GetDescendantsAsync(fields: fields).ConfigureAwait(false)).ForEach(mem => descendants.Add(mem));
+                        (await member.GetDescendantsAsync(fields: fields, cancellationToken: cancellationToken).ConfigureAwait(false)).ForEach(mem => descendants.Add(mem));
                     }
                 }
                 return descendants;
@@ -304,7 +305,8 @@ namespace EssSharp
                 // If fields are given, add the ones the returned members' derived properties need (WithRequiredFields).
                 fields = fields.WithRequiredFields();
 
-                var memberList = await (await _cube.GetMemberAsync(ParentName, fields: fields)).GetChildrenAsync(fields: fields);
+                var parent     = await _cube.GetMemberAsync(ParentName, fields: fields, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var memberList = await parent.GetChildrenAsync(fields: fields, cancellationToken: cancellationToken).ConfigureAwait(false);
 
                 return memberList;
             }

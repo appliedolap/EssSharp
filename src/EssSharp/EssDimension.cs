@@ -75,7 +75,8 @@ namespace EssSharp
             {
                 var api = GetApi<OutlineViewerApi>();
 
-                if ( await api.OutlineGetMembersAsync(app: _cube.Application.Name, cube: _cube.Name, parent: Name, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } members )
+                // Essbase returns 50 members unless told otherwise; a limit of 0 returns them all.
+                if ( await api.OutlineGetMembersAsync(app: _cube.Application.Name, cube: _cube.Name, parent: Name, limit: 0, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } members )
                     throw new Exception("Cannot get members"); // TODO: update later
 
                 return members.ToEssSharpList(_cube) ?? new List<IEssMember>();

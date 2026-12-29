@@ -995,7 +995,8 @@ namespace EssSharp
                 // If fields are given, add the ones the returned members' derived properties need (WithRequiredFields).
                 fields = fields.WithRequiredFields();
 
-                if ( await api.OutlineGetMembersAsync(app: Application.Name, cube: Name, fields: fields?.ToDelimitedString()).ConfigureAwait(false) is not { } children )
+                // Essbase returns 50 members unless told otherwise; a limit of 0 returns them all.
+                if ( await api.OutlineGetMembersAsync(app: Application.Name, cube: Name, fields: fields?.ToDelimitedString(), limit: 0, cancellationToken: cancellationToken).ConfigureAwait(false) is not { } children )
                     throw new Exception("Cannot get children.");
 
                 return children.ToEssSharpList(this) ?? new List<IEssMember>();
@@ -1072,7 +1073,7 @@ namespace EssSharp
             try
             {   
                 return (await (await GetMemberAsync(dimensionName, fields, cancellationToken).ConfigureAwait(false))
-                    .GetDescendantsAsync()).Where(mem => mem.GenerationNumber == generationNumber).ToList(); 
+                    .GetDescendantsAsync(cancellationToken: cancellationToken).ConfigureAwait(false)).Where(mem => mem.GenerationNumber == generationNumber).ToList(); 
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )
