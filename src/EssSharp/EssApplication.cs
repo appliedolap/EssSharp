@@ -656,9 +656,22 @@ namespace EssSharp
             try
             {
                 var api = GetApi<VariablesApi>();
-                var variables = await api.VariablesListAppVariablesAsync(applicationName: _application.Name, includeDatabaseVariables: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var variableList = await api.VariablesListAppVariablesAsync(applicationName: _application.Name, includeDatabaseVariables: includeDatabaseVariables, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var variables = variableList?.Items?.Where(variable => variable is not null).ToList() ?? new List<Variable>();
 
-                return variables?.ToEssSharpList<IEssApplicationVariable>(this) ?? new List<IEssApplicationVariable>();
+                // Asked for database variables too, the server names each variable's database, and "*" for the application's own.
+                static bool IsCubeVariable( Variable variable ) => !string.IsNullOrEmpty(variable.DbName) && variable.DbName != "*";
+
+                // A database variable is deleted through its cube, so it has to be returned as a variable of that cube.
+                var cubes = variables.Any(IsCubeVariable)
+                    ? (await GetCubesAsync(cancellationToken).ConfigureAwait(false)).Cast<EssCube>().ToDictionary(cube => cube.Name, StringComparer.OrdinalIgnoreCase)
+                    : null;
+
+                return variables
+                    .Select<Variable, IEssApplicationVariable>(variable => IsCubeVariable(variable)
+                        ? new EssCubeVariable(variable, cubes[variable.DbName])
+                        : new EssApplicationVariable(variable, this))
+                    .ToList();
             }
             catch ( OperationCanceledException ) { throw; }
             catch ( Exception e )

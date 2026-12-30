@@ -363,6 +363,7 @@ namespace EssSharp
         /// Gets the list of application-scoped variables available to the connected user.
         /// </summary>
         /// <param name="includeDatabaseVariables">Whether to include database variables in the list of variables.</param>
+        /// <returns>The variables. Each database variable among them is an <see cref="IEssCubeVariable"/>.</returns>
         public List<IEssApplicationVariable> GetVariables( bool includeDatabaseVariables = false );
 
         /// <summary>
@@ -370,6 +371,7 @@ namespace EssSharp
         /// </summary>
         /// <param name="includeDatabaseVariables">Whether to include database variables in the list of variables.</param>
         /// <param name="cancellationToken" />
+        /// <returns>The variables. Each database variable among them is an <see cref="IEssCubeVariable"/>.</returns>
         public Task<List<IEssApplicationVariable>> GetVariablesAsync( bool includeDatabaseVariables = false, CancellationToken cancellationToken = default );
 
         /// <summary>
